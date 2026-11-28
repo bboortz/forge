@@ -19,8 +19,15 @@ name: ci-branch
       - "docs/**"
       - "chore/**"
       - "refactor/**"
+  # pull_request only targets `dev` — the ci-release flow opens dev→main PRs,
+  # but every ci-branch job here is scoped to push-to-dev / PR-to-dev / push-to-main,
+  # so a PR-to-main produces a run with zero matching jobs, which GH reports as a
+  # failed "workflow file issue" (observed on run 46188336925 against PR #200).
+  # The release PR inherits checks from dev HEAD (ci-release asserts
+  # "Acceptance aggregate (all green)" + "Lint & verify" are green before
+  # opening the PR), so no PR-targeted ci-branch run is needed for main.
   pull_request:
-    branches: [dev, main]
+    branches: [dev]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
