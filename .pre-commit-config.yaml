@@ -80,8 +80,13 @@ repos:
         stages: [pre-push]
 
   # SH-059 — fleet gitleaks secret-scan gate (staged scan, both stages).
+  # pass_filenames: false — gitleaks v8.30.1's upstream `.pre-commit-hooks.yaml`
+  # declares it for `gitleaks` + `gitleaks-docker` but omits it on
+  # `gitleaks-system`; without this override pre-commit appends staged
+  # paths and `gitleaks git` errors with "accepts at most 1 arg(s)".
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
       - id: gitleaks-system
         stages: [pre-commit, pre-push]
+        pass_filenames: false
