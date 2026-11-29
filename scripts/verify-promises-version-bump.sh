@@ -61,9 +61,18 @@ for f in "${changed[@]}"; do
     continue  # no promise-count change → no bump required
   fi
 
+  # NEW file on this branch (base_ids=0, didn't exist on BASE): the first
+  # version IS the bump — nothing to compare against. Skip the version
+  # check for new files.
+  if ! git cat-file -e "${BASE}:${f}" 2>/dev/null; then
+    continue
+  fi
+
   # Promise count changed. Verify version: differs.
-  base_version=$(git show "${BASE}:${f}" 2>/dev/null | awk -F'"' '/^version:/ {print $2; exit}')
-  head_version=$(awk -F'"' '/^version:/ {print $2; exit}' "$f")
+  # `|| true` tolerates either lookup returning empty (defensive — the
+  # `git cat-file -e` above already filters the new-file case).
+  base_version=$(git show "${BASE}:${f}" 2>/dev/null | awk -F'"' '/^version:/ {print $2; exit}' || true)
+  head_version=$(awk -F'"' '/^version:/ {print $2; exit}' "$f" || true)
 
   if [[ "$base_version" == "$head_version" ]]; then
     echo "FAIL: ${f}: promise count changed (${base_ids} → ${head_ids}) but version: unchanged (\"${head_version}\")" >&2

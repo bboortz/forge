@@ -209,6 +209,14 @@ if [[ -d "${_ARCHLINUX_DIR}" && -f "${SRC}/Dockerfile" ]] \
   echo "→ pre-builder dependency: pre-builder/archlinux"
   REGISTRY="${REGISTRY}" "${BASH_SOURCE[0]}" pre-builder/archlinux
 fi
+
+# FG-095: pre-builder/php-fpm-trixie on-demand build.
+_PHP_FPM_DIR="${ROOT}/images/pre-builder/php-fpm-trixie"
+if [[ -d "${_PHP_FPM_DIR}" && -f "${SRC}/Dockerfile" ]] \
+   && grep -q "PHP_FPM_REF" "${SRC}/Dockerfile"; then
+  echo "→ pre-builder dependency: pre-builder/php-fpm-trixie"
+  REGISTRY="${REGISTRY}" "${BASH_SOURCE[0]}" pre-builder/php-fpm-trixie
+fi
 _BASE_ARCHLINUX_DIR="${ROOT}/images/base/archlinux"
 if [[ -d "${_BASE_ARCHLINUX_DIR}" && -f "${SRC}/Dockerfile" ]] \
    && grep -q "BASE_ARCHLINUX_REF" "${SRC}/Dockerfile"; then
@@ -483,6 +491,19 @@ if ! docker image inspect "${BASE_ARCHLINUX_REF}" >/dev/null 2>&1; then
   BASE_ARCHLINUX_REF="ghcr.io/bboortz/base/archlinux:${_BASE_ARCHLINUX_TAG}"
 fi
 
+# FG-095: PHP_FPM_REF — forge-rooted PHP 8.3 FPM pre-builder (runtime-only
+# ecosystem anchor; see memory/design-decisions.md).
+_PHP_FPM_YAML="${ROOT}/images/pre-builder/php-fpm-trixie/image.yaml"
+if [[ -f "${_PHP_FPM_YAML}" ]]; then
+  _PHP_FPM_TAG=$(image_yaml_get "${_PHP_FPM_YAML}" tag)
+else
+  _PHP_FPM_TAG="latest"
+fi
+PHP_FPM_REF="${REGISTRY}/pre-builder/php-fpm-trixie:${_PHP_FPM_TAG}"
+if ! docker image inspect "${PHP_FPM_REF}" >/dev/null 2>&1; then
+  PHP_FPM_REF="ghcr.io/bboortz/pre-builder/php-fpm-trixie:${_PHP_FPM_TAG}"
+fi
+
 PULL_FLAG="--pull"
 # Drop --pull if either referenced base is a daemon-only forge-local tag —
 # docker build --pull tries to resolve it from a registry and aborts with
@@ -563,6 +584,10 @@ if [[ "${ARCHLINUX_REF}" == forge-local/* ]]; then
   PULL_FLAG=""
 fi
 if [[ "${BASE_ARCHLINUX_REF}" == forge-local/* ]]; then
+  PULL_FLAG=""
+fi
+# FG-095: same guard for PHP_FPM_REF.
+if [[ "${PHP_FPM_REF}" == forge-local/* ]]; then
   PULL_FLAG=""
 fi
 
@@ -770,6 +795,12 @@ if [[ "${_HAS_LOCAL_DEP}" == "0" && "${BASE_ARCHLINUX_REF}" == forge-local/* ]] 
    && grep -q "BASE_ARCHLINUX_REF" "${BUILD_DOCKERFILE}"; then
   _HAS_LOCAL_DEP=1
 fi
+# FG-095: same check for PHP_FPM_REF.
+if [[ "${_HAS_LOCAL_DEP}" == "0" && "${PHP_FPM_REF}" == forge-local/* ]] \
+   && [[ -f "${BUILD_DOCKERFILE}" ]] \
+   && grep -q "PHP_FPM_REF" "${BUILD_DOCKERFILE}"; then
+  _HAS_LOCAL_DEP=1
+fi
 # FG-031: same check for HC_REF.
 if [[ "${_HAS_LOCAL_DEP}" == "0" && "${HC_REF}" == forge-local/* ]] \
    && [[ -f "${BUILD_DOCKERFILE}" ]] \
@@ -817,6 +848,7 @@ BUILD_ARGS+=(
   --build-arg BASE_SCRATCH_ALPINE_REF="${BASE_SCRATCH_ALPINE_REF}"
   --build-arg ARCHLINUX_REF="${ARCHLINUX_REF}"
   --build-arg BASE_ARCHLINUX_REF="${BASE_ARCHLINUX_REF}"
+  --build-arg PHP_FPM_REF="${PHP_FPM_REF}"
   --build-arg GITHUB_TOKEN="${GITHUB_TOKEN:-}"
   "${EXTRA_LABELS[@]}"
   "${CACHE_ARGS[@]}"

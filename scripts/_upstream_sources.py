@@ -53,6 +53,11 @@ _UPSTREAM_SOURCES: dict[str, list[str]] = {
 
     # External tarball host (not GitHub; committed SHA256 for provenance).
     "ziglang.org/download": ["pre-builder/zig-slim-trixie"],
+
+    # External tarball host — Nextcloud releases (FG-095). Build-time-resolved
+    # version within the pinned NEXTCLOUD_MAJOR; SHA256 fetched from the
+    # official .sha256 next to the tarball.
+    "download.nextcloud.com/server/releases": ["nextcloud-app-fpm-trixie"],
 }
 
 
@@ -78,4 +83,7 @@ def canonical_url(url: str) -> str:
     # + path prefix, not the exact tarball).
     if u.startswith("ziglang.org/download"):
         u = "ziglang.org/download"
+    # FG-095: same pattern for Nextcloud release host.
+    if u.startswith("download.nextcloud.com/server/releases"):
+        u = "download.nextcloud.com/server/releases"
     return u
