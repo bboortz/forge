@@ -66,10 +66,19 @@ jobs:
           # These checks must already be green on dev HEAD — the PR below
           # will reuse them against the same SHA, which lets this whole
           # workflow stay inside the 15-min SH-014 budget.
+          #
+          # `gh api --paginate --jq` applies jq *per page* and concatenates
+          # the lines. When check-runs for one SHA span multiple pages,
+          # that produced `status=null\nsuccess` which never == "success"
+          # (observed on run 46216434799 against dev HEAD 0ac4d3f1). Switch
+          # to a post-pipe `jq -s` that slurps every page into one array
+          # and flattens `.check_runs` across all of them — so the
+          # sort_by + .[-1] semantic ("latest check-run with this name")
+          # is correctly applied to the full result, not per-page slices.
           for check in "Acceptance aggregate (all green)" "Lint & verify (PR + push-to-dev)"; do
             status=$(gh api --paginate \
               "repos/${{ github.repository }}/commits/${SRC_SHA}/check-runs?per_page=100" \
-              --jq "[.check_runs[] | select(.name == \"${check}\")] | sort_by(.started_at) | .[-1].conclusion" \
+              | jq -s -r "[.[] | .check_runs[] | select(.name == \"${check}\")] | sort_by(.started_at) | .[-1].conclusion // \"\"" \
               2>/dev/null || echo "")
             if [ "$status" != "success" ]; then
               echo "::error::'${check}' on ${SRC_SHA:0:8} not green (status=${status:-not-yet-run}). Wait for CI to pass before promoting."
