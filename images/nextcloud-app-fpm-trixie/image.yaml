@@ -1,0 +1,11 @@
+# FG-095: Nextcloud FPM runtime rebuilt on Forge's PHP 8.3-FPM slim chain.
+# Replaces homelab's local docker/nextcloud/app/ recipe.
+#
+# Tag strategy: pin major in the tag (`:35`) + floating `:latest` moves
+# with the daily cron. Operators who want reproducibility pin the digest.
+tag: "35"
+repo: nextcloud-app-fpm-trixie
+platforms:
+  - linux/amd64
+depends_on:
+  - pre-builder/php-fpm-trixie

@@ -38,15 +38,18 @@ _UPSTREAM_ANCHORS=(
   'golang:1\.27-trixie'
   'alpine:3'
   'archlinux:latest'
+  'php:8\.3-fpm-trixie'
 )
 # How many Dockerfiles SHOULD FROM each anchor (= how many pre-builders
 # each anchor should feed into). FG-065 adds go-slim-trixie as the 6th
 # pre-builder; FG-079 adds pre-builder/alpine-3 as the 7th (Alpine OS
-# family); FG-081 adds pre-builder/archlinux as the 8th (Arch OS family).
+# family); FG-081 adds pre-builder/archlinux as the 8th (Arch OS family);
+# FG-095 adds pre-builder/php-fpm-trixie as the 9th (PHP runtime-only
+# ecosystem anchor, not a language family — see memory/design-decisions.md).
 # Pre-builders FROM the upstream literally; downstream base/* + builder/*
 # + consumers FROM the pre-builder via `${…_REF}` ARGs (ARG-indirect,
 # doesn't match the grep below — one literal match per pre-builder).
-_EXPECTED=8
+_EXPECTED=9
 
 # Build a single alternation for grep (|-separated).
 _ANCHOR_RE="$(IFS='|'; echo "${_UPSTREAM_ANCHORS[*]}")"

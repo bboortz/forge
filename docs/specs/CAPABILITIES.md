@@ -857,6 +857,27 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 - **Delivered by**: FG-081
 - **Covered by**: `tests/acceptance/test_FG_081_archlinux-base-family.sh`, `images/base/archlinux/PROMISES.yaml`
 
+### arch.php-fpm-pre-builder
+
+**FG-095**: PHP joins the Forge fleet as a **runtime-only ecosystem anchor** — NOT a language family. `pre-builder/php-fpm-trixie` FROMs `php:8.3-fpm-trixie` + runs `apt-get upgrade` + installs `ca-certificates` + `dumb-init`. Single-stage, mirrors `pre-builder/node-slim-trixie` shape. Parallel to `postgres:18` which is also consumed as an ecosystem anchor (via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` rather than a pre-builder — the two approaches differ; FG-095 chose the pre-builder route because Nextcloud installs from upstream tarball, so there's no nextcloud-rooted upstream image to FROM). `verify-no-upstream-drift _EXPECTED` bumps 8 → 9. **Delta vs `arch.language-family-image-pair`**: no `builder/php-trixie` ships — PHP applications distribute as source files, not compiled artifacts; the FG-065 invariant deliberately does not fire here. If a future PHP consumer needs pecl-compiled extensions, a `builder/php-trixie` is added then. See `memory/design-decisions.md § "PHP as runtime-only ecosystem anchor"`.
+
+- **Delivered by**: FG-095
+- **Covered by**: `tests/acceptance/test_FG_095_nextcloud-app-fpm-trixie.sh`, `images/pre-builder/php-fpm-trixie/PROMISES.yaml`
+
+### image.php-fpm-foundation
+
+**FG-095**: `pre-builder/php-fpm-trixie` — Forge-rooted PHP 8.3 FPM slim base. Contents: `php:8.3-fpm-trixie` + apt-upgrade + `ca-certificates` + `dumb-init`. Consumable by any future PHP-FPM runtime via `ARG PHP_FPM_REF=ghcr.io/bboortz/pre-builder/php-fpm-trixie:latest`. First consumer: `nextcloud-app-fpm-trixie`. Parallel to `image.{debian,ubuntu,node,go}-slim-foundation` in shape but without a sibling `base/php-slim-trixie` L3 (not needed — the PHP ecosystem's one current consumer FROMs the pre-builder directly, and there's no "public API" case asking for a separate L3 today).
+
+- **Delivered by**: FG-095
+- **Covered by**: `tests/acceptance/test_FG_095_nextcloud-app-fpm-trixie.sh`, `images/pre-builder/php-fpm-trixie/PROMISES.yaml`
+
+### image.nextcloud-app-fpm
+
+**FG-095**: `nextcloud-app-fpm-trixie` — forge-signed Nextcloud FPM runtime. FROMs `pre-builder/php-fpm-trixie` + `apt install ffmpeg libfcgi-bin` + downloads Nextcloud `<NEXTCLOUD_MAJOR>.x.y` tarball from `download.nextcloud.com/server/releases` (build-time-resolved; operator policy refuses `.0.0`/`.0.1`/`.0.2`; `.sha256` pin verified before extract) + extracts to `/var/www/html` + chowns to `www-data` + overlays homelab's `php-optimization.ini` + `www.conf` at the canonical PHP paths. Serves FastCGI on `:9000`; `/ping` responds `pong` (homelab's healthcheck contract). Inherits upstream's `docker-php-entrypoint` + `php-fpm` CMD. Replaces homelab's local `docker/nextcloud/app/` Dockerfile (previously `FROM nextcloud:35-fpm-alpine`); paired homelab PR deletes that dir and flips compose to `image: ghcr.io/bboortz/nextcloud-app-fpm-trixie:{{ nextcloud_app_image_tag | default('35') }}`. Chain depth: 3 hops.
+
+- **Delivered by**: FG-095
+- **Covered by**: `tests/acceptance/test_FG_095_nextcloud-app-fpm-trixie.sh`, `images/nextcloud-app-fpm-trixie/PROMISES.yaml`
+
 ### arch.verify-no-orphan-smokes
 
 **FG-083**: Every `images/<x>/tests/smoke_*.sh` must be referenced by at least one `tests:` entry in some `PROMISES.yaml`. Catches the "test exists but contract doesn't state what it proves" class — DD-TGD's test→promise direction. FG-082 needed a 4-smoke cleanup because this gate didn't exist. Enforced by `scripts/verify-no-orphan-smokes.py`; wired into `make test-fast`.

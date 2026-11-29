@@ -1,0 +1,13 @@
+# FG-095: forge-rooted PHP 8.3 FPM slim pre-builder. Published in
+# the publish-pre-builders CI tier alongside debian-slim-{trixie,sid},
+# python-slim-trixie, node-slim-trixie, go-slim-trixie, zig-slim-trixie,
+# ubuntu-slim-noble, alpine-3, archlinux.
+#
+# Current consumers: nextcloud-app-fpm-trixie (FG-095, first PHP consumer).
+#
+# PHP is a runtime-only ecosystem anchor — no sibling `builder/php-trixie`
+# today (see memory/design-decisions.md).
+tag: "latest"
+repo: pre-builder/php-fpm-trixie
+platforms:
+  - linux/amd64

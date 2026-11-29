@@ -56,6 +56,7 @@ _PRE_BUILDERS = [
     "pre-builder/zig-slim-trixie",
     "pre-builder/alpine-3",        # FG-079
     "pre-builder/archlinux",       # FG-081
+    "pre-builder/php-fpm-trixie",  # FG-095
 ]
 _FORGE_BUILDERS = [
     "builder/go-trixie",
@@ -88,6 +89,7 @@ _UPSTREAM_ANCHORS = {
     "postgres:18",
     "alpine:3",                  # FG-079
     "archlinux:latest",          # FG-081
+    "php:8.3-fpm-trixie",        # FG-095
 }
 _HELPER_UPSTREAMS = {
     "docker.io/anchore/syft:latest",
@@ -105,6 +107,7 @@ _UPSTREAM_NODE_IDS = {
     "postgres:18":             ("UP_POSTGRES",        "postgres:18<br/>docker.io"),
     "alpine:3":                ("UP_ALPINE",          "alpine:3<br/>docker.io"),
     "archlinux:latest":        ("UP_ARCHLINUX",       "archlinux:latest<br/>docker.io"),
+    "php:8.3-fpm-trixie":      ("UP_PHP_FPM",         "php:8.3-fpm-trixie<br/>docker.io"),
     "docker.io/anchore/syft:latest": ("UP_SYFT",      "anchore/syft:latest<br/>docker.io"),
     "anchore/syft:latest":           ("UP_SYFT",      "anchore/syft:latest<br/>docker.io"),
     "hc":                       ("UP_HC",             "hc:0.1.0<br/>ghcr.io/bboortz<br/>(static Zig healthcheck)"),

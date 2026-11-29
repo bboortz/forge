@@ -15,6 +15,8 @@ URL recognition:
   - `https://github.com/<org>/<repo>` + optional `.git` + optional path tail →
     normalized to `github.com/<org>/<repo>`.
   - `https://ziglang.org/download/...` → normalized to `ziglang.org/download`.
+  - `https://download.nextcloud.com/server/releases/...` → normalized to
+    `download.nextcloud.com/server/releases`.
 
 Explicit skip list (not L0.1 build inputs):
   - `github.com/bboortz/forge` — Forge's own self-reference in OCI labels.
@@ -56,6 +58,7 @@ _SKIP = {
 
 _GITHUB_URL_RE = re.compile(r"https?://github\.com/([a-zA-Z0-9][a-zA-Z0-9._-]*)/([a-zA-Z0-9][a-zA-Z0-9._-]*)")
 _ZIG_URL_RE = re.compile(r"https?://ziglang\.org/download/[^\s'\"\\]+")
+_NEXTCLOUD_URL_RE = re.compile(r"https?://download\.nextcloud\.com/server/releases/[^\s'\"\\]*")
 
 
 def _parse_yaml_source_git(image_yaml: Path) -> str | None:
@@ -95,6 +98,8 @@ def _collect_urls_in_text(text: str) -> list[str]:
         found.append(f"github.com/{org}/{repo}")
     for m in _ZIG_URL_RE.finditer(text):
         found.append("ziglang.org/download")
+    for m in _NEXTCLOUD_URL_RE.finditer(text):
+        found.append("download.nextcloud.com/server/releases")
     return found
 
 

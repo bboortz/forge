@@ -1,0 +1,56 @@
+# FG-095 contract for nextcloud-app-fpm-trixie.
+#
+# Forge-signed Nextcloud FPM runtime. Replaces homelab/docker/nextcloud/app/.
+
+spec_version: 1
+image: nextcloud-app-fpm-trixie
+version: "0.1"
+
+promises:
+  - id: runtime.nextcloud-version
+    description: "/var/www/html/version.php declares OC_VersionString starting with the pinned NEXTCLOUD_MAJOR (default 35); third component (patch) >= 3 — operator policy refuses .0.0/.0.1/.0.2 releases."
+    caps: [image.nextcloud-app-fpm]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_nextcloud_version.sh
+
+  - id: runtime.fpm-ping-responds
+    description: php-fpm serves FastCGI on :9000; /ping (per homelab's www.conf) responds "pong".
+    caps: [image.nextcloud-app-fpm]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_fpm_ping.sh
+
+  - id: files.ffmpeg-present
+    description: /usr/bin/ffmpeg is present + executable (Nextcloud preview generator for video thumbnails).
+    caps: [image.nextcloud-app-fpm]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_media_tools.sh
+
+  - id: files.cgi-fcgi-present
+    description: /usr/bin/cgi-fcgi is present (from libfcgi-bin). Used by homelab's healthcheck + any fastcgi probe.
+    caps: [image.nextcloud-app-fpm]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_media_tools.sh
+
+  - id: files.php-optimization-overlaid
+    description: "/usr/local/etc/php/conf.d/php-optimization.ini is present with apc.shm_size=1G (homelab's APCu tuning baked in; was: COPY in homelab's Dockerfile)."
+    caps: [image.nextcloud-app-fpm]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_php_configs.sh
+
+  - id: files.www-conf-overlaid
+    description: "/usr/local/etc/php-fpm.d/www.conf is present with `listen = 9000` + `ping.path = /ping` + `ping.response = pong` (homelab's FPM pool tuning baked in)."
+    caps: [image.nextcloud-app-fpm]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_php_configs.sh
+
+  - id: files.nextcloud-tree-present
+    description: /var/www/html is populated with Nextcloud application files (occ, version.php, index.php) owned by www-data.
+    caps: [image.nextcloud-app-fpm]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_nextcloud_tree.sh
+
+  - id: scan.nonzero-accepted
+    description: "scan-baseline.json accepts a nonzero CRITICAL CVE list — slim images inherit Debian trixie's dpkg closure (plus ffmpeg's multimedia stack). PR scan-regression gate (FG-019) fails only on new CRITICALs beyond baseline."
+    caps: [scan.regression-gate]
+    tests:
+      - images/nextcloud-app-fpm-trixie/tests/smoke_nextcloud_version.sh
