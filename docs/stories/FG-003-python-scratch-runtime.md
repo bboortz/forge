@@ -22,7 +22,7 @@ See `_9-questions.md`.
 2. **When** — Pre-commit, pre-push, CI full-check, daily `build.yml` cron (now matrix over every image dir), on `workflow_dispatch`.
 3. **What success looks like** —
    - `docker pull ghcr.io/bboortz/python:3.13-scratch-trixie` anonymous pull succeeds
-   - `cosign verify --certificate-identity .../build.yml@refs/heads/main ... python:3.13-scratch-trixie` exits 0
+   - `cosign verify --certificate-identity-regexp '...build\.yml@refs/heads/.*' ... python:3.13-scratch-trixie` exits 0 (regex since FG-094)
    - `grype ghcr.io/bboortz/python:3.13-scratch-trixie -o json | jq '[.matches[] | select(.artifact.type == "deb")] | length' == 0`
    - `docker run --rm --entrypoint=/bin/sh ...` **fails** (no shell in scratch)
    - `docker image inspect ... --format={{.Size}}` ≤ 60 MB

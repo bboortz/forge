@@ -43,7 +43,7 @@ ACCEPTANCE_TESTS := $(wildcard tests/acceptance/test_FG_*.sh)
         check-smart check-smart-strict check-docs \
         hook-commit hook-push \
         scan-regression scan-baseline-update \
-        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status clean-local-images \
+        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-no-stale-cosign-identity clean-local-images \
         _local-registry _local-registry-stop
 
 help:
@@ -62,7 +62,7 @@ help:
 	@echo "  verify               cosign verify (local key)"
 	@echo "  test-images          scripts/test-images.sh [\$$IMAGE_DIR]"
 	@echo "  test-acceptance      bash tests/acceptance/test_FG_*.sh"
-	@echo "  test-fast            lint + verify-sid-pins + verify-traceability + verify-contracts + verify-docs-structure"
+	@echo "  test-fast            lint + verify-sid-pins + verify-traceability + verify-contracts + verify-docs-structure + verify-no-stale-cosign-identity"
 	@echo "  check                test-fast + test-acceptance + test-images"
 	@echo "  check-strict         clean-local-images + check (nightly / release gate)"
 	@echo "  check-smart          FG-017: scope-aware gate (test-fast + affected images only)"
@@ -163,6 +163,14 @@ verify-docs-structure:
 verify-index-status:
 	@scripts/verify-index-status.sh
 
+# FG-094: commit-time grep gate against the pre-FG-094 exact-branch
+# cosign-identity string. Scheduled workflows sign with the default
+# branch's ref; SH-029 flipped default to dev; the documented verify
+# command moved to --certificate-identity-regexp. This gate stops the
+# legacy string from re-entering the tree.
+verify-no-stale-cosign-identity:
+	@bash scripts/verify-no-stale-cosign-identity.sh
+
 # ---------------------------------------------------------------------------
 # FG-092 / SH-055 — fleet-wide `check-docs` wrapper. Each fleet repo exposes
 # a `check-docs` target under the SAME NAME but with a repo-specific body.
@@ -246,7 +254,7 @@ test-acceptance:
 test-images:
 	@bash scripts/test-images.sh
 
-test-fast: lint verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-source-inventory verify-no-upstream-drift verify-dockerfile-conformance verify-no-orphan-smokes verify-promises-version-bump verify-docs-structure verify-dep-graph-fresh
+test-fast: lint verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-source-inventory verify-no-upstream-drift verify-dockerfile-conformance verify-no-orphan-smokes verify-promises-version-bump verify-docs-structure verify-no-stale-cosign-identity verify-dep-graph-fresh
 
 check: test-fast test-acceptance test-images
 

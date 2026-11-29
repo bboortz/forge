@@ -127,11 +127,11 @@ Single commit is fine (both parts tested together).
 ## Rollout
 
 - `images/beaconry-scout/` enters the auto-discovery matrix in `.github/workflows/build.yml` on next publish. No workflow file edit needed (per FG-003 `publish.matrix-auto-discovery`).
-- First GHCR publish yields `ghcr.io/bboortz/beaconry-scout:0.1`. Cosign identity remains `.github/workflows/build.yml@refs/heads/main` — unchanged.
+- First GHCR publish yields `ghcr.io/bboortz/beaconry-scout:0.1`. Cosign identity: forge's standard `build.yml@refs/heads/.*` regex (FG-094). (Originally shipped under the FG-094 pre-cutover form; retroactively normalized alongside FG-094's doc sweep.)
 - Consumers verify with the standard Forge cmd:
   ```
   cosign verify \
-    --certificate-identity https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main \
+    --certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
     ghcr.io/bboortz/beaconry-scout:0.1
   ```

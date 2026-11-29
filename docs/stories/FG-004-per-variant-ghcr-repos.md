@@ -73,7 +73,7 @@ Scenario: both variants publish 4 tags each to their own GHCR package (post-publ
    And all tags pull anonymously
 
 Scenario: cosign verify works against each primary tag (post-publish)
-  When cosign verify --certificate-identity ...build.yml@refs/heads/main ghcr.io/bboortz/python-slim-trixie:3.13 runs
+  When cosign verify --certificate-identity-regexp '...build\.yml@refs/heads/.*' ghcr.io/bboortz/python-slim-trixie:3.13 runs
   Then exit 0
   When cosign verify ... ghcr.io/bboortz/python-scratch-trixie:3.13 runs
   Then exit 0

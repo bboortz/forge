@@ -84,16 +84,18 @@ permissions:
 
 ```bash
 cosign verify \
-  --certificate-identity https://github.com/bboortz/forge/.github/workflows/build.yml \
+  --certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/bboortz/<image>:<tag>
 ```
 
+The identity is a regex over `build.yml@refs/heads/<any-branch>` since FG-094 (previously pinned exact `@refs/heads/main`, which silently stopped matching when SH-029 flipped default to `dev` — scheduled workflows run against the default branch). The trust claim is "this workflow file in this repo under GHA OIDC"; the branch suffix was never an attestation.
+
 Two levers that break this if you touch them:
-- **Workflow file path**: the `--certificate-identity` is tied to the exact workflow file. Moving `build.yml` elsewhere breaks every consumer's verify command.
+- **Workflow file path**: the `--certificate-identity-regexp` is anchored to `.github/workflows/build.yml`. Moving `build.yml` elsewhere breaks every consumer's verify command.
 - **Repository name / owner**: changes the identity URL. Treat `bboortz/forge` as a stable public identifier.
 
-If either must change, run a migration period where the old identity is also valid (sign with both, document both) for at least 90 days.
+If either must change, run a migration period where the old identity is also valid (sign with both, document both) for at least 90 days. FG-094's regex form absorbs any future default-branch flip without a consumer-side change.
 
 ## Local developer flow
 

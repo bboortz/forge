@@ -126,7 +126,7 @@ Every published digest ships with three artifacts attached as OCI annotations:
 
 The signature covers the digest; the scan + SBOM are additional attestations.
 
-Verification identity: `--certificate-identity https://github.com/bboortz/forge/.github/workflows/build.yml`, `--certificate-oidc-issuer https://token.actions.githubusercontent.com`. The identity string is tied to the workflow file path — if we move the workflow, we break every downstream verify. Treat the path as a stable public interface.
+Verification identity (FG-094): `--certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$'`, `--certificate-oidc-issuer https://token.actions.githubusercontent.com`. The identity regex is anchored to the workflow file path — if we move the workflow, we break every downstream verify. Treat the path as a stable public interface. Branch suffix absorbed by the regex: future default-branch flips (SH-029 flipped it to `dev`) no longer break consumers.
 
 ## Image set V1
 

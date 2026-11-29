@@ -40,7 +40,7 @@ fi
 if [[ "${PUBLISHED:-0}" == "1" ]]; then
   say "5. cosign verify published digest"
   cosign verify \
-    --certificate-identity "https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main" \
+    --certificate-identity-regexp "^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$" \
     --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
     "ghcr.io/bboortz/beaconry-telegram-mock:0.1" >/dev/null
   pass "cosign verify ghcr.io/bboortz/beaconry-telegram-mock:0.1"
