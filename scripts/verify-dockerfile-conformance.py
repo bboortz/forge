@@ -56,6 +56,7 @@ _PRE_BUILDERS = {
     "pre-builder/zig-slim-trixie",
     "pre-builder/alpine-3",        # FG-079
     "pre-builder/archlinux",       # FG-081
+    "pre-builder/php-fpm-trixie",  # FG-095
 }
 # FG-066: forge mirror tier. Members under `images/mirror/<name>/` are
 # zero-mod forge-signed passthroughs of external upstream tool images.
@@ -110,6 +111,7 @@ _KNOWN_REF_ARGS = {
     "BASE_SCRATCH_ALPINE_REF",   # base/scratch-alpine-3 (FG-080; scratch-musl overlay)
     "ARCHLINUX_REF",             # pre-builder/archlinux (FG-081; internal)
     "BASE_ARCHLINUX_REF",        # base/archlinux (FG-081; public API)
+    "PHP_FPM_REF",               # pre-builder/php-fpm-trixie (FG-095; runtime-only anchor)
 }
 
 # Upstream Docker Hub tags allowed as literal `FROM` or as the default of
@@ -125,6 +127,7 @@ _UPSTREAM_ALLOWLIST = {
     "postgres:18",
     "alpine:3",                  # FG-079 — Alpine OS family
     "archlinux:latest",          # FG-081 — Arch Linux OS family
+    "php:8.3-fpm-trixie",        # FG-095 — PHP runtime-only anchor
 }
 
 # FG-065 Rule 8: literal `FROM <upstream>` is ALLOWED only in these images.

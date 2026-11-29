@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "critical_cves": [
+    "CVE-2026-10536",
+    "CVE-2026-11856",
+    "CVE-2026-135736",
+    "CVE-2026-135743",
+    "CVE-2026-18924",
+    "CVE-2026-19931",
+    "CVE-2026-52490",
+    "CVE-2026-6653",
+    "CVE-2026-75143",
+    "CVE-2026-86414",
+    "CVE-2026-8926",
+    "CVE-2026-9079",
+    "CVE-2026-92388",
+    "GHSA-46fq-v4pg-gr3j",
+    "GHSA-qqc2-7f54-r7wp"
+  ],
+  "generated_at": "2026-11-29T10:43:12Z",
+  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
+}

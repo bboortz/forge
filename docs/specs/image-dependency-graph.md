@@ -44,11 +44,13 @@ graph TD
         UP_GOLANG["golang:1.27-trixie<br/>docker.io"]:::upstream
         UP_HC["hc:0.1.0<br/>ghcr.io/bboortz<br/>(static Zig healthcheck)"]:::upstream
         UP_NODE["node:24-trixie-slim<br/>docker.io"]:::upstream
+        UP_PHP_FPM["php:8.3-fpm-trixie<br/>docker.io"]:::upstream
         UP_POSTGRES["postgres:18<br/>docker.io"]:::upstream
         UP_PYTHON["python:3.14-slim-trixie<br/>docker.io"]:::upstream
         UP_UBUNTU["ubuntu:24.04<br/>docker.io"]:::upstream
     end
     subgraph L0_1_sources["Layer 0.1 — Upstream sources (git clone / tarball; build-time only)"]
+        SRC_DOWNLOAD_NEXTCLOUD_COM_SERVER_RELEASES["download.nextcloud.com/server/releases"]:::upstream_source
         SRC_GH_ACTIONS_RUNNER["github.com/actions/runner"]:::upstream_source
         SRC_GH_BBOORTZ_BEACONRY["github.com/bboortz/beaconry"]:::upstream_source
         SRC_GH_GOOGLE_CADVISOR["github.com/google/cadvisor"]:::upstream_source
@@ -71,6 +73,7 @@ graph TD
         pre-builder_debian_slim_trixie["pre-builder/debian-slim-trixie"]:::prebuilder
         pre-builder_go_slim_trixie["pre-builder/go-slim-trixie"]:::prebuilder
         pre-builder_node_slim_trixie["pre-builder/node-slim-trixie"]:::prebuilder
+        pre-builder_php_fpm_trixie["pre-builder/php-fpm-trixie"]:::prebuilder
         pre-builder_python_slim_trixie["pre-builder/python-slim-trixie"]:::prebuilder
         pre-builder_ubuntu_slim_noble["pre-builder/ubuntu-slim-noble"]:::prebuilder
         pre-builder_zig_slim_trixie["pre-builder/zig-slim-trixie"]:::prebuilder
@@ -103,6 +106,7 @@ graph TD
         ipmi-exporter-scratch-trixie:::scratch
         ipmi-exporter-slim-trixie:::slim
         mosquitto-scratch-trixie:::scratch
+        nextcloud-app-fpm-trixie:::slim
         nginx-scratch-alpine:::scratch
         nginx-scratch-trixie:::scratch
         node-exporter-scratch-trixie:::scratch
@@ -142,6 +146,7 @@ graph TD
     UP_DEBIAN_TRIXIE ==> pre-builder_debian_slim_trixie
     UP_GOLANG ==> pre-builder_go_slim_trixie
     UP_NODE ==> pre-builder_node_slim_trixie
+    UP_PHP_FPM ==> pre-builder_php_fpm_trixie
     UP_POSTGRES ==> postgres-slim-trixie
     UP_PYTHON ==> pre-builder_python_slim_trixie
     UP_UBUNTU ==> pre-builder_ubuntu_slim_noble
@@ -172,6 +177,7 @@ graph TD
     base_debian_slim_trixie ==> ipmi-exporter-slim-trixie
     builder_go_trixie --> ipmi-exporter-slim-trixie
     builder_python_trixie --> mosquitto-scratch-trixie
+    pre-builder_php_fpm_trixie ==> nextcloud-app-fpm-trixie
     base_alpine_3 --> nginx-scratch-alpine
     builder_python_trixie --> nginx-scratch-trixie
     builder_go_trixie --> node-exporter-scratch-trixie
@@ -217,6 +223,7 @@ graph TD
     UP_HC -.-> prometheus-scratch-trixie
     UP_HC -.-> psitransfer-slim-trixie
     UP_HC -.-> uptime-kuma-slim-trixie
+    SRC_DOWNLOAD_NEXTCLOUD_COM_SERVER_RELEASES -.-> nextcloud-app-fpm-trixie
     SRC_GH_ACTIONS_RUNNER -.-> github-runner-noble
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-hub
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-scout
@@ -248,48 +255,48 @@ graph TD
     linkStyle 12 stroke:#D81B60,stroke-width:5px;
     linkStyle 13 stroke:#D81B60,stroke-width:5px;
     linkStyle 14 stroke:#D81B60,stroke-width:5px;
-    linkStyle 15 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 15 stroke:#D81B60,stroke-width:5px;
     linkStyle 16 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 17 stroke:#43A047,stroke-width:5px;
+    linkStyle 17 stroke:#1E88E5,stroke-width:4px;
     linkStyle 18 stroke:#43A047,stroke-width:5px;
     linkStyle 19 stroke:#43A047,stroke-width:5px;
     linkStyle 20 stroke:#43A047,stroke-width:5px;
-    linkStyle 21 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 22 stroke:#43A047,stroke-width:5px;
-    linkStyle 23 stroke:#6D4C41,stroke-width:4px;
-    linkStyle 24 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 25 stroke:#43A047,stroke-width:5px;
-    linkStyle 26 stroke:#6D4C41,stroke-width:4px;
+    linkStyle 21 stroke:#43A047,stroke-width:5px;
+    linkStyle 22 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 23 stroke:#43A047,stroke-width:5px;
+    linkStyle 24 stroke:#6D4C41,stroke-width:4px;
+    linkStyle 25 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 26 stroke:#43A047,stroke-width:5px;
     linkStyle 27 stroke:#6D4C41,stroke-width:4px;
     linkStyle 28 stroke:#6D4C41,stroke-width:4px;
-    linkStyle 29 stroke:#43A047,stroke-width:5px;
+    linkStyle 29 stroke:#6D4C41,stroke-width:4px;
     linkStyle 30 stroke:#43A047,stroke-width:5px;
     linkStyle 31 stroke:#43A047,stroke-width:5px;
     linkStyle 32 stroke:#43A047,stroke-width:5px;
-    linkStyle 33 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 34 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 35 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 36 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 33 stroke:#43A047,stroke-width:5px;
+    linkStyle 34 stroke:#6D4C41,stroke-width:5px;
+    linkStyle 35 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 36 stroke:#6D4C41,stroke-width:5px;
     linkStyle 37 stroke:#1E88E5,stroke-width:4px;
     linkStyle 38 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 39 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 40 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 39 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 40 stroke:#6D4C41,stroke-width:5px;
     linkStyle 41 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 42 stroke:#6D4C41,stroke-width:4px;
-    linkStyle 43 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 44 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 42 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 43 stroke:#43A047,stroke-width:5px;
+    linkStyle 44 stroke:#6D4C41,stroke-width:4px;
     linkStyle 45 stroke:#1E88E5,stroke-width:4px;
     linkStyle 46 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 47 stroke:#43A047,stroke-width:5px;
+    linkStyle 47 stroke:#1E88E5,stroke-width:4px;
     linkStyle 48 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 49 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 50 stroke:#6D4C41,stroke-width:5px;
+    linkStyle 49 stroke:#43A047,stroke-width:5px;
+    linkStyle 50 stroke:#1E88E5,stroke-width:4px;
     linkStyle 51 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 52 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 53 stroke:#6D4C41,stroke-width:5px;
+    linkStyle 52 stroke:#6D4C41,stroke-width:5px;
+    linkStyle 53 stroke:#1E88E5,stroke-width:4px;
     linkStyle 54 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 55 stroke:#6D4C41,stroke-width:4px;
-    linkStyle 56 stroke:#6D4C41,stroke-width:4px;
+    linkStyle 55 stroke:#6D4C41,stroke-width:5px;
+    linkStyle 56 stroke:#1E88E5,stroke-width:4px;
     linkStyle 57 stroke:#6D4C41,stroke-width:4px;
     linkStyle 58 stroke:#6D4C41,stroke-width:4px;
     linkStyle 59 stroke:#6D4C41,stroke-width:4px;
@@ -298,12 +305,12 @@ graph TD
     linkStyle 62 stroke:#6D4C41,stroke-width:4px;
     linkStyle 63 stroke:#6D4C41,stroke-width:4px;
     linkStyle 64 stroke:#6D4C41,stroke-width:4px;
-    linkStyle 65 stroke:#FBC02D,stroke-width:4px;
-    linkStyle 66 stroke:#FBC02D,stroke-width:4px;
+    linkStyle 65 stroke:#6D4C41,stroke-width:4px;
+    linkStyle 66 stroke:#6D4C41,stroke-width:4px;
     linkStyle 67 stroke:#FBC02D,stroke-width:4px;
     linkStyle 68 stroke:#FBC02D,stroke-width:4px;
-    linkStyle 69 stroke:#D81B60,stroke-width:4px;
-    linkStyle 70 stroke:#D81B60,stroke-width:4px;
+    linkStyle 69 stroke:#FBC02D,stroke-width:4px;
+    linkStyle 70 stroke:#FBC02D,stroke-width:4px;
     linkStyle 71 stroke:#D81B60,stroke-width:4px;
     linkStyle 72 stroke:#D81B60,stroke-width:4px;
     linkStyle 73 stroke:#D81B60,stroke-width:4px;
@@ -320,8 +327,8 @@ graph TD
     linkStyle 84 stroke:#D81B60,stroke-width:4px;
     linkStyle 85 stroke:#D81B60,stroke-width:4px;
     linkStyle 86 stroke:#D81B60,stroke-width:4px;
-    linkStyle 87 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
-    linkStyle 88 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 87 stroke:#D81B60,stroke-width:4px;
+    linkStyle 88 stroke:#D81B60,stroke-width:4px;
     linkStyle 89 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 90 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 91 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
@@ -334,6 +341,9 @@ graph TD
     linkStyle 98 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 99 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 100 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 101 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 102 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 103 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
 
     %% Node styling
     classDef upstream   fill:#eeeeee,stroke:#999,stroke-width:1px,color:#333;

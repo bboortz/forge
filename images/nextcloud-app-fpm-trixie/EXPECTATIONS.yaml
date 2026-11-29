@@ -1,0 +1,20 @@
+# FG-095: nextcloud-app-fpm-trixie's final-stage FROM is pre-builder/php-fpm-trixie.
+spec_version: 1
+image: nextcloud-app-fpm-trixie
+
+dependencies:
+  - image: php-fpm-trixie
+    version: ">=0.1"
+    expectations:
+      - promise: runtime.php-binary
+        reason: "Nextcloud is a PHP application; the parent must ship a working php 8.3 binary."
+        preflight:
+          - images/pre-builder/php-fpm-trixie/tests/smoke_php_version.sh
+      - promise: runtime.php-fpm-binary
+        reason: "nextcloud-app-fpm-trixie serves Nextcloud via FastCGI on :9000; php-fpm must be present and functional."
+        preflight:
+          - images/pre-builder/php-fpm-trixie/tests/smoke_php_fpm_version.sh
+      - promise: files.ca-certificates
+        reason: "Nextcloud app store + federation + external storage adapters perform outbound HTTPS; working CA trust store is required."
+        preflight:
+          - images/pre-builder/php-fpm-trixie/tests/smoke_ca_bundle.sh

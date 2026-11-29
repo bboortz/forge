@@ -81,6 +81,28 @@ The **"dedicated-toolchain exemption"** that previously allowed `forge-builder-{
 
 **Policy for future mirrors** (Rust/Zig/Ruby/Java toolchains? grype? hadolint? terraform? cosign-cli?): land as a new `images/mirror/<name>/` dir following the Rule 10 shape. Add to `_FORGE_MIRRORS` in both `verify-dockerfile-conformance.py` and `image_from_graph.py`. Register the new `<NAME>_REF` ARG in `_KNOWN_REF_ARGS`. Downstream consumers' Dockerfiles flip `FROM upstream` to `FROM ${<NAME>_REF}`. Existing `publish-mirrors` CI tier picks up the new matrix entry automatically via `scripts/discover-images.sh mirrors`.
 
+## PHP as runtime-only ecosystem anchor (FG-095, 2026-11-29)
+
+**Not every upstream brought into the Forge fleet is a language family.** FG-065's `arch.language-family-image-pair` invariant requires `<lang>-slim-trixie` + `forge-builder-<lang>-trixie` for Go, Node, Python, Zig because those images are used BOTH at builder-stage (compile from source) AND at runtime. PHP is different: Nextcloud (the first PHP consumer in Forge) installs from upstream tarball — PHP applications are source-distributed, not compiled artifacts shipped from a builder. A `builder/php-trixie` would have zero consumers.
+
+**FG-095 introduces a third adoption shape** alongside "language family" (Go/Node/Python/Zig) and "OS family" (Debian/Ubuntu/Alpine/Arch):
+
+- **Runtime-only ecosystem anchor**: one `pre-builder/<name>` L1 image fronting the Docker Hub upstream for a specific runtime (not a toolchain). No sibling `builder/<name>` ships. Example: `pre-builder/php-fpm-trixie` fronts `php:8.3-fpm-trixie` with apt-upgrade + ca-certs + dumb-init. First consumer: `nextcloud-app-fpm-trixie`.
+
+**When to use each shape**:
+
+| Need | Shape |
+|------|-------|
+| Language used to compile other forge images (Go/Node/Zig producing scratch binaries) | Language-family pair (`arch.language-family-image-pair`, FG-065) |
+| OS distro used as a FROM-parent of downstream runtimes (Debian/Ubuntu/Alpine/Arch) | OS-family pre-builder + public API base (`arch.{alpine,archlinux}-pre-builder` + `image.*-foundation`, FG-079/FG-081) |
+| Runtime that a single consumer installs on top of (PHP-FPM + Nextcloud; future: Ruby + Mastodon?) | Runtime-only ecosystem anchor (`arch.<runtime>-pre-builder`, FG-095 pattern) |
+
+**Second-consumer upgrade path**: if a future PHP consumer needs pecl-compiled extensions, promote the runtime-anchor to a language-family pair by adding `builder/php-trixie`. `arch.language-family-image-pair` was never meant to be mandatory — it describes the shape of languages we compile-from-source with, not every language a consumer happens to use.
+
+**Comparable but distinct — the `postgres:18` exemption**: `postgres-slim-trixie` is also a runtime consumed as an ecosystem anchor, but it FROMs `postgres:18` directly via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (no sibling `pre-builder/postgres-slim-trixie` — rebuilding postgres from source was judged not worth the complexity). FG-095's PHP route differs because Nextcloud installs INTO `php:8.3-fpm-trixie` (not AS it), so a thin forge-signed pre-builder is both achievable and useful for fleet-uniform apt-upgrade state.
+
+**Policy for future runtime-only anchors** (Ruby for Mastodon/Redmine? Perl?): one new `images/pre-builder/<runtime>-trixie/` dir following the pre-builder/node-slim-trixie shape. Add to `_PRE_BUILDERS` in `discover-images.sh` + `verify-dockerfile-conformance.py` + `image_from_graph.py`; add `<RUNTIME>_REF` ARG to `_KNOWN_REF_ARGS`; add upstream tag to `_UPSTREAM_ANCHORS` + bump `_EXPECTED` by 1; add build-image.sh on-demand build block + REF resolver. No `builder/<runtime>-trixie` unless a second consumer needs a compile toolchain.
+
 ## sid pinning — faster than waiting for backports
 
 When a CVE fix lands in Debian `sid` but has not yet been backported to `trixie`, Forge pulls that specific package from `sid` while the rest of the image stays on `trixie`. Mechanism: `/etc/apt/preferences.d/` pin files committed in `images/<name>/sid-pins/`, enabled during the builder stage.
