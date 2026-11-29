@@ -1,7 +1,7 @@
 ---
 id: FG-095
 slug: nextcloud-app-fpm-trixie
-status: ready
+status: shipped
 owner: bboortz
 created: 2026-11-29
 ---
