@@ -252,7 +252,20 @@ jobs:
           # pure docs-only diff. Treat empty-matrix as success; lint-verify
           # already covered the diff. Preserves the original `skipped` path too
           # (some GHA versions / event shapes still report skipped).
-          cells=$(printf '%s' "${MATRIX_JSON:-{\"include\":[]}}" | jq -r '.include | length' 2>/dev/null || echo "-1")
+          #
+          # FG-095 bugfix: the previous `${MATRIX_JSON:-{\"include\":[]}}`
+          # had a bash nested-brace parsing bug. When MATRIX_JSON was set to
+          # `{"include":[]}`, bash terminated the parameter expansion at the
+          # first unescaped `}` inside `[]`, leaving a literal trailing `}`
+          # that was concatenated onto the real value, producing invalid
+          # JSON `{"include":[]}}`. jq errored, fallback echoed `-1`,
+          # aggregator failed. Fix: separate empty-check, no braces inside
+          # parameter defaults.
+          matrix="${MATRIX_JSON}"
+          if [[ -z "${matrix}" ]]; then
+            matrix='{"include":[]}'
+          fi
+          cells=$(printf '%s' "${matrix}" | jq -r '.include | length' 2>/dev/null || echo "-1")
           echo "discover matrix cell count: ${cells}"
           if [[ "${result}" == "success" || "${result}" == "skipped" ]]; then
             echo "acceptance aggregate: ok"
