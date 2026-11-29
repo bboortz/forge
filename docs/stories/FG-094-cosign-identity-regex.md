@@ -1,7 +1,7 @@
 ---
 id: FG-094
 slug: cosign-identity-regex
-status: in-progress
+status: shipped
 owner: @benni
 created: 2026-11-29
 ---
