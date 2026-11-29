@@ -68,14 +68,15 @@ repos:
         pass_filenames: false
         files: ^(images/.*/(Dockerfile|image\.yaml)|scripts/image_from_graph\.py|scripts/verify-dockerfile-conformance\.py|scripts/mermaid-to-svg\.sh|docs/specs/image-dependency-graph\.(md|svg))$
 
-      # FG-017: scope-aware pre-push. Typical 1-image PR is ~2-3 min (was ~15).
-      # Lint stays full-repo (unscoped) so pre-push can't pass while CI fails
-      # on an untouched file (homelab lesson). Full check-strict runs via
-      # nightly cron on dev as the safety net.
-      - id: make-check-smart-pre-push
-        name: make check-smart-strict (pre-push, FG-017)
+      # FG-017/FG-091: scope-aware pre-push on the fleet `make hook-push` tier
+      # (PUSH_STEPS = check-docs check-smart-strict). Typical 1-image PR is
+      # ~2-3 min (was ~15). Lint stays full-repo (unscoped) so pre-push can't
+      # pass while CI fails on an untouched file (homelab lesson). Full
+      # check-strict runs via nightly cron on dev as the safety net.
+      - id: hook-push
+        name: make hook-push (pre-push — FG-017 scope-aware strict tier)
         language: system
-        entry: bash -c 'make check-smart-strict'
+        entry: make hook-push
         pass_filenames: false
         stages: [pre-push]
 
