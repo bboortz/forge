@@ -19,8 +19,15 @@ name: ci-branch
       - "docs/**"
       - "chore/**"
       - "refactor/**"
+  # pull_request only targets `dev` — the ci-release flow opens dev→main PRs,
+  # but every ci-branch job here is scoped to push-to-dev / PR-to-dev / push-to-main,
+  # so a PR-to-main produces a run with zero matching jobs, which GH reports as a
+  # failed "workflow file issue" (observed on run 46188336925 against PR #200).
+  # The release PR inherits checks from dev HEAD (ci-release asserts
+  # "Acceptance aggregate (all green)" + "Lint & verify" are green before
+  # opening the PR), so no PR-targeted ci-branch run is needed for main.
   pull_request:
-    branches: [dev, main]
+    branches: [dev]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -224,7 +231,7 @@ jobs:
   acceptance-aggregate:
     name: Acceptance aggregate (all green)
     runs-on: ubuntu-latest
-    needs: acceptance-matrix
+    needs: [discover, acceptance-matrix]
     # FG-038: 2-min cap. Pure branch-protection aggregator — just exits
     # 0/1 based on matrix outcomes.
     timeout-minutes: 2
@@ -234,13 +241,25 @@ jobs:
        (github.event_name == 'pull_request' && github.base_ref == 'dev'))
     steps:
       - name: Assert every matrix job passed
+        env:
+          MATRIX_JSON: ${{ needs.discover.outputs.matrix }}
         run: |
           result="${{ needs.acceptance-matrix.result }}"
           echo "acceptance-matrix result: ${result}"
-          # FG-090 (SH-022): docs-only diffs emit an empty matrix → acceptance-
-          # matrix is `skipped`. Treat as success — lint-verify covered it.
+          # FG-090 (SH-022): docs-only diffs emit an empty matrix. GHA reports
+          # the dependent matrix job's result as `failure` (not `skipped`) when
+          # fromJSON expansion yields no cells — PR #203 hit this on a
+          # pure docs-only diff. Treat empty-matrix as success; lint-verify
+          # already covered the diff. Preserves the original `skipped` path too
+          # (some GHA versions / event shapes still report skipped).
+          cells=$(printf '%s' "${MATRIX_JSON:-{\"include\":[]}}" | jq -r '.include | length' 2>/dev/null || echo "-1")
+          echo "discover matrix cell count: ${cells}"
           if [[ "${result}" == "success" || "${result}" == "skipped" ]]; then
             echo "acceptance aggregate: ok"
+            exit 0
+          fi
+          if [[ "${cells}" == "0" ]]; then
+            echo "acceptance aggregate: ok (empty matrix — lint-verify covered this diff)"
             exit 0
           fi
           echo "::error::one or more acceptance tests failed (${result})"

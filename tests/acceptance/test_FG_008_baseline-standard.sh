@@ -79,7 +79,7 @@ if [[ "${PUBLISHED:-0}" == "1" ]]; then
   say "5. external cosign verify against :${BASELINE_TAG} and :latest"
   for t in "${BASELINE_TAG}" latest; do
     cosign verify \
-      --certificate-identity "https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main" \
+      --certificate-identity-regexp "^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$" \
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       "ghcr.io/bboortz/${BASELINE_DIR}:${t}" >/dev/null
     pass "cosign verify ghcr.io/bboortz/${BASELINE_DIR}:${t}"

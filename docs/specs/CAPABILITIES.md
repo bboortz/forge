@@ -48,11 +48,18 @@ grype scans every built image. The JSON result is attached to the digest as an O
 
 ### sign.cosign-keyless-oidc
 
-In GitHub Actions, cosign signs the digest keylessly, using the workflow's OIDC token. FG-041 bumped the pinned cosign binary to v2.6.5 (patches GHSA-fx35-mq7g-6g98, a HIGH verification-bypass CVE).
+In GitHub Actions, cosign signs the digest keylessly, using the workflow's OIDC token. FG-041 bumped the pinned cosign binary to v2.6.5 (patches GHSA-fx35-mq7g-6g98, a HIGH verification-bypass CVE). FG-094 confirmed the OIDC subject carries the branch suffix the scheduled workflow runs from (today `refs/heads/dev` per SH-029); the regex-based verifier CAP (`sign.cert-identity-regex`) absorbs this without a signer-side change.
 
 - **Delivered by**: FG-001
-- **Extended by**: FG-041 (cosign pin v2.4.3 → v2.6.5)
-- **Covered by**: `tests/acceptance/test_FG_001_python-slim-pipeline.sh`, `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh`
+- **Extended by**: FG-041 (cosign pin v2.4.3 → v2.6.5), FG-094 (signer unchanged; verifier moved to regex identity)
+- **Covered by**: `tests/acceptance/test_FG_001_python-slim-pipeline.sh`, `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh`, `tests/acceptance/test_FG_094_cosign-identity-regex.sh`
+
+### sign.cert-identity-regex
+
+Forge's documented verify command uses `--certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$'`. Robust to any default-branch flip (SH-029 flipped it to `dev`; the regex still matches). The trust boundary is "this workflow file in this repo under GHA OIDC", not the branch — the branch suffix was never an attestation.
+
+- **Delivered by**: FG-094
+- **Covered by**: `tests/acceptance/test_FG_094_cosign-identity-regex.sh`
 
 ### sign.cosign-local-dev
 
@@ -71,10 +78,25 @@ For out-of-CI development, `make sign-local` uses a local cosign key pair under 
 
 ### verify.consumer-cmd
 
-`cosign verify --certificate-identity .../build.yml --certificate-oidc-issuer https://token.actions.githubusercontent.com <image>` succeeds against any Forge-published digest from any workstation with cosign installed.
+`cosign verify --certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$' --certificate-oidc-issuer https://token.actions.githubusercontent.com <image>` succeeds against any Forge-published digest from any workstation with cosign installed. (FG-094 switched from exact-branch `--certificate-identity` to regex; the exact form silently stopped matching when SH-029 flipped default to `dev`.)
 
 - **Delivered by**: FG-001
-- **Covered by**: `tests/acceptance/test_FG_001_python-slim-pipeline.sh`
+- **Extended by**: FG-094 (identity moves to `--certificate-identity-regexp`)
+- **Covered by**: `tests/acceptance/test_FG_001_python-slim-pipeline.sh`, `tests/acceptance/test_FG_094_cosign-identity-regex.sh`
+
+### arch.verify-no-stale-cosign-identity
+
+`scripts/verify-no-stale-cosign-identity.sh` (wired into `make test-fast`) is a commit-time grep gate against the pre-FG-094 exact-branch identity string. Zero network cost. Allowlist (filename-regex): FG-094's story, plan, gate script, and acceptance test. Catches drift before it lands — the regression-firewall counterpart to the nightly `verify-published` matrix.
+
+- **Delivered by**: FG-094
+- **Covered by**: `tests/acceptance/test_FG_094_cosign-identity-regex.sh`
+
+### ci.verify-published-nightly
+
+`.github/workflows/ci-nightly.yml` declares a `verify-published` matrix job that fans out one cell per published image (via `scripts/discover-images.sh all`). Each cell runs `scripts/verify-published.sh` which cosign-verifies `ghcr.io/bboortz/<repo>:<tag>` against the documented `--certificate-identity-regexp`. Red cell within 24h if forge ever starts signing with an identity the regex can't match — regression-firewall for `sign.cert-identity-regex`.
+
+- **Delivered by**: FG-094
+- **Covered by**: `tests/acceptance/test_FG_094_cosign-identity-regex.sh`
 
 ### publish.ghcr-public-pull
 
@@ -386,7 +408,7 @@ Every image that depends on another Forge image declares its consumption surface
 
 ### publish.external-image
 
-Forge's scan + sign + attest + publish pipeline (per-image smokes, grype scan, syft SBOM, cosign keyless signature) applies equally to externally-sourced images. Consumers verify an externally-sourced digest with the same `cosign verify --certificate-identity …/build.yml@refs/heads/main …` command.
+Forge's scan + sign + attest + publish pipeline (per-image smokes, grype scan, syft SBOM, cosign keyless signature) applies equally to externally-sourced images. Consumers verify an externally-sourced digest with the same `cosign verify --certificate-identity-regexp '…/build\.yml@refs/heads/.*' …` command (regex since FG-094).
 
 - **Delivered by**: FG-012
 - **Covered by**: `tests/acceptance/test_FG_012_external-sourced-images.sh`
