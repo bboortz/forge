@@ -128,6 +128,7 @@ _UPSTREAM_ALLOWLIST = {
     "alpine:3",                  # FG-079 — Alpine OS family
     "archlinux:latest",          # FG-081 — Arch Linux OS family
     "php:8.3-fpm-trixie",        # FG-095 — PHP runtime-only anchor
+    "nextcloud:35-fpm-alpine",   # FG-096 — parasitic-upstream-runtime (second _UPSTREAM_FROM_RUNTIME_EXEMPTIONS member)
 }
 
 # FG-065 Rule 8: literal `FROM <upstream>` is ALLOWED only in these images.
@@ -136,6 +137,7 @@ _UPSTREAM_ALLOWLIST = {
 # postgres from source is too big (memory/docker-standard.md).
 _UPSTREAM_FROM_RUNTIME_EXEMPTIONS = {
     "postgres-slim-trixie": "postgres:18",
+    "nextcloud-app-fpm-alpine": "nextcloud:35-fpm-alpine",  # FG-096
 }
 
 # FG-072 Rule 6 exemption: intra-tier FROM edges inside the pre-builder
