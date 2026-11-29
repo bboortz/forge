@@ -20,13 +20,14 @@ grep -qE '^repo: base/archlinux$' images/base/archlinux/image.yaml \
   || fail "base/archlinux/image.yaml missing 'repo: base/archlinux'"
 pass "both images present with explicit repo:"
 
-# --- (2) verify-no-upstream-drift bumped 7 → 8 ---
-say "2. verify-no-upstream-drift _EXPECTED=8 (bumped from 7)"
-grep -qE '^_EXPECTED=8$' scripts/verify-no-upstream-drift.sh \
-  || fail "verify-no-upstream-drift _EXPECTED must be 8"
+# --- (2) verify-no-upstream-drift bumped 7 → 8 (floor; future FGs may raise it) ---
+say "2. verify-no-upstream-drift _EXPECTED ≥ 8 (bumped from 7 at FG-081)"
+_actual=$(awk -F= '/^_EXPECTED=/ {print $2; exit}' scripts/verify-no-upstream-drift.sh)
+[[ "${_actual}" -ge 8 ]] \
+  || fail "verify-no-upstream-drift _EXPECTED must be >= 8 (got: ${_actual})"
 bash scripts/verify-no-upstream-drift.sh >/dev/null \
   || fail "verify-no-upstream-drift fails"
-pass "drift guard at _EXPECTED=8"
+pass "drift guard at _EXPECTED=${_actual} (≥ 8)"
 
 # --- (3) both images build + smokes pass ---
 say "3. both images build + their smokes pass"

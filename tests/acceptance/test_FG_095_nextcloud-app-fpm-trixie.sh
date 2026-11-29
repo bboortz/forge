@@ -73,15 +73,16 @@ for s in "${PRE}"/tests/smoke_*.sh "${APP}"/tests/smoke_*.sh; do
 done
 pass "built + all smokes green"
 
-# --- (5) verify-no-upstream-drift count moved 8 → 9 ---
-say "5. verify-no-upstream-drift _EXPECTED=9"
-grep -qE '^_EXPECTED=9$' scripts/verify-no-upstream-drift.sh \
-  || fail "scripts/verify-no-upstream-drift.sh _EXPECTED must bump to 9 (php:8.3-fpm-trixie → pre-builder/php-fpm-trixie adds the 9th anchor)"
+# --- (5) verify-no-upstream-drift count moved 8 → 9 (floor; future FGs may raise it) ---
+say "5. verify-no-upstream-drift _EXPECTED ≥ 9 (bumped from 8 at FG-095)"
+_actual=$(awk -F= '/^_EXPECTED=/ {print $2; exit}' scripts/verify-no-upstream-drift.sh)
+[[ "${_actual}" -ge 9 ]] \
+  || fail "verify-no-upstream-drift _EXPECTED must be >= 9 (got: ${_actual})"
 grep -q "php:8\\\\.3-fpm-trixie" scripts/verify-no-upstream-drift.sh \
   || fail "scripts/verify-no-upstream-drift.sh _UPSTREAM_ANCHORS must include 'php:8\\\\.3-fpm-trixie'"
 bash scripts/verify-no-upstream-drift.sh >/dev/null \
   || fail "verify-no-upstream-drift fails"
-pass "drift guard green at _EXPECTED=9"
+pass "drift guard green at _EXPECTED=${_actual} (≥ 9)"
 
 # --- (6) dep graph includes both nodes + L0.1 edge ---
 say "6. dep graph: pre-builder/php-fpm-trixie L1 + nextcloud-app-fpm-trixie L4 + L0.1 source edge"
