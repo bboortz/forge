@@ -1,0 +1,16 @@
+# FG-096: Nextcloud FPM Alpine — direct-FROM-upstream with forge daily
+# apk-upgrade overlay + homelab's ffmpeg/fcgi/configs.
+#
+# Parasitic-upstream-runtime pattern (see CAPABILITIES § arch.parasitic-
+# upstream-runtime). No depends_on — Dockerfile FROMs nextcloud:35-fpm-
+# alpine directly; no forge-internal base, pre-builder, or builder.
+# Allowlisted via _UPSTREAM_FROM_RUNTIME_EXEMPTIONS in
+# scripts/verify-dockerfile-conformance.py.
+#
+# Tag strategy: `:35` floats within the Nextcloud major (daily cron
+# re-resolves upstream's moving `35-fpm-alpine` tag). Operators pin
+# digest for reproducibility.
+tag: "35"
+repo: nextcloud-app-fpm-alpine
+platforms:
+  - linux/amd64

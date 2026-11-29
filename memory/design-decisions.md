@@ -6,6 +6,19 @@ Forge targets workloads that need glibc compatibility: existing `.so` assumption
 
 Consequence: our scanner coverage is NVD + Debian Security Tracker. Not Wolfi advisories, not Alpine SecDB.
 
+### Exception — Alpine (FG-079, FG-080, FG-096)
+
+Debian trixie remains the default. Alpine is accepted **case-by-case** for specific images that genuinely benefit from musl/busybox sizing OR are direct-FROM-upstream variants of a canonical Alpine-based application image. Three precedents (grouped because they share the Alpine-SecDB scanner surface):
+
+- **`pre-builder/alpine-3` + `base/alpine-3` + `nginx-scratch-alpine` (FG-079 / FG-080)** — Alpine OS family for size-sensitive scratch-musl workloads. `nginx-scratch-alpine` ships ~15 MB vs nginx-scratch-trixie's ~22 MB. Rebuilt on forge's Alpine chain (`pre-builder/alpine-3` → `base/alpine-3` → runtime). Scanner coverage switches to Alpine SecDB; apk-upgrade cadence tracks Alpine stable branch.
+- **`nextcloud-app-fpm-alpine` (FG-096, 2026-11-29)** — direct-FROM-upstream variant of `nextcloud:35-fpm-alpine`. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (parasitic-upstream-runtime pattern, see CAPABILITIES § `arch.parasitic-upstream-runtime`). **Distinct from** FG-079/FG-080's Alpine-OS-family route: FG-096 does NOT consume `pre-builder/alpine-3` or `base/alpine-3` — it FROMs the application-upstream image directly, applying only `apk upgrade` + ffmpeg + fcgi + the two homelab PHP configs on top. Rationale: Nextcloud is an application, upstream's `nextcloud:fpm` IS the canonical install path (with 58 PHP modules + full `/entrypoint.sh` for staging + `occ upgrade`), and the FG-095 trixie attempt to rebuild from source proved the maintenance liability (~500 lines of entrypoint + extension tracking) wasn't justified by the 0-48h CVE-response edge over upstream's own daily rebuilds. FG-095's `nextcloud-app-fpm-trixie` remains published as a sibling (user decision); `pre-builder/php-fpm-trixie` stays as reserved infra.
+
+**Policy for future Alpine additions**:
+- Default is still Debian trixie. Alpine is reached for only when (a) musl/busybox sizing is the explicit requirement (OS-family route), OR (b) upstream's canonical Docker image is Alpine-based and the parasitic-upstream-runtime pattern applies (direct-FROM route).
+- Alpine scanner coverage is NVD + Alpine SecDB (grype's `alpine` matcher). Both scan regression + nightly `verify-published` already handle it.
+- OS-family route (FG-079/FG-080 pattern): single forge pre-builder per family (`pre-builder/alpine-3`); downstream Alpine-needing images FROM the pre-builder's child base (`base/alpine-3`).
+- Direct-FROM-upstream route (FG-096 pattern): upstream tag added to `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` with the single consumer image named explicitly. Allowlist in `_UPSTREAM_ALLOWLIST`; drift-guard `_EXPECTED` is unchanged (not a pre-builder anchor).
+
 ### Exception — Ubuntu (FG-051, 2026-11-14)
 
 Debian trixie remains the default. Ubuntu is accepted **case-by-case** for specific images with Ubuntu-specific library requirements that trixie doesn't satisfy. First precedent:

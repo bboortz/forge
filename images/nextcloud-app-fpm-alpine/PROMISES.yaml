@@ -1,0 +1,66 @@
+# FG-096 contract for nextcloud-app-fpm-alpine.
+#
+# Direct-FROM-upstream nextcloud:35-fpm-alpine + apk-upgrade + ffmpeg + fcgi +
+# homelab's two PHP configs. Upstream's /entrypoint.sh + CMD=php-fpm inherited
+# verbatim; promises here cover ONLY the forge-side overlay (apk upgrade state,
+# the added packages, the overlaid configs) + the upstream contract we rely on
+# (entrypoint.sh executable, /usr/src/nextcloud/version.php readable).
+
+spec_version: 1
+image: nextcloud-app-fpm-alpine
+version: "0.1"
+
+promises:
+  - id: files.upstream-entrypoint-present
+    description: "/entrypoint.sh is executable (inherited from upstream nextcloud:fpm-alpine). Upstream owns the behaviour; forge asserts the file is present + executable."
+    caps: [image.nextcloud-app-fpm-alpine]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_entrypoint_present.sh
+
+  - id: files.nextcloud-src-present
+    description: "/usr/src/nextcloud/version.php is readable (inherited from upstream). Upstream's entrypoint rsyncs from here to /var/www/html on first boot or version drift; this promise asserts the staging source is present in the image."
+    caps: [image.nextcloud-app-fpm-alpine]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_nextcloud_src_present.sh
+
+  - id: runtime.nextcloud-version
+    description: "/usr/src/nextcloud/version.php declares OC_VersionString starting with 35. (No `.0.3` policy gate — upstream chose the pin for this tag; forge inherits it.)"
+    caps: [image.nextcloud-app-fpm-alpine]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_nextcloud_version.sh
+
+  - id: apk.freshly-upgraded
+    description: "apk upgrade --no-cache ran; /lib/apk/db/installed is consistent + the ffmpeg + fcgi packages are present."
+    caps: [image.nextcloud-app-fpm-alpine]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_apk_upgraded.sh
+
+  - id: files.media-tools-present
+    description: "/usr/bin/ffmpeg + /usr/bin/cgi-fcgi executable. ffmpeg: Nextcloud preview generator for video thumbnails. cgi-fcgi: homelab's FastCGI /ping healthcheck probe."
+    caps: [image.nextcloud-app-fpm-alpine]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_media_tools.sh
+
+  - id: files.php-configs-overlaid
+    description: "homelab's /usr/local/etc/php/conf.d/php-optimization.ini (apc.shm_size=1G) + /usr/local/etc/php-fpm.d/www.conf (listen=9000 + ping.path=/ping + ping.response=pong) overlaid at canonical upstream paths."
+    caps: [image.nextcloud-app-fpm-alpine]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_php_configs.sh
+
+  - id: presence.shell
+    description: /bin/sh (busybox ash) is present. Operators have `docker exec -it <container> sh` access; upstream entrypoint is itself a POSIX shell script.
+    caps: [image.has-shell]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_has_shell.sh
+
+  - id: shape.size-budget
+    description: "Image size ≤ upstream nextcloud:35-fpm-alpine × 1.3 (30% headroom for apk-upgrade + ffmpeg's ~120 MB multimedia transitive stack + fcgi; matches FG-095's nextcloud-app-fpm-trixie budget for the same reason)."
+    caps: [test.size-budget]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_size.sh
+
+  - id: scan.nonzero-accepted
+    description: "scan-baseline.json accepts a nonzero CRITICAL CVE list — Alpine apk advisory DB may carry known-unpatched CRITICALs that upstream Nextcloud hasn't yet rolled. PR scan-regression gate (FG-019) fails only on new CRITICALs beyond baseline."
+    caps: [scan.regression-gate]
+    tests:
+      - images/nextcloud-app-fpm-alpine/tests/smoke_entrypoint_present.sh
