@@ -286,12 +286,14 @@ check-smart-strict:
 # SH-042 — fleet-wide hook-commit / hook-push tier wrappers.
 # Each tier name means the same thing on every fleet repo; step contents stay
 # repo-native (forge's COMMIT_STEPS = lint + verify-sid-pins + verify-
-# traceability; PUSH_STEPS = check-smart). Budgets: hook-commit ~15 s,
-# hook-push ~2 min. See shepherd docs/plan/IDEAS-dev-workflow-contract-v3.md
-# for the fleet mapping; forge-side story is FG-091.
+# traceability; PUSH_STEPS = check-smart-strict). Budgets: hook-commit ~15 s,
+# hook-push ~2 min (FG-017 scope-aware strict tier — scoped build/test, full-repo
+# lint, so pre-push can't pass while CI fails). See shepherd
+# docs/plan/IDEAS-dev-workflow-contract-v3.md for the fleet mapping; forge-side
+# story is FG-091.
 # ---------------------------------------------------------------------------
 COMMIT_STEPS ?= lint verify-sid-pins verify-traceability
-PUSH_STEPS   ?= check-docs check-smart
+PUSH_STEPS   ?= check-docs check-smart-strict
 
 hook-commit: $(COMMIT_STEPS)
 hook-push:   $(PUSH_STEPS)

@@ -179,12 +179,17 @@ grep -q 'git ls-files' Makefile || { echo "  ✗ Makefile lint doesn't use git l
 pass "Makefile lint: exec-bit + git ls-files"
 
 # -----------------------------------------------------------------------------
-# Section 10 — pre-commit pre-push hook wired to check-smart-strict
+# Section 10 — pre-push runs the strict scoped tier via `make hook-push`
+# (FG-091: the hook entry is the fleet-contract `make hook-push`, whose
+# PUSH_STEPS resolves to the strict tier — behavior preserved, invocation
+# renamed to satisfy shepherd-bump --verify-prepush / fleet-audit).
 # -----------------------------------------------------------------------------
-say "10. pre-commit pre-push → make check-smart-strict"
-grep -q 'make check-smart-strict' .pre-commit-config.yaml \
-  || { echo "  ✗ pre-commit pre-push doesn't call check-smart-strict" >&2; exit 1; }
-pass "pre-push hook wired to check-smart-strict"
+say "10. pre-commit pre-push → make hook-push → check-smart-strict"
+grep -q 'entry: make hook-push' .pre-commit-config.yaml \
+  || { echo "  ✗ pre-commit pre-push doesn't invoke make hook-push" >&2; exit 1; }
+grep -Eq '^PUSH_STEPS[[:space:]]*[?:]?=.*check-smart-strict' Makefile \
+  || { echo "  ✗ PUSH_STEPS doesn't include check-smart-strict" >&2; exit 1; }
+pass "pre-push hook wired to make hook-push (PUSH_STEPS → check-smart-strict)"
 
 # -----------------------------------------------------------------------------
 # Section 11 — Makefile exports _FORGE_IN_CHECK on test-acceptance
