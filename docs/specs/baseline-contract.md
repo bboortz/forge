@@ -2,7 +2,7 @@
 
 **Image**: `ghcr.io/bboortz/base/scratch-trixie`
 **Current version**: `0.2` (also published as `:latest`)
-**Verify identity**: `https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main`
+**Verify identity (regex)**: `^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$` (see FG-094; used with `cosign verify --certificate-identity-regexp`)
 
 > **Authoritative surface**: this is the human-readable narrative. The machine-checkable contract — what `scripts/verify-contracts.py` and every consumer's `EXPECTATIONS.yaml` resolve against — is [`images/base/scratch-trixie/PROMISES.yaml`](../images/base/scratch-trixie/PROMISES.yaml). When this file and PROMISES.yaml drift, PROMISES.yaml wins. See FG-010.
 
@@ -119,14 +119,14 @@ The baseline deliberately **does not** ship:
 ## Audit
 
 Every published digest ships with:
-- Keyless cosign signature (identity: `.github/workflows/build.yml@refs/heads/main`, issuer: `token.actions.githubusercontent.com`)
+- Keyless cosign signature (identity regex: `^.github/workflows/build\.yml@refs/heads/.*$`, issuer: `token.actions.githubusercontent.com`; FG-094)
 - CycloneDX SBOM attestation
 - Grype scan attestation (should report zero Debian-source matches; if any appear, raise an issue)
 
 Reproduce the scan yourself:
 ```bash
 cosign verify \
-  --certificate-identity https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main \
+  --certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/bboortz/base/scratch-trixie:latest
 ```

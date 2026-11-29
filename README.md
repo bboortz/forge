@@ -79,7 +79,7 @@ Daily rebuilds move each tag's digest, so pin by digest (`@sha256:...`) in produ
 
 ```bash
 cosign verify \
-  --certificate-identity https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main \
+  --certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/bboortz/python-scratch-trixie:3.14   # or python-slim-trixie:3.14
 ```

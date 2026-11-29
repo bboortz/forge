@@ -86,3 +86,45 @@ jobs:
           FORGE_CACHE_FROM_PREFIX: ghcr.io/bboortz
           FORGE_CACHE_PUSH: '0'
         run: make check-strict
+
+  # FG-094: nightly cosign-verify every live `ghcr.io/bboortz/<image>:<tag>`
+  # against the documented regex-identity. Cheap network-only probe (<20s
+  # per cell) that catches silent identity drift (e.g. a future default-branch
+  # flip) within 24h. Independent of check-strict so one red cell doesn't
+  # cascade and one check-strict failure doesn't mask identity regressions.
+  discover-published:
+    name: Discover published images
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.disc.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - id: disc
+        run: |
+          matrix=$(bash scripts/discover-images.sh all)
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+          echo "::notice::verify-published matrix: $(echo "${matrix}" | jq '.include | length') cells"
+
+  verify-published:
+    name: verify-published ${{ matrix.image_dir }}
+    runs-on: ubuntu-latest
+    needs: discover-published
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover-published.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install cosign
+        run: |
+          sudo bash scripts/install-tool-from-docker.sh gcr.io/projectsigstore/cosign:v2.6.5 /ko-app/cosign /usr/local/bin/cosign
+          sudo chmod +x /usr/local/bin/cosign
+
+      - name: cosign verify against documented regex-identity
+        run: |
+          bash scripts/verify-published.sh \
+            "${{ matrix.image_dir }}" \
+            "${{ matrix.repo }}" \
+            "${{ matrix.tag }}"

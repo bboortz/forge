@@ -122,7 +122,7 @@ if [[ "${PUBLISHED:-0}" == "1" ]]; then
     pass "${v}: :${TAG} / :${ARCH_TAG} / :${LATEST} / :${LATEST_ARCH} all → ${digests[0]:0:16}…"
 
     cosign verify \
-      --certificate-identity "https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main" \
+      --certificate-identity-regexp "^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$" \
       --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
       "${base}:${TAG}" >/dev/null
     pass "cosign verify ${base}:${TAG} exits 0"

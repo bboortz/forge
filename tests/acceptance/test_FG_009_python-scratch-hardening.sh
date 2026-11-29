@@ -95,7 +95,7 @@ pass "ENV-propagation warning present in memory/scratch-closures.md"
 if [[ "${PUBLISHED:-0}" == "1" ]]; then
   say "8. external cosign verify + Beaconry's original failing command works"
   cosign verify \
-    --certificate-identity "https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main" \
+    --certificate-identity-regexp "^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$" \
     --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
     "ghcr.io/bboortz/base/python-scratch-trixie:3.14" >/dev/null
   pass "cosign verify ghcr.io/bboortz/base/python-scratch-trixie:3.14"

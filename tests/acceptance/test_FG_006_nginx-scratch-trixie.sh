@@ -67,7 +67,7 @@ bash "images/${IMAGE_DIR}/tests/smoke_size.sh"
 if [[ "${PUBLISHED:-0}" == "1" ]]; then
   say "6. external cosign verify against the published digest"
   cosign verify \
-    --certificate-identity "https://github.com/bboortz/forge/.github/workflows/build.yml@refs/heads/main" \
+    --certificate-identity-regexp "^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$" \
     --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
     "ghcr.io/bboortz/${IMAGE_DIR}:1.26" >/dev/null
   pass "cosign verify exits 0 for the published nginx-scratch-trixie:1.26"
