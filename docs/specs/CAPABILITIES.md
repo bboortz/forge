@@ -877,6 +877,21 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 - **Delivered by**: FG-095
 - **Covered by**: `tests/acceptance/test_FG_095_nextcloud-app-fpm-trixie.sh`, `images/nextcloud-app-fpm-trixie/PROMISES.yaml`
+- **Also see**: [`image.nextcloud-app-fpm-alpine`](#imagenextcloud-app-fpm-alpine) — Alpine-based sibling consumed directly from upstream (FG-096). Homelab consumes the Alpine variant; the trixie variant stays published as a sibling for any future greenfield-from-tarball use.
+
+### image.nextcloud-app-fpm-alpine
+
+**FG-096**: `nextcloud-app-fpm-alpine` — forge-signed Nextcloud FPM Alpine runtime. Direct-FROM-upstream pattern: `FROM nextcloud:35-fpm-alpine` + `apk update && apk upgrade --no-cache && apk add --no-cache ffmpeg fcgi` + COPY homelab's `php-optimization.ini` + `www.conf` at the canonical upstream PHP paths. Inherits upstream's `/entrypoint.sh` (code staging, `occ upgrade`, `maintenance:install`, `*_FILE` secret expansion, `NEXTCLOUD_UPDATE=1` force-upgrade) + 58 PHP modules + CMD `php-fpm` verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` in `verify-dockerfile-conformance.py` (second member after `postgres-slim-trixie`). Chain depth: 1 hop. Homelab consumes `ghcr.io/bboortz/nextcloud-app-fpm-alpine:35`; paired homelab PR deletes `docker/nextcloud/app/` + flips compose. **Delta vs `image.nextcloud-app-fpm` (FG-095)**: FG-096 is parasitic-on-upstream (no from-tarball build, no custom entrypoint, no apt extension chase — the FG-095 trixie attempt proved that effort isn't justified by the 0-48h CVE-response edge). Both images stay published; `pre-builder/php-fpm-trixie` stays as reserved infra.
+
+- **Delivered by**: FG-096
+- **Covered by**: `tests/acceptance/test_FG_096_nextcloud-app-fpm-alpine.sh`, `images/nextcloud-app-fpm-alpine/PROMISES.yaml`
+
+### arch.parasitic-upstream-runtime
+
+**FG-096**: architectural pattern for L4 runtimes that `FROM` a Docker Hub upstream image directly + apply only an apt/apk-upgrade overlay + optional minimal package additions. Used when (a) upstream ships the canonical install path, (b) rebuilding from source would reproduce upstream's own entrypoint/config logic without meaningful supply-chain gain, (c) the 0-48h CVE-response edge over upstream's own daily rebuilds doesn't justify the maintenance liability. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` in `scripts/verify-dockerfile-conformance.py`. **Members** (as of FG-096): `postgres-slim-trixie` → `postgres:18` (FG-026; first case), `nextcloud-app-fpm-alpine` → `nextcloud:35-fpm-alpine` (FG-096; second case). **Future candidates** (named here so a future reader has the pattern catalog): `forgejo`, `gitea`, `mattermost-team-edition`, `wekan`, `bookstack` — any upstream whose Docker image is the canonical install path for a complex application. **Distinct from** (a) `arch.language-family-image-pair` (FG-065; language toolchains used to compile other forge images), (b) `arch.forge-mirror-image` (FG-066; zero-mod COPY-from helpers like `mirror/syft`), (c) `arch.php-fpm-pre-builder` (FG-095; runtime-only ecosystem anchor with a forge-rooted pre-builder). **Drift-guard treatment**: upstream tag goes in `_UPSTREAM_ALLOWLIST` (literal `FROM` allowed in exactly the exempted image) but NOT in `_UPSTREAM_ANCHORS` (the `_EXPECTED=9` counter only tracks pre-builder anchors).
+
+- **Delivered by**: FG-096
+- **Covered by**: `tests/acceptance/test_FG_096_nextcloud-app-fpm-alpine.sh`, `scripts/verify-dockerfile-conformance.py` `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS`
 
 ### arch.verify-no-orphan-smokes
 

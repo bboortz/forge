@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "critical_cves": [
+    "CVE-2014-9826",
+    "CVE-2026-135736",
+    "CVE-2026-135743",
+    "CVE-2026-58016",
+    "GHSA-46fq-v4pg-gr3j",
+    "GHSA-qqc2-7f54-r7wp"
+  ],
+  "generated_at": "2026-11-29T13:11:54Z",
+  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
+}
