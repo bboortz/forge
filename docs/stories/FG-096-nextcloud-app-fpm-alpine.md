@@ -1,7 +1,7 @@
 ---
 id: FG-096
 slug: nextcloud-app-fpm-alpine
-status: ready
+status: shipped
 owner: bboortz
 created: 2026-11-29
 ---
