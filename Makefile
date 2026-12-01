@@ -41,7 +41,7 @@ ACCEPTANCE_TESTS := $(wildcard tests/acceptance/test_FG_*.sh)
 .PHONY: help tools install-hooks lint build scan sign-local verify \
         test-images test-acceptance test-fast check check-strict \
         check-smart check-smart-strict check-docs \
-        hook-commit hook-push \
+        hook-commit hook-push secret-scan-staged \
         scan-regression scan-baseline-update \
         verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-changelog verify-no-stale-cosign-identity clean-local-images \
         _local-registry _local-registry-stop
@@ -108,6 +108,14 @@ lint:
 	@failed=0; for f in $$(git ls-files '*.sh'); do \
 	  if [ ! -x "$$f" ]; then echo "  ✗ $$f missing exec bit (chmod +x it)" >&2; failed=1; fi; \
 	done; [ "$$failed" -eq 0 ]
+
+# SH-065 — fleet-standard staged secret scan, the commit-tier analogue of
+# check-docs membership on push. Distinct from the full-repo `secret-scan`
+# (manual/CI/nightly, too slow for a 15s commit gate): bounded to the staged
+# diff so it fits the budget. Fails closed if gitleaks is absent.
+secret-scan-staged:
+	@command -v gitleaks >/dev/null 2>&1 || { echo "secret-scan-staged: gitleaks not installed — https://github.com/gitleaks/gitleaks#installing"; exit 1; }
+	@gitleaks git . --staged --redact --no-banner
 
 verify-sid-pins:
 	@bash scripts/verify-sid-pins.sh
@@ -294,17 +302,19 @@ check-smart-strict:
 	@bash scripts/smart-check.sh
 
 # ---------------------------------------------------------------------------
-# SH-042 — fleet-wide hook-commit / hook-push tier wrappers.
+# SH-042 / SH-064 / SH-065 — fleet-wide hook-commit / hook-push tier wrappers.
 # Each tier name means the same thing on every fleet repo; step contents stay
-# repo-native (forge's COMMIT_STEPS = lint + verify-sid-pins + verify-
-# traceability; PUSH_STEPS = check-smart-strict). Budgets: hook-commit ~15 s,
-# hook-push ~2 min (FG-017 scope-aware strict tier — scoped build/test, full-repo
-# lint, so pre-push can't pass while CI fails). See shepherd
-# docs/plan/IDEAS-dev-workflow-contract-v3.md for the fleet mapping; forge-side
-# story is FG-091.
+# repo-native. COMMIT_STEPS is fast/static/staged-only (lint + the mandatory
+# secret-scan-staged token); the whole-repo verify-* doc chains
+# (verify-sid-pins, verify-traceability) moved to push (via check-docs) —
+# commit budget ~15 s. PUSH_STEPS is lint + check-docs; the heavy scope-aware
+# acceptance tier (check-smart-strict, FG-017) moved to ci-branch (BRANCH_STEPS)
+# since it can take minutes and depends on Docker/registry access, over the
+# push-tier budget. See shepherd docs/plan/HANDOFF-hook-tier-content-alignment.md
+# for the fleet contract; forge-side story is FG-091.
 # ---------------------------------------------------------------------------
-COMMIT_STEPS ?= lint verify-sid-pins verify-traceability
-PUSH_STEPS   ?= check-docs check-smart-strict
+COMMIT_STEPS ?= lint secret-scan-staged
+PUSH_STEPS   ?= lint check-docs
 
 hook-commit: $(COMMIT_STEPS)
 hook-push:   $(PUSH_STEPS)
@@ -338,7 +348,7 @@ release-artifacts: build
 
 # Tier bodies. (FG-092 / SH-055 wires check-docs into ci-branch so CI
 # backs up pre-push's doc-staleness gate.)
-ci-branch:  lint check-docs test-affected    # 5-min PR gate: lint + docs-drift + affected-only scoped run
+ci-branch:  lint check-docs test-affected check-smart-strict    # PR gate: lint + docs-drift + affected-only scoped run + scope-aware strict acceptance tier (SH-064/065: moved here from pre-push)
 ci-patch:   smoke                             # post-merge smoke (fast; no rebuild)
 
 # ci-release-promote + ci-release: dev → main promotion.

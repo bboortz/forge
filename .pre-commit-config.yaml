@@ -68,19 +68,31 @@ repos:
         pass_filenames: false
         files: ^(images/.*/(Dockerfile|image\.yaml)|scripts/image_from_graph\.py|scripts/verify-dockerfile-conformance\.py|scripts/mermaid-to-svg\.sh|docs/specs/image-dependency-graph\.(md|svg))$
 
-      # FG-017/FG-091: scope-aware pre-push on the fleet `make hook-push` tier
-      # (PUSH_STEPS = check-docs check-smart-strict). Typical 1-image PR is
-      # ~2-3 min (was ~15). Lint stays full-repo (unscoped) so pre-push can't
-      # pass while CI fails on an untouched file (homelab lesson). Full
-      # check-strict runs via nightly cron on dev as the safety net.
+      # FG-017/FG-091/SH-064/SH-065: scope-aware pre-push on the fleet
+      # `make hook-push` tier (PUSH_STEPS = lint check-docs). check-smart-strict
+      # moved to ci-branch (BRANCH_STEPS) per the SH-065 hook-tier content
+      # contract — pre-push stays within the fast-push budget.
       - id: hook-push
-        name: make hook-push (pre-push — FG-017 scope-aware strict tier)
+        name: make hook-push (pre-push — lint + check-docs)
         language: system
         entry: make hook-push
         pass_filenames: false
         stages: [pre-push]
 
-  # SH-059 — fleet gitleaks secret-scan gate (staged scan, both stages).
+      # SH-065: commit-stage entry point — runs the fleet-standard COMMIT_STEPS
+      # (lint + secret-scan-staged). Keeps the "hook YAML calls make hook-*
+      # only" invariant on the commit stage, mirroring hook-push above.
+      - id: hook-commit
+        name: make hook-commit (pre-commit — lint + secret-scan-staged)
+        language: system
+        entry: make hook-commit
+        pass_filenames: false
+        stages: [pre-commit]
+
+  # SH-059/SH-065 — fleet gitleaks secret-scan gate. Commit-stage coverage now
+  # comes from COMMIT_STEPS → secret-scan-staged (via the hook-commit entry
+  # above), so this framework hook is kept only at push, as the bypass safety
+  # net for commits made with `git commit --no-verify`.
   # pass_filenames: false — gitleaks v8.30.1's upstream `.pre-commit-hooks.yaml`
   # declares it for `gitleaks` + `gitleaks-docker` but omits it on
   # `gitleaks-system`; without this override pre-commit appends staged
@@ -89,5 +101,5 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks-system
-        stages: [pre-commit, pre-push]
+        stages: [pre-push]
         pass_filenames: false

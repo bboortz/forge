@@ -17,6 +17,22 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Changed
+
+- **SH-065 (hook-tier content alignment)**: converged forge's commit/push hook
+  tiers to the fleet contract. `COMMIT_STEPS` is now `lint secret-scan-staged`
+  (dropped the whole-repo `verify-sid-pins`/`verify-traceability` doc checks,
+  which already run at push via `check-docs`); added the new
+  `secret-scan-staged` Makefile target (gitleaks over the staged diff only,
+  distinct from the full-repo scan). `PUSH_STEPS` is now `lint check-docs`
+  (added the fast `lint` token; moved the heavy scope-aware acceptance tier,
+  `check-smart-strict`, into `ci-branch` where it has registry access and a
+  multi-minute budget instead of blocking every local push).
+  `.pre-commit-config.yaml`'s commit stage now runs `make hook-commit`
+  directly, and the `gitleaks-system` framework hook moved to pre-push-only
+  (as the `--no-verify` bypass safety net), since staged secret coverage now
+  comes from `COMMIT_STEPS`.
+
 ### Added
 
 - **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —

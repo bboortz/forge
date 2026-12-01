@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 #
-# Covers: FG-091 / SH-042
+# Covers: FG-091 / SH-042 / SH-064 / SH-065
 # CAPs:   tier.hook-commit, tier.hook-push
 #
-# FG-091 (forge-side of shepherd SH-042): canonical fleet-tier Makefile
-# wrappers `hook-commit` (~15 s budget) + `hook-push` (~2 min budget).
-# Forge keeps its native step names inside repo-local COMMIT_STEPS /
-# PUSH_STEPS variables (lint + verify-sid-pins + verify-traceability for
-# commit; check-smart for push). No step renames; no workflow edits.
+# FG-091 (forge-side of shepherd SH-042, amended by SH-064/SH-065): canonical
+# fleet-tier Makefile wrappers `hook-commit` (~15 s budget) + `hook-push`
+# (~30 s budget). Forge keeps its native step names inside repo-local
+# COMMIT_STEPS / PUSH_STEPS variables (lint + secret-scan-staged for commit;
+# lint + check-docs for push). The whole-repo verify-* doc chains and the
+# heavy scope-aware acceptance tier (check-smart-strict) moved off the hook
+# tiers entirely — verify-* reaches push only via check-docs, and
+# check-smart-strict now runs in ci-branch. No step renames; no workflow edits.
 
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -43,7 +46,7 @@ pass "make -n hook-push rc 0"
 # -----------------------------------------------------------------------------
 # Section 3 — hook-commit dry-run invokes forge's commit steps
 # -----------------------------------------------------------------------------
-say "3. hook-commit dry-run expands lint + verify-sid-pins + verify-traceability"
+say "3. hook-commit dry-run expands lint + secret-scan-staged"
 
 out_commit=$(make -n hook-commit 2>&1)
 
@@ -52,23 +55,37 @@ grep -Fq 'hadolint'                         <<<"${out_commit}" \
   || fail "hook-commit dry-run missing lint marker (hadolint)"
 pass "hook-commit → lint (hadolint marker present)"
 
+grep -Fq 'gitleaks git . --staged'          <<<"${out_commit}" \
+  || fail "hook-commit dry-run missing secret-scan-staged (gitleaks --staged)"
+pass "hook-commit → secret-scan-staged (gitleaks --staged)"
+
+# SH-065: whole-repo verify-* doc chains must NOT run at commit — they reach
+# push only through check-docs (or ci-branch).
 grep -Fq 'scripts/verify-sid-pins.sh'       <<<"${out_commit}" \
-  || fail "hook-commit dry-run missing verify-sid-pins.sh"
-pass "hook-commit → verify-sid-pins"
+  && fail "hook-commit dry-run must NOT run verify-sid-pins.sh at commit (moved to push via check-docs)"
+pass "hook-commit → no verify-sid-pins (moved to push)"
 
 grep -Fq 'scripts/verify-traceability.sh'   <<<"${out_commit}" \
-  || fail "hook-commit dry-run missing verify-traceability.sh"
-pass "hook-commit → verify-traceability"
+  && fail "hook-commit dry-run must NOT run verify-traceability.sh at commit (moved to push via check-docs)"
+pass "hook-commit → no verify-traceability (moved to push)"
 
 # -----------------------------------------------------------------------------
 # Section 4 — hook-push dry-run invokes forge's push steps
 # -----------------------------------------------------------------------------
-say "4. hook-push dry-run expands check-smart (smart-check.sh)"
+say "4. hook-push dry-run expands lint + check-docs (no check-smart-strict)"
 
 out_push=$(make -n hook-push 2>&1)
-grep -Fq 'scripts/smart-check.sh'           <<<"${out_push}" \
-  || fail "hook-push dry-run missing smart-check.sh marker"
-pass "hook-push → check-smart (smart-check.sh)"
+grep -Fq 'hadolint'                          <<<"${out_push}" \
+  || fail "hook-push dry-run missing lint marker (hadolint)"
+pass "hook-push → lint (hadolint marker present)"
+
+grep -Fq 'scripts/verify-traceability.sh'    <<<"${out_push}" \
+  || fail "hook-push dry-run missing check-docs delegate verify-traceability.sh"
+pass "hook-push → check-docs → verify-traceability.sh"
+
+grep -Fq 'scripts/smart-check.sh'            <<<"${out_push}" \
+  && fail "hook-push dry-run must NOT run smart-check.sh at push (check-smart-strict moved to ci-branch)"
+pass "hook-push → no check-smart-strict (moved to ci-branch)"
 
 # -----------------------------------------------------------------------------
 # Section 5 — docs link resolves (story + plan)
