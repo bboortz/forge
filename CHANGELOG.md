@@ -1,0 +1,95 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Forge follows the fleet's **unreleased-batching** convention (shared with
+shepherd/homelab/kernel-test): notes accrue under `## [Unreleased]` and are
+stamped to `## [vX.Y.Z]` only when `ci-release.yml` promotes `dev` → `main`
+and tags `v$(cat VERSION)`. `./VERSION` is the source of truth for the
+current version.
+
+This file is seeded from `docs/stories/FG-*.md` — every FG story with
+`status: shipped` as of 2026-12-01, grouped by theme rather than
+chronologically, to give newcomers a readable history without replaying 97
+individual story diffs. See `docs/stories/INDEX.md` for the authoritative,
+one-line-per-story status board.
+
+## [Unreleased]
+
+### Added
+
+- **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
+  wired into `check-docs` as a fifth sibling delegate alongside
+  `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
+  and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
+
+## [v0.1.19] - Backfill
+
+Historical summary of every `shipped` FG story up to the current release
+train (see `docs/stories/INDEX.md` for exact story-to-detail links).
+
+### Added — new images
+
+- Python: `python-slim-trixie` (FG-001), `python-scratch-trixie` (FG-003,
+  FG-009 hardening, FG-011 manylinux compat, FG-033 locale), Python 3.14
+  bump (FG-032).
+- Web/data services as `FROM scratch` runtimes: `nginx-scratch-trixie`
+  (FG-006, FG-016 stream modules), `postgres-scratch-trixie` (FG-007,
+  FG-026 pg18, FG-033 locale), `redis-scratch-trixie` (FG-027),
+  `mosquitto-scratch-trixie` (FG-028).
+- Observability stack: `node-exporter-scratch-trixie` (FG-034),
+  `prometheus-scratch-trixie` (FG-035, FG-039/FG-040 UI asset fixes,
+  FG-048 from-source rebuild), `alertmanager-scratch-trixie` (FG-036,
+  FG-052 v0.35 UI rebuild), `ipmi-exporter-slim-trixie` / `-scratch-trixie`
+  (FG-037, FG-043), `cadvisor-slim-trixie` (FG-044).
+- Externally-sourced images (`source:` block mechanism, FG-012):
+  `beaconry-scout`, `beaconry-hub` (FG-014), `beaconry-telegram-mock`
+  (FG-015).
+- Dev-tooling images: `uptime-kuma-slim-trixie` (FG-045),
+  `ubuntu-slim-noble` + `github-runner-noble` (FG-051).
+- Foundation/base tiers: `scratch-base-trixie` shared baseline (FG-005),
+  the legacy forge-rooted per-language trixie builder images
+  (FG-025, FG-046, FG-048), `debian-slim-trixie` pre-builder + first
+  forge-rooted slim bases (FG-042), `builder/<lang>-trixie` tier migration
+  (FG-071), `base/*-slim-trixie` siblings for debian/ubuntu/node (FG-077).
+- `nextcloud-app-fpm-trixie` (FG-095) and `nextcloud-app-fpm-alpine`
+  (FG-096) — PHP-FPM runtime-only ecosystem anchor.
+
+### Added — pipeline, CI, and supply chain
+
+- Per-image smoke test convention + `make test-images` (FG-002).
+- Per-variant GHCR repos with a 4-tag family per publish (FG-004).
+- `flip scout to ref: latest`, nightly re-resolve of upstream HEAD
+  (FG-013).
+- Image-to-image contracts: `PROMISES.yaml` / `EXPECTATIONS.yaml` +
+  `make verify-contracts` (FG-010).
+- Scope-aware pre-push gate `check-smart-strict` (FG-017), reused by CI PR
+  gate (FG-018), later extended with a GHA acceptance matrix (FG-024) and
+  buildx/grype caching (FG-021, FG-022).
+- Regression scanning: new-CRITICAL diff vs committed scan-baseline.json
+  with PROMISES-based waivers (FG-019), SBOM-embedded grype scans
+  (FG-020).
+- Per-image rebuild-skip stamps (FG-023).
+- Explicit CI job timeouts across all workflows (FG-038).
+- cosign pin bump v2.4.3 → v2.6.5, patching a HIGH verification-bypass CVE
+  (FG-041); later moved to regex-based certificate-identity verification
+  surviving default-branch flips (FG-094).
+- `dev` → `main` promotion via auto-merge PR instead of direct push
+  (FG-087).
+- Dependency-graph auto-generation with semantic edge styling
+  (FG-064, FG-076).
+
+### Fixed
+
+- `/hc`-based healthcheck sidecar pattern (FG-030) embedded directly into
+  `nginx-scratch-trixie` / `python-scratch-trixie` as native HEALTHCHECK
+  (FG-031).
+- `prometheus-scratch-trixie` broken web UI (missing `/usr/share/
+  prometheus/web/` and its symlinked JS asset targets) — FG-039, FG-040.
+
+### Security
+
+- `librt.so.1` ABI stub restoring manylinux wheel compatibility on
+  `python-scratch-trixie` (FG-011).
+- cosign CVE patch (FG-041, see above).
