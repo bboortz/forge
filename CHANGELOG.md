@@ -19,6 +19,7 @@ one-line-per-story status board.
 
 ### Changed
 
+- repin shepherd reusable workflows to v0.13.6-rc8 (a115904)
 - **SH-065 (hook-tier content alignment)**: converged forge's commit/push hook
   tiers to the fleet contract. `COMMIT_STEPS` is now `lint secret-scan-staged`
   (dropped the whole-repo `verify-sid-pins`/`verify-traceability` doc checks,
