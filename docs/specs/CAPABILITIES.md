@@ -972,3 +972,10 @@ Originally shipped as `release.yml`; retired by SH-041 (2026-11-22) under the mi
 
 - **Delivered by**: FG-093
 - **Covered by**: `tests/acceptance/test_FG_093_verify-index-status.sh`
+
+### tier.verify-changelog
+
+**FG-097 / SH-063**: Fleet-canonical CHANGELOG.md presence/freshness gate. PASS when the current VERSION (from `./VERSION`, falling back to `package.json`'s `.version`) is documented in `CHANGELOG.md`: either a stamped heading `## [v<VERSION>]` / `## [<VERSION>]`, OR a non-empty `## [Unreleased]` section (at least one non-blank, non-heading line). This superset accommodates both fleet CHANGELOG conventions — stamp-per-version (healthy, beaconry) and unreleased-batching (shepherd, homelab, kernel-test, forge). Byte-identical to shepherd's `scripts/verify-changelog.sh` (fleet convention). Wired as a fifth sibling delegate of `check-docs` so it runs in both `PUSH_STEPS` (pre-push via `hook-push`) and `ci-branch` (CI backstop for `--no-verify` pushes). Bypass via `SKIP_CHANGELOG=1` (emergencies only). This PR also introduces forge's first `CHANGELOG.md`, seeded from `docs/stories/FG-*.md`'s shipped-story history. Shepherd-side umbrella CAP is `dev-cycle.verify-changelog`; forge drops the `dev-cycle.` prefix to fit its one-dot CAP-id regex.
+
+- **Delivered by**: FG-097
+- **Covered by**: `tests/acceptance/test_FG_097_verify-changelog.sh`
