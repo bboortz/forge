@@ -43,7 +43,7 @@ ACCEPTANCE_TESTS := $(wildcard tests/acceptance/test_FG_*.sh)
         check-smart check-smart-strict check-docs \
         hook-commit hook-push \
         scan-regression scan-baseline-update \
-        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-no-stale-cosign-identity clean-local-images \
+        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-changelog verify-no-stale-cosign-identity clean-local-images \
         _local-registry _local-registry-stop
 
 help:
@@ -56,6 +56,7 @@ help:
 	@echo "  verify-contracts     enforce image PROMISES ↔ EXPECTATIONS graph (FG-010)"
 	@echo "  verify-image-dirs    enforce source + local Dockerfile mutual exclusion (FG-012)"
 	@echo "  verify-no-upstream-drift  (FG-042) catch Dockerfiles bypassing forge pre-builders"
+	@echo "  verify-changelog     (FG-097) CHANGELOG.md documents current VERSION (fleet SH-063)"
 	@echo "  build                scripts/build-image.sh \$$IMAGE_DIR"
 	@echo "  scan                 syft SBOM + grype scan → $(OUT_DIR)/"
 	@echo "  sign-local           push $(IMAGE) to localhost:$(LOCAL_REGISTRY_PORT) and cosign-sign"
@@ -163,6 +164,15 @@ verify-docs-structure:
 verify-index-status:
 	@scripts/verify-index-status.sh
 
+# FG-097 / SH-063: fleet-canonical CHANGELOG.md presence/freshness gate.
+# PASS when the current VERSION is documented: either a stamped heading
+# `## [v<VERSION>]` / `## [<VERSION>]`, OR a non-empty `## [Unreleased]`
+# section. Byte-identical to shepherd's scripts/verify-changelog.sh (fleet
+# convention). Wired below as a fifth sibling of check-docs. Bypass via
+# SKIP_CHANGELOG=1 (emergencies only).
+verify-changelog:
+	@sh scripts/verify-changelog.sh
+
 # FG-094: commit-time grep gate against the pre-FG-094 exact-branch
 # cosign-identity string. Scheduled workflows sign with the default
 # branch's ref; SH-029 flipped default to dev; the documented verify
@@ -178,8 +188,9 @@ verify-no-stale-cosign-identity:
 # classes observed during the SH-042/044/052/054 push. Delegates only —
 # no new logic. See docs/plan/FG-092-check-docs-plan.md for the fleet map.
 # FG-093 / SH-056 appends verify-index-status as a fourth sibling delegate.
+# FG-097 / SH-063 appends verify-changelog as a fifth sibling delegate.
 # ---------------------------------------------------------------------------
-check-docs: verify-traceability verify-sid-pins verify-promises-version-bump verify-index-status
+check-docs: verify-traceability verify-sid-pins verify-promises-version-bump verify-index-status verify-changelog
 
 # FG-064: regenerate the mermaid dep graph in docs/specs/image-dependency-graph.md
 # between the GENERATED markers + the SVG alongside it. Narrative sections
