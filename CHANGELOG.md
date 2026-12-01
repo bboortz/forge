@@ -49,7 +49,7 @@ train (see `docs/stories/INDEX.md` for exact story-to-detail links).
 - Dev-tooling images: `uptime-kuma-slim-trixie` (FG-045),
   `ubuntu-slim-noble` + `github-runner-noble` (FG-051).
 - Foundation/base tiers: `scratch-base-trixie` shared baseline (FG-005),
-  `forge-builder-trixie`/`-go-trixie`/`-node-trixie` builder images
+  the legacy forge-rooted per-language trixie builder images
   (FG-025, FG-046, FG-048), `debian-slim-trixie` pre-builder + first
   forge-rooted slim bases (FG-042), `builder/<lang>-trixie` tier migration
   (FG-071), `base/*-slim-trixie` siblings for debian/ubuntu/node (FG-077).
