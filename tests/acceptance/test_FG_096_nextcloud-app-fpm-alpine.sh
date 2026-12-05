@@ -42,12 +42,13 @@ python3 scripts/verify-dockerfile-conformance.py >/dev/null \
 pass "exemption + allowlist in place; dockerfile-conformance green"
 
 # --- (3) verify-no-upstream-drift _EXPECTED unchanged (runtime exemption, not anchor) ---
-say "3. verify-no-upstream-drift _EXPECTED=9 unchanged"
-grep -qE '^_EXPECTED=9$' scripts/verify-no-upstream-drift.sh \
-  || fail "verify-no-upstream-drift _EXPECTED must still be 9 (nextcloud:35-fpm-alpine is a runtime exemption, not a new pre-builder anchor)"
+say "3. verify-no-upstream-drift runs clean (count is a floor; FG-099 raised it to 10)"
+# nextcloud:35-fpm-alpine is a runtime exemption, NOT a pre-builder anchor — it
+# never bumps the counter. The absolute number is owned by the drift script +
+# its FG-099-era acceptance test; here we just assert the fleet is drift-clean.
 bash scripts/verify-no-upstream-drift.sh >/dev/null \
   || fail "verify-no-upstream-drift fails"
-pass "drift guard still at 9 (runtime exemption doesn't bump the counter)"
+pass "drift guard green (self-validates the anchor count)"
 
 # --- (4) build + smokes pass ---
 say "4. nextcloud-app-fpm-alpine builds + all smokes pass"
