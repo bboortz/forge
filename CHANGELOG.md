@@ -17,6 +17,17 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Added
+
+- **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4
+  images for the homelab mobile agent control plane — `paperclip-slim-trixie`
+  (Paperclip control plane + PWA dashboard, built from `paperclipai/paperclip`
+  source on `base/node-slim-trixie`, incl. the native Rust Runner + Python-CLI
+  surface; serves against `postgres-slim-trixie:18`) and `hermes-app-trixie`
+  (parasitic-upstream `FROM nousresearch/hermes-agent:v2026.8.13` + daily
+  apt-upgrade). NEW CAPs `image.paperclip-slim`, `image.hermes-app-trixie`;
+  EXT `arch.parasitic-upstream-runtime`, `build.from-node-source`.
+
 ### Changed
 
 - widen `debian-slim-sid` size budget to base×2.0 to absorb rolling-tag
