@@ -39,6 +39,7 @@ _UPSTREAM_ANCHORS=(
   'alpine:3'
   'archlinux:latest'
   'php:8\.3-fpm-trixie'
+  'rust:1-slim-trixie'
 )
 # How many Dockerfiles SHOULD FROM each anchor (= how many pre-builders
 # each anchor should feed into). FG-065 adds go-slim-trixie as the 6th
@@ -49,7 +50,7 @@ _UPSTREAM_ANCHORS=(
 # Pre-builders FROM the upstream literally; downstream base/* + builder/*
 # + consumers FROM the pre-builder via `${…_REF}` ARGs (ARG-indirect,
 # doesn't match the grep below — one literal match per pre-builder).
-_EXPECTED=9
+_EXPECTED=10
 
 # Build a single alternation for grep (|-separated).
 _ANCHOR_RE="$(IFS='|'; echo "${_UPSTREAM_ANCHORS[*]}")"

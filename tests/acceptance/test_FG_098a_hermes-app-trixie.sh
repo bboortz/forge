@@ -43,12 +43,13 @@ python3 scripts/verify-dockerfile-conformance.py >/dev/null \
 pass "exemption + allowlist in place; dockerfile-conformance green"
 
 # --- (3) verify-no-upstream-drift _EXPECTED unchanged (runtime exemption, not anchor) ---
-say "3. verify-no-upstream-drift _EXPECTED=9 unchanged"
-grep -qE '^_EXPECTED=9$' scripts/verify-no-upstream-drift.sh \
-  || fail "verify-no-upstream-drift _EXPECTED must still be 9 (parasitic runtime exemption, not a pre-builder anchor)"
+say "3. verify-no-upstream-drift runs clean (count is a floor; FG-099 raised it to 10)"
+# nousresearch/hermes-agent is a parasitic runtime exemption, NOT a pre-builder
+# anchor — it never bumps the counter. The absolute number is owned by the drift
+# script + the FG-099 acceptance test; here we just assert the fleet is clean.
 bash scripts/verify-no-upstream-drift.sh >/dev/null \
   || fail "verify-no-upstream-drift fails"
-pass "drift guard still at 9"
+pass "drift guard green (self-validates the anchor count)"
 
 # --- (4) dep graph: hermes upstream node + edge ---
 say "4. dep graph UP_HERMES_AGENT node + edge"

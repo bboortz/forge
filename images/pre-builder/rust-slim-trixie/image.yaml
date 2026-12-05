@@ -1,0 +1,8 @@
+# FG-099: forge-rooted Rust 1.x slim pre-builder. Published in the
+# publish-pre-builders CI tier alongside the other language-family bases.
+#
+# Current consumer: builder/rust-trixie (dogfood).
+tag: "latest"
+repo: pre-builder/rust-slim-trixie
+platforms:
+  - linux/amd64

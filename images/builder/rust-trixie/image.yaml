@@ -1,0 +1,18 @@
+# FG-099: shared Rust builder-base. Sibling of forge-builder-{go,node,
+# python,zig}-trixie. Dogfoods pre-builder/rust-slim-trixie (never FROMs
+# rust:1-slim-trixie directly) per the arch.language-family-image-pair
+# invariant.
+#
+# Not a runtime image — a builder-stage base. First consumers:
+#   - paperclip-slim-trixie (Runner compile)
+#   - paperclip-full-trixie (Runner compile)
+#
+# Published in the publish-builders CI tier (needs publish-pre-builders to
+# land rust-slim-trixie first).
+repo: builder/rust-trixie
+tag: "latest"
+platforms:
+  - linux/amd64
+depends_on:
+  - pre-builder/rust-slim-trixie
+  - mirror/syft

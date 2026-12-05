@@ -57,6 +57,7 @@ _PRE_BUILDERS = {
     "pre-builder/alpine-3",        # FG-079
     "pre-builder/archlinux",       # FG-081
     "pre-builder/php-fpm-trixie",  # FG-095
+    "pre-builder/rust-slim-trixie",  # FG-099
 }
 # FG-066: forge mirror tier. Members under `images/mirror/<name>/` are
 # zero-mod forge-signed passthroughs of external upstream tool images.
@@ -69,6 +70,7 @@ _FORGE_BUILDERS = {
     "builder/node-trixie",
     "builder/python-trixie",
     "builder/zig-trixie",
+    "builder/rust-trixie",  # FG-099
 }
 _BASELINE = {
     "base/scratch-trixie",
@@ -93,6 +95,7 @@ _KNOWN_REF_ARGS = {
     "BUILDER_GO_REF",            # builder/go-trixie (FG-071; renamed from FORGE_BUILDER_GO_REF)
     "BUILDER_NODE_REF",          # builder/node-trixie (FG-071; renamed from FORGE_BUILDER_NODE_REF)
     "BUILDER_ZIG_REF",           # builder/zig-trixie (FG-071; reserved; no consumer yet)
+    "BUILDER_RUST_REF",          # builder/rust-trixie (FG-099)
     "SCRATCH_BASE_REF",          # scratch-base-trixie
     "DEBIAN_SLIM_REF",           # debian-slim-trixie
     "DEBIAN_SLIM_SID_REF",       # debian-slim-sid (zero consumers today; reserved)
@@ -101,6 +104,7 @@ _KNOWN_REF_ARGS = {
     "NODE_SLIM_REF",             # node-slim-trixie
     "GO_SLIM_REF",               # go-slim-trixie (FG-065)
     "ZIG_SLIM_REF",              # zig-slim-trixie (FG-072)
+    "RUST_SLIM_REF",             # pre-builder/rust-slim-trixie (FG-099)
     "SYFT_REF",                  # mirror/syft (FG-066)
     "HC_REF",                    # ghcr.io/bboortz/hc (healthcheck embed)
     "BASE_DEBIAN_SLIM_REF",      # base/debian-slim-trixie (FG-077)
@@ -130,6 +134,7 @@ _UPSTREAM_ALLOWLIST = {
     "php:8.3-fpm-trixie",        # FG-095 — PHP runtime-only anchor
     "nextcloud:35-fpm-alpine",   # FG-096 — parasitic-upstream-runtime (second _UPSTREAM_FROM_RUNTIME_EXEMPTIONS member)
     "nousresearch/hermes-agent:v2026.8.13",  # FG-098 — parasitic-upstream-runtime (third member)
+    "rust:1-slim-trixie",        # FG-099 — Rust language family
 }
 
 # FG-065 Rule 8: literal `FROM <upstream>` is ALLOWED only in these images.

@@ -47,10 +47,11 @@ _newpath=$(grep -lE 'ghcr\.io/bboortz/builder/(python|go|node|zig)-trixie' image
 pass "no flat forge-builder-* GHCR paths; ${_newpath} Dockerfiles reference builder/*"
 
 # --- (4) discover-images.sh builders mode = 4 entries ---
-say "4. discover-images.sh builders returns 4 entries under builder/"
+say "4. discover-images.sh builders returns >= 4 entries under builder/"
 out=$(bash scripts/discover-images.sh builders)
 got=$(echo "${out}" | jq '.include | length')
-[[ "${got}" -eq 4 ]] || fail "builders mode returned ${got} entries (want 4)"
+# FG-099 adds builder/rust-trixie (5th). Count is a floor; future families raise it.
+[[ "${got}" -ge 4 ]] || fail "builders mode returned ${got} entries (want >= 4)"
 _nonprefixed=$(echo "${out}" | jq -r '.include[] | select(.image_dir | startswith("builder/") | not) | .image_dir' 2>&1)
 [[ -z "${_nonprefixed}" ]] || { echo "${_nonprefixed}" >&2; fail "discover-images returned builders not under builder/"; }
 pass "4 entries, all under builder/"

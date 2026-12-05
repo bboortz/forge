@@ -1,17 +1,16 @@
-# FG-098 contract for paperclip-slim-trixie.
+# FG-099 contract for paperclip-slim-trixie (LEAN CORE).
 #
-# Slim runtime: base/node-slim-trixie + Paperclip control plane + PWA dashboard
-# built from source (resolved to upstream's latest GitHub release at build
-# time; daily cron re-resolves). Optional native Rust Runner + Python-CLI
-# surface included. Shell + apt kept. Runs nonroot uid 65532.
+# base/node-slim-trixie + Paperclip control plane + PWA dashboard + native
+# Runner, built from source — WITHOUT the bundled agent-CLI extras (those live
+# in paperclip-full-trixie). Native Runner compiled on builder/rust-trixie.
+# Shell + apt kept. Runs nonroot uid 65532.
 #
 # The end-to-end "serves 200" promise requires an external Postgres and lives
-# in the FG-098 acceptance test (postgres-backed scenario), not in a per-image
-# smoke — Paperclip, unlike uptime-kuma's embedded sqlite, needs a DB to boot.
+# in the FG-099 acceptance test (postgres-backed scenario), not a per-image smoke.
 
 spec_version: 1
 image: paperclip-slim-trixie
-version: "0.1"
+version: "0.2"
 
 promises:
   - id: runtime.node-runtime
@@ -21,19 +20,26 @@ promises:
       - images/paperclip-slim-trixie/tests/smoke_node_version.sh
 
   - id: runtime.python-cli
-    description: "/usr/bin/python3 present + runnable (RK-PYRUNTIME). Paperclip's optional Python-CLI integrations shell out to python3; base/node-slim-trixie is Node-only so FG-098 adds the interpreter."
+    description: "/usr/bin/python3 present + runnable. Kept even in core (small) for the Python-CLI integration surface; base/node-slim-trixie is Node-only so FG-099 adds the interpreter."
     caps: [image.paperclip-slim]
     tests:
       - images/paperclip-slim-trixie/tests/smoke_python_runtime.sh
 
   - id: files.native-runner
-    description: "The optional native Rust Runner was compiled into the image (FG-098 include-extras). At least one executable *runner* artifact exists under /app."
+    description: "The native Rust Runner (compiled on builder/rust-trixie, FG-099) is present. At least one executable *runner* artifact exists under /app."
     caps: [image.paperclip-slim]
     tests:
       - images/paperclip-slim-trixie/tests/smoke_runner_present.sh
 
+  - id: absence.agent-cli-extras
+    description: "The large bundled agent-CLI binary packages (codex/claude-agent-sdk/copilot/opencode) are NOT present — the core ↔ full difference. paperclip-slim is HTTP-adapter-driven; local-CLI adapters live in paperclip-full-trixie."
+    caps: [image.paperclip-slim]
+    tests:
+      - images/paperclip-slim-trixie/tests/smoke_no_agent_cli_extras.sh
+    inverse: true
+
   - id: files.server-bundle
-    description: "The built server bundle the runtime CMD launches is present (default /app/packages/server/dist/index.js; kept in sync with the Dockerfile CMD)."
+    description: "The server runtime bundle the CMD launches is present at /app/server/dist-runtime/index.mjs (upstream's build:runtime output)."
     caps: [image.paperclip-slim]
     tests:
       - images/paperclip-slim-trixie/tests/smoke_server_artifact.sh
@@ -51,13 +57,13 @@ promises:
       - images/paperclip-slim-trixie/tests/smoke_has_shell.sh
 
   - id: shape.size-budget
-    description: "Image size ≤ 8 GB absolute ceiling (~6.4 GB measured). With the agent-CLI extras opted in (FG-098), the bundled codex/claude-sdk/copilot/googleapis runtimes + Rust Runner + PWA UI dominate; build cruft, wrong-platform binaries and dev tooling are stripped in the Dockerfile."
+    description: "Image size ≤ 5 GB absolute ceiling (~4.6 GB measured) — the lean core drops the agent-CLI extras (which made the full variant ~6.4 GB), so it fits the normal publish cap."
     caps: [test.size-budget]
     tests:
       - images/paperclip-slim-trixie/tests/smoke_size.sh
 
   - id: scan.nonzero-accepted
-    description: "scan-baseline.json accepts a nonzero CRITICAL CVE list — slim images inherit the full dpkg + npm + cargo closure; scan-regression gate fires only on NEW CRITICALs beyond baseline."
+    description: "scan-baseline.json accepts a nonzero CRITICAL CVE list — inherits the dpkg + npm + cargo closure; scan-regression gate fires only on NEW CRITICALs beyond baseline."
     caps: [scan.regression-gate]
     tests:
       - images/paperclip-slim-trixie/tests/smoke_size.sh

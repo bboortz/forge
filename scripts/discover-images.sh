@@ -58,7 +58,7 @@ done
 # FG-051 adds ubuntu-slim-noble (github-runner-noble FROMs it).
 # FG-058 adds debian-slim-sid as an escape-hatch pre-builder for CVEs
 # that trixie leaves unfixed but sid patches at the same SONAME.
-_PRE_BUILDERS=(pre-builder/debian-slim-trixie pre-builder/debian-slim-sid pre-builder/go-slim-trixie pre-builder/python-slim-trixie pre-builder/ubuntu-slim-noble pre-builder/node-slim-trixie pre-builder/zig-slim-trixie pre-builder/alpine-3 pre-builder/archlinux pre-builder/php-fpm-trixie)
+_PRE_BUILDERS=(pre-builder/debian-slim-trixie pre-builder/debian-slim-sid pre-builder/go-slim-trixie pre-builder/python-slim-trixie pre-builder/ubuntu-slim-noble pre-builder/node-slim-trixie pre-builder/zig-slim-trixie pre-builder/alpine-3 pre-builder/archlinux pre-builder/php-fpm-trixie pre-builder/rust-slim-trixie)
 
 # FG-066: forge mirror tier. Members live under `images/mirror/<name>/`
 # and are classified as "mirrors" (new tier) regardless of depends_on
@@ -82,7 +82,7 @@ _is_pre_builder() {
 # scratch / from-Go / from-Node / from-Zig derivative's builder stage FROMs one
 # of them. They must publish BEFORE anything that depends on them. Centralizing
 # the special-case here keeps build.yml table-driven.
-_FORGE_BUILDERS=(builder/python-trixie builder/go-trixie builder/node-trixie builder/zig-trixie)
+_FORGE_BUILDERS=(builder/python-trixie builder/go-trixie builder/node-trixie builder/zig-trixie builder/rust-trixie)
 _is_builder() {
   local name="$1"
   for b in "${_FORGE_BUILDERS[@]}"; do

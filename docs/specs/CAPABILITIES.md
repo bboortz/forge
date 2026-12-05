@@ -544,7 +544,7 @@ Build pattern for Forge images where we either (a) can't use Debian's packaged b
 Node.js analog of `build.from-go-source`: multi-stage pattern for Node apps not packaged in Debian. Shape: `FROM node:X-trixie-slim AS builder` → resolve upstream GitHub latest release tag at build time (FG-013 pattern) → `git clone --depth 1 --branch <tag>` → `npm ci` (full deps incl. dev) → `npm run build` (SPA compile, e.g. vite) → `npm prune --omit=dev` → syft SBOM against source tree. Runtime stage is the same `node:X-trixie-slim` + `apt-upgrade` + `ca-certificates` + `dumb-init` + `COPY --from=builder /out/app /app`, running as the upstream `node` user (uid 1000). First consumer: `uptime-kuma-slim-trixie`. Doesn't introduce a `forge-builder-node-trixie` yet — single consumer; promotion trigger same as Go: 2nd Node-source image lands.
 
 - **Delivered by**: FG-045
-- **Extended by**: FG-098 (`paperclip-slim-trixie` — second consumer; first pnpm/Turbo **monorepo** build via corepack, and first to co-build a native **Rust** sidecar — the Paperclip Runner — from a pinned in-image rustup toolchain in the same builder stage, pending a future `builder/rust-trixie`, see `docs/plan/IDEAS.md`)
+- **Extended by**: FG-098 (`paperclip-slim-trixie` — second consumer; first pnpm/Turbo **monorepo** build via corepack); FG-099 (first **dual node+rust builder** — the native Runner now compiles on the shared `builder/rust-trixie`, not an in-image rustup toolchain; split into `paperclip-slim-trixie` core + `paperclip-full-trixie`)
 - **Covered by**: `tests/acceptance/test_FG_045_uptime-kuma-slim-trixie.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_node_version.sh`, `tests/acceptance/test_FG_098b_paperclip-slim-trixie.sh`
 
 ### tooling.ci-parallel-tests
@@ -665,8 +665,8 @@ Forge-rooted Zig 0.17 toolchain slim pre-builder. `zig-slim-trixie` FROMs `${DEB
 Architectural invariant (FG-065): every programming language family in the Forge fleet ships **both** `<lang>-slim-trixie` (forge-rooted slim runtime pre-builder in the `publish-pre-builders` CI tier) **and** `forge-builder-<lang>-trixie` (forge-rooted toolchain builder in `publish-builders`). The builder always dogfoods the pre-builder — `forge-builder-<lang>-trixie` FROMs `<lang>-slim-trixie`, never upstream directly. Satisfying families: Python (FG-001 + FG-025, dogfood FG-042), Node (FG-061 + FG-048, dogfood FG-065), Go (both introduced FG-065), Zig (both introduced FG-072 — first language whose pre-builder FROMs `debian-slim-trixie` because Zig has no Docker Hub upstream; installs from ziglang.org tarball with committed SHA256). Enforced by `scripts/verify-dockerfile-conformance.py` Rules 7 + 8 + 9 (builder's last FROM must be a forge image; literal upstream FROM only in pre-builders + `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS`; no `RUN`/`COPY`/`ADD` HTTP pulls from Docker Hub/ghcr.io/library). Future families (Rust, Ruby, Java, …) land as sibling pairs by convention. The "dedicated-toolchain exemption" callout from earlier FGs is retired entirely — no builder bypasses a pre-builder.
 
 - **Delivered by**: FG-065
-- **Extended by**: FG-072 (Zig becomes the 4th satisfying family; introduces the "tarball-install" shape for languages without a Debian-based Docker Hub upstream — codified as a named `_INTRA_LAYER_EXEMPTIONS` entry in the conformance lint)
-- **Covered by**: `tests/acceptance/test_FG_065_forge-builder-dogfood-symmetry.sh`, `tests/acceptance/test_FG_072_forge-builder-zig-trixie.sh`, `scripts/verify-dockerfile-conformance.py` (Rules 7/8/9)
+- **Extended by**: FG-072 (Zig becomes the 4th satisfying family; introduces the "tarball-install" shape for languages without a Debian-based Docker Hub upstream — codified as a named `_INTRA_LAYER_EXEMPTIONS` entry in the conformance lint); FG-099 (Rust becomes the 5th satisfying family — `pre-builder/rust-slim-trixie` + `builder/rust-trixie` FROM `rust:1-slim-trixie`; `_EXPECTED` 9 → 10)
+- **Covered by**: `tests/acceptance/test_FG_065_forge-builder-dogfood-symmetry.sh`, `tests/acceptance/test_FG_072_forge-builder-zig-trixie.sh`, `tests/acceptance/test_FG_099a_rust-builder-family.sh`, `scripts/verify-dockerfile-conformance.py` (Rules 7/8/9)
 
 ### build.debian-sid-base
 
@@ -681,6 +681,20 @@ Forge-rooted Node 24 LTS runtime slim pre-builder. `node-slim-trixie` FROMs `nod
 
 - **Delivered by**: FG-061
 - **Covered by**: `tests/acceptance/test_FG_061_node-slim-trixie-pre-builder.sh`, `images/node-slim-trixie/tests/smoke_*.sh`
+
+### build.rust-slim-base
+
+Forge-rooted Rust 1.x runtime slim pre-builder (FG-099). `rust-slim-trixie` FROMs `rust:1-slim-trixie` + `apt-get upgrade` + `ca-certificates` + `dumb-init` + the native-link toolchain (`gcc` + `pkg-config` + `libssl-dev`, so cargo can link C-dep crates). Sits in the `publish-pre-builders` CI tier. Rust is the fleet's 5th language family (`arch.language-family-image-pair`); `builder/rust-trixie` dogfoods this pre-builder. Literal `FROM rust:1-slim-trixie` bumps `verify-no-upstream-drift.sh` `_EXPECTED` 9 → 10.
+
+- **Delivered by**: FG-099
+- **Covered by**: `tests/acceptance/test_FG_099a_rust-builder-family.sh`, `images/pre-builder/rust-slim-trixie/tests/smoke_*.sh`
+
+### build.shared-rust-builder
+
+Shared builder-base for Forge from-Rust-source images (FG-099), sibling of `build.shared-{node,go,zig}-builder`. `builder/rust-trixie` FROMs the `rust-slim-trixie` pre-builder (never `rust:1-slim-trixie` directly) + `git`/`curl`/`jq`/`make` + `syft` (via `mirror/syft`); inherits rustc/cargo + gcc/pkg-config from the pre-builder. First consumers: `paperclip-slim-trixie` + `paperclip-full-trixie` compile the native Paperclip Runner on it (dropping FG-098's in-image rustup download).
+
+- **Delivered by**: FG-099
+- **Covered by**: `tests/acceptance/test_FG_099a_rust-builder-family.sh`, `images/builder/rust-trixie/tests/smoke_*.sh`
 
 ### arch.forge-mirror-image
 
@@ -897,10 +911,18 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 ### image.paperclip-slim
 
-**FG-098**: `paperclip-slim-trixie` — forge-signed Paperclip agent control plane + PWA dashboard, built **from Node source** (`build.from-node-source`) on `base/node-slim-trixie`. Upstream (`paperclipai/paperclip`) is a pnpm 9.15+ / Turbo monorepo (`packages/{cli,server,ui,skills,tools,integrations}`); the server + PWA listen on `:3100`. Build: resolve upstream's latest GitHub release (CalVer, e.g. `v2026.1202.0`) → shallow clone → `pnpm install --frozen-lockfile` (corepack) → `pnpm build` → `pnpm prune --prod` → syft SBOM. **Optional extras included** (FG-098 iteration-2): the native **Rust Runner**, compiled from a pinned in-image rustup toolchain (RK-RUST — no `builder/rust-trixie` yet; backlogged in `docs/plan/IDEAS.md`), plus the **Python-CLI** integration surface (`python3` added to the runtime, RK-PYRUNTIME). Shell + apt kept (slim contract); runs nonroot uid 65532; `/hc` HEALTHCHECK on `:3100`. Needs an external Postgres to serve — reuses the existing `postgres-slim-trixie:18`, so no new DB image. Three Dockerfile lines (Rust Runner build invocation, `pnpm build` target, runtime CMD) are first-build confirm points (RK1).
+**FG-098 / redefined FG-099**: `paperclip-slim-trixie` — forge-signed Paperclip control plane + PWA dashboard, the **lean core**: control plane + UI + native Runner, WITHOUT the bundled agent-CLI extras (codex/claude-agent-sdk/copilot/opencode/… — those live in `image.paperclip-full`). Built from `paperclipai/paperclip` source as a **dual-builder**: the native Rust Runner compiles on `builder/rust-trixie` (FG-099 — replaces FG-098's in-image rustup), the pnpm/Turbo build runs on `builder/node-trixie`, runtime is `base/node-slim-trixie`. Server runtime bundle `server/dist-runtime/index.mjs`; serves `:3100` against the reused `postgres-slim-trixie:18`. Shell + apt kept; nonroot 65532; `/hc` HEALTHCHECK. A build-time agent-CLI prune is the core↔full difference; the lean core fits the normal `publish-derivatives` cap (the extras drove FG-098's 40-min relaxation, reverted by FG-099).
 
 - **Delivered by**: FG-098
-- **Covered by**: `tests/acceptance/test_FG_098b_paperclip-slim-trixie.sh`, `images/paperclip-slim-trixie/PROMISES.yaml`
+- **Extended by**: FG-099 (redefined to the lean core + dual rust/node builder; agent-CLI extras split out to `image.paperclip-full`; reverts the 40-min publish-derivatives relaxation)
+- **Covered by**: `tests/acceptance/test_FG_099b_paperclip-slim-trixie.sh`, `images/paperclip-slim-trixie/PROMISES.yaml`
+
+### image.paperclip-full
+
+**FG-099**: `paperclip-full-trixie` — the Paperclip control plane + PWA dashboard WITH the bundled agent-CLI extras (codex / claude-agent-sdk / copilot / opencode / googleapis / …), for operators who use Paperclip's local-CLI adapters. Same dual-builder from-source build as `image.paperclip-slim` (native Runner on `builder/rust-trixie` + pnpm on `builder/node-trixie`), keeping the agent-CLI prod deps rather than pruning them. ~6.4 GB; carries the elevated `publish-derivatives` per-image timeout. The lean default without the extras is `paperclip-slim-trixie`.
+
+- **Delivered by**: FG-099
+- **Covered by**: `tests/acceptance/test_FG_099c_paperclip-full-trixie.sh`, `images/paperclip-full-trixie/PROMISES.yaml`
 
 ### image.hermes-app-trixie
 

@@ -19,6 +19,16 @@ one-line-per-story status board.
 
 ### Added
 
+- **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
+
+### Changed
+
+- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
+  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
+  extras); FG-038 range widened to match. (FG-098 follow-up)
+
+### Added
+
 - **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4
   images for the homelab mobile agent control plane — `paperclip-slim-trixie`
   (Paperclip control plane + PWA dashboard, built from `paperclipai/paperclip`
