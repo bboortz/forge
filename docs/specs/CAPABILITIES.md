@@ -545,7 +545,7 @@ Node.js analog of `build.from-go-source`: multi-stage pattern for Node apps not 
 
 - **Delivered by**: FG-045
 - **Extended by**: FG-098 (`paperclip-slim-trixie` — second consumer; first pnpm/Turbo **monorepo** build via corepack, and first to co-build a native **Rust** sidecar — the Paperclip Runner — from a pinned in-image rustup toolchain in the same builder stage, pending a future `builder/rust-trixie`, see `docs/plan/IDEAS.md`)
-- **Covered by**: `tests/acceptance/test_FG_045_uptime-kuma-slim-trixie.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_node_version.sh`, `tests/acceptance/test_FG_098_paperclip-hermes-control-plane.sh`
+- **Covered by**: `tests/acceptance/test_FG_045_uptime-kuma-slim-trixie.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_node_version.sh`, `tests/acceptance/test_FG_098b_paperclip-slim-trixie.sh`
 
 ### tooling.ci-parallel-tests
 
@@ -893,21 +893,21 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 - **Delivered by**: FG-096
 - **Extended by**: FG-098 (`hermes-app-trixie` — third member)
-- **Covered by**: `tests/acceptance/test_FG_096_nextcloud-app-fpm-alpine.sh`, `tests/acceptance/test_FG_098_paperclip-hermes-control-plane.sh`, `scripts/verify-dockerfile-conformance.py` `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS`
+- **Covered by**: `tests/acceptance/test_FG_096_nextcloud-app-fpm-alpine.sh`, `tests/acceptance/test_FG_098a_hermes-app-trixie.sh`, `scripts/verify-dockerfile-conformance.py` `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS`
 
 ### image.paperclip-slim
 
 **FG-098**: `paperclip-slim-trixie` — forge-signed Paperclip agent control plane + PWA dashboard, built **from Node source** (`build.from-node-source`) on `base/node-slim-trixie`. Upstream (`paperclipai/paperclip`) is a pnpm 9.15+ / Turbo monorepo (`packages/{cli,server,ui,skills,tools,integrations}`); the server + PWA listen on `:3100`. Build: resolve upstream's latest GitHub release (CalVer, e.g. `v2026.1202.0`) → shallow clone → `pnpm install --frozen-lockfile` (corepack) → `pnpm build` → `pnpm prune --prod` → syft SBOM. **Optional extras included** (FG-098 iteration-2): the native **Rust Runner**, compiled from a pinned in-image rustup toolchain (RK-RUST — no `builder/rust-trixie` yet; backlogged in `docs/plan/IDEAS.md`), plus the **Python-CLI** integration surface (`python3` added to the runtime, RK-PYRUNTIME). Shell + apt kept (slim contract); runs nonroot uid 65532; `/hc` HEALTHCHECK on `:3100`. Needs an external Postgres to serve — reuses the existing `postgres-slim-trixie:18`, so no new DB image. Three Dockerfile lines (Rust Runner build invocation, `pnpm build` target, runtime CMD) are first-build confirm points (RK1).
 
 - **Delivered by**: FG-098
-- **Covered by**: `tests/acceptance/test_FG_098_paperclip-hermes-control-plane.sh`, `images/paperclip-slim-trixie/PROMISES.yaml`
+- **Covered by**: `tests/acceptance/test_FG_098b_paperclip-slim-trixie.sh`, `images/paperclip-slim-trixie/PROMISES.yaml`
 
 ### image.hermes-app-trixie
 
 **FG-098**: `hermes-app-trixie` — forge-signed Nous Research Hermes agent engine. Direct-FROM-upstream (parasitic-upstream-runtime): `FROM nousresearch/hermes-agent:v2026.8.13` + `apt-get update && apt-get -y --no-install-recommends upgrade` + forge labels. Inherits upstream's s6-overlay supervision + `docker/entrypoint-dispatch.sh` (UID/GID remap, volume-ownership fixes, per-profile gateway slots, config migrations) + `uv`-locked Python 3.14 runtime + prebuilt dashboard verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (third member after `postgres-slim-trixie`, `nextcloud-app-fpm-alpine`). Chain depth: 1 hop. Forge repo publishes `:2026.8.13`; the literal FROM pins the tested point `v2026.8.13` (handoff RK3 state-schema drift — operators build with the tag matching their local `~/.hermes`). The operator sets `command: gateway run` + `API_SERVER_*` in compose; this image doesn't override upstream's ENTRYPOINT/CMD.
 
 - **Delivered by**: FG-098
-- **Covered by**: `tests/acceptance/test_FG_098_paperclip-hermes-control-plane.sh`, `images/hermes-app-trixie/PROMISES.yaml`
+- **Covered by**: `tests/acceptance/test_FG_098a_hermes-app-trixie.sh`, `images/hermes-app-trixie/PROMISES.yaml`
 
 ### arch.verify-no-orphan-smokes
 

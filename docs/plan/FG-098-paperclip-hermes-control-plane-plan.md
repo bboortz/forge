@@ -108,12 +108,12 @@ Filled at pre-ship audit (step 6a). ✅ = concrete pointer exists; ⚠️/❌ bl
 
 | Item | Pointer | Status |
 |------|---------|--------|
-| Scenario: Paperclip builds from Node source + serves | `tests/acceptance/test_FG_098_paperclip-hermes-control-plane.sh` §4/§8 | ⚠️ (needs first build) |
-| Scenario: Paperclip carries Runner + Python-CLI | `images/paperclip-slim-trixie/tests/smoke_runner_present.sh` + `smoke_python_runtime.sh` | ⚠️ (needs first build) |
-| Scenario: Hermes parasitic-upstream shape | `tests/acceptance/test_FG_098_...sh` §2/§3 | ✅ |
-| Scenario: Hermes answers /v1/models on disposable state | `images/hermes-app-trixie/tests/smoke_api_models.sh` | ⚠️ (needs first build) |
-| Scenario: Both scanned + SBOM'd + cosign-verifiable | `tests/acceptance/test_FG_098_...sh` §8 (`make scan`/`make verify`) | ⚠️ (needs first build) |
-| Scenario: Paperclip reaches forge Postgres | `tests/acceptance/test_FG_098_...sh` §9 (postgres-backed) | ⚠️ (needs first build) |
+| Scenario: Paperclip builds from Node source + serves | `tests/acceptance/test_FG_098b_paperclip-slim-trixie.sh` §5/§6 | ✅ built+served |
+| Scenario: Paperclip carries Runner + Python-CLI | `images/paperclip-slim-trixie/tests/smoke_runner_present.sh` + `smoke_python_runtime.sh` | ✅ built+green |
+| Scenario: Hermes parasitic-upstream shape | `tests/acceptance/test_FG_098a_hermes-app-trixie.sh` §1/§2/§3 | ✅ |
+| Scenario: Hermes answers /v1/models on disposable state | `images/hermes-app-trixie/tests/smoke_api_models.sh` (via 098a §6) | ✅ built+green |
+| Scenario: Both scanned + SBOM'd + cosign-verifiable | `build.yml` publish pipeline (keyless OIDC) + `ci-nightly` verify-published | ⚠️ (post-publish) |
+| Scenario: Paperclip reaches forge Postgres | `tests/acceptance/test_FG_098b_paperclip-slim-trixie.sh` §6 (postgres-backed) | ✅ built+served |
 | CAP `image.paperclip-slim` | `docs/specs/CAPABILITIES.md#imagepaperclip-slim` + `images/paperclip-slim-trixie/PROMISES.yaml` | ✅ |
 | CAP `image.hermes-app-trixie` | `docs/specs/CAPABILITIES.md#imagehermes-app-trixie` + `images/hermes-app-trixie/PROMISES.yaml` | ✅ |
 | CAP `arch.parasitic-upstream-runtime` (EXT) | `docs/specs/CAPABILITIES.md#archparasitic-upstream-runtime` (3rd member) | ✅ |
