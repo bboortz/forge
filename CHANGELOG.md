@@ -17,6 +17,12 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Changed
+
+- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
+  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
+  extras); FG-038 range widened to match. (FG-098 follow-up)
+
 ### Added
 
 - **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4

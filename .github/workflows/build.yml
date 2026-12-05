@@ -482,10 +482,15 @@ jobs:
     # FG-057: allow intentional skips in the upstream tier.
     if: ${{ !cancelled() && fromJSON(needs.discover.outputs.derivatives).include[0] != null && (needs.publish-base.result == 'success' || needs.publish-base.result == 'skipped') }}
     runs-on: ubuntu-latest
-    # FG-038: 16-min cap per derivative image. Typical 5-8 min (apt
-    # install + syft + overlay + cosign sign + push + attestations).
-    # Externally-sourced images (beaconry-*) add clone time. ~2× worst.
-    timeout-minutes: 16
+    # FG-038: 40-min cap per derivative image. Typical 5-8 min (apt
+    # install + syft + overlay + cosign sign + push + attestations);
+    # externally-sourced images (beaconry-*) add clone time. FG-098 raised
+    # the cap from 16 → 40 for the fleet's heaviest derivative:
+    # paperclip-slim-trixie bundles the opted-in agent-CLI extras (~6.4 GB),
+    # so its cold from-source build (pnpm/Turbo monorepo + Rust Runner) +
+    # grype scan + 6.4 GB push exceed 16 min. A future paperclip-core-slim
+    # without the extras would fit the old cap (see docs/plan/IDEAS.md).
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.derivatives) }}
