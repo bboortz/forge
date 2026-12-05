@@ -17,6 +17,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Added
+
+- **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
+
 ### Changed
 
 - raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
