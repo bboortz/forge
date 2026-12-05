@@ -1,0 +1,17 @@
+# FG-098: Nous Research Hermes agent engine — direct-FROM-upstream with
+# forge daily apt-upgrade overlay.
+#
+# Parasitic-upstream-runtime pattern (see CAPABILITIES § arch.parasitic-
+# upstream-runtime). No depends_on — Dockerfile FROMs nousresearch/hermes-
+# agent:v2026.8.13 directly; no forge-internal base, pre-builder, or builder.
+# Allowlisted via _UPSTREAM_FROM_RUNTIME_EXEMPTIONS in
+# scripts/verify-dockerfile-conformance.py (third member).
+#
+# Tag strategy: `:2026.8.13` is an exact upstream CalVer release pin. The
+# Dockerfile's literal FROM pins the tested point (v2026.8.13); daily cron
+# re-pulls that tag's digest. Operators pin a digest for reproducibility
+# and match their local ~/.hermes schema (handoff RK3).
+tag: "2026.8.13"
+repo: hermes-app-trixie
+platforms:
+  - linux/amd64
