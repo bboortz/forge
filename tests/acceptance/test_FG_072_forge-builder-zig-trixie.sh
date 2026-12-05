@@ -97,7 +97,8 @@ echo "${out}" | jq -e '.include | map(.image_dir) | contains(["pre-builder/zig-s
   || fail "pre-builders tier missing zig-slim-trixie"
 out=$(bash scripts/discover-images.sh builders)
 got=$(echo "${out}" | jq '.include | length')
-[[ "${got}" -eq 4 ]] || fail "builders tier returned ${got} entries (want 4)"
+# FG-099 adds builder/rust-trixie (5th). Floor, not exact.
+[[ "${got}" -ge 4 ]] || fail "builders tier returned ${got} entries (want >= 4)"
 echo "${out}" | jq -e '.include | map(.image_dir) | contains(["builder/zig-trixie"])' >/dev/null \
   || fail "builders tier missing builder/zig-trixie"
 pass "7 pre-builders + 4 builders including the Zig pair"
