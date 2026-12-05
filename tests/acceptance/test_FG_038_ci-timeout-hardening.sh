@@ -57,7 +57,25 @@ for wf, want in EXPECTED.items():
         if tm is None:
             errors.append(f"{wf}:{job}: no timeout-minutes set")
             continue
-        if not isinstance(tm, int) or tm < lo or tm > hi:
+        # FG-098: acceptance-matrix uses a per-cell, matrix-driven timeout
+        # (`${{ matrix.timeout || 15 }}`) so heavy from-source cells (e.g.
+        # FG-098b Paperclip) can exceed the default 15-min hang-guard. Validate
+        # the sanctioned expression form AND that every per-cell timeout emitted
+        # by discover-tests.sh stays within [lo, 30].
+        if isinstance(tm, str):
+            if job != "acceptance-matrix" or tm.strip() != "${{ matrix.timeout || 15 }}":
+                errors.append(f"{wf}:{job}: non-int timeout-minutes {tm!r} is not an allowed matrix expression")
+            else:
+                import subprocess, json as _json
+                try:
+                    mx = _json.loads(subprocess.check_output(["bash", "scripts/discover-tests.sh"], text=True))
+                    for cell in mx["include"]:
+                        t = cell.get("timeout", 15)
+                        if not isinstance(t, int) or t < lo or t > 30:
+                            errors.append(f"discover-tests: {cell['fg_id']} timeout={t} outside [{lo},30]")
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"discover-tests per-cell timeout check failed: {e}")
+        elif not isinstance(tm, int) or tm < lo or tm > hi:
             errors.append(f"{wf}:{job}: timeout-minutes={tm} outside expected range [{lo},{hi}]")
     # Also: every job should have timeout-minutes, including any we didn't
     # explicitly enumerate (defense against future untracked job additions).
