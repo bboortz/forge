@@ -144,7 +144,9 @@ jobs:
     # hang (FG-011 run 42602539732 was 20+ min). If a cell hangs it
     # dies at 15 min, acceptance-aggregate fails fast, operator
     # retries the single cell via GHA re-run UI.
-    timeout-minutes: 15
+    # FG-098: per-cell timeout from the matrix (default 15 — the FG-038 hang-
+    # guard; heavy from-source cells like FG-098b Paperclip emit a bump).
+    timeout-minutes: ${{ matrix.timeout || 15 }}
     if: >
       (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
       (github.event_name == 'pull_request' && github.base_ref == 'dev')

@@ -1,0 +1,48 @@
+# FG-098 contract for hermes-app-trixie.
+#
+# Direct-FROM-upstream nousresearch/hermes-agent:v2026.8.13 + forge daily
+# apt-upgrade overlay. Upstream's s6-overlay entrypoint + gateway CMD inherited
+# verbatim; promises here cover ONLY the forge-side overlay (apt-upgrade
+# consistency) + the upstream contract we rely on (entrypoint present, the
+# OpenAI-compatible API server boots + answers /v1/models).
+
+spec_version: 1
+image: hermes-app-trixie
+version: "0.1"
+
+promises:
+  - id: files.upstream-entrypoint-present
+    description: "The image's configured ENTRYPOINT is non-empty and its first element is executable (inherited from upstream nousresearch/hermes-agent — docker/entrypoint-dispatch.sh → s6 /init). Upstream owns the behaviour; forge asserts the file is present + executable."
+    caps: [image.hermes-app-trixie]
+    tests:
+      - images/hermes-app-trixie/tests/smoke_entrypoint_present.sh
+
+  - id: apt.freshly-upgraded
+    description: "The forge apt-upgrade overlay left a consistent dpkg state (apt-get check clean) and the Hermes python3 runtime is intact."
+    caps: [image.hermes-app-trixie]
+    tests:
+      - images/hermes-app-trixie/tests/smoke_apt_upgraded.sh
+
+  - id: runtime.api-server
+    description: "Hermes boots `gateway run` with the OpenAI-compatible API server enabled against DISPOSABLE state and answers GET /v1/models with HTTP 200 (handoff T2/T3). Never touches the operator's real ~/.hermes."
+    caps: [image.hermes-app-trixie]
+    tests:
+      - images/hermes-app-trixie/tests/smoke_api_models.sh
+
+  - id: presence.shell
+    description: "/bin/sh present (inherited from the Debian-trixie upstream). Operators get `docker exec -it <c> sh`; upstream's entrypoint is itself a shell program."
+    caps: [image.has-shell]
+    tests:
+      - images/hermes-app-trixie/tests/smoke_has_shell.sh
+
+  - id: shape.size-budget
+    description: "Image size ≤ upstream nousresearch/hermes-agent × 1.2 (apt-upgrade adds no new packages; 20% headroom covers upgraded-package growth)."
+    caps: [test.size-budget]
+    tests:
+      - images/hermes-app-trixie/tests/smoke_size.sh
+
+  - id: scan.nonzero-accepted
+    description: "scan-baseline.json accepts a nonzero CRITICAL CVE list — the parasitic image inherits upstream's full dpkg + Python closure; scan-regression gate fires only on NEW CRITICALs beyond baseline."
+    caps: [scan.regression-gate]
+    tests:
+      - images/hermes-app-trixie/tests/smoke_apt_upgraded.sh
