@@ -35,7 +35,13 @@ for t in "${TESTS[@]}"; do
   else
     printf ','
   fi
-  printf '{"test":"%s","fg_id":"%s"}' "${t}" "${fg_id}"
+  # Per-cell timeout (minutes). Default 15 (FG-038 hang-guard); heavy
+  # from-source cells that legitimately exceed it get an explicit bump.
+  # FG-098b: cold Paperclip build (pnpm/Turbo monorepo + Rust Runner compile)
+  # runs ~15-20 min + the postgres-backed serve.
+  to=15
+  [[ "${fg_id}" == "FG-098b" ]] && to=30
+  printf '{"test":"%s","fg_id":"%s","timeout":%s}' "${t}" "${fg_id}" "${to}"
 done
 printf ']}'
 echo

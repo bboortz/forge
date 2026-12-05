@@ -66,7 +66,7 @@ See `_9-questions.md` for the question set.
    operator runs daily.
 5. **Happy path** —
    1. Story → `ready`; branch `feat/FG-098-paperclip-hermes-control-plane` + plan doc.
-   2. Red acceptance test `tests/acceptance/test_FG_098_paperclip-hermes-control-plane.sh`.
+   2. Red acceptance tests `tests/acceptance/test_FG_098a_hermes-app-trixie.sh` + `test_FG_098b_paperclip-slim-trixie.sh` (split so the heavy Paperclip build gets its own matrix cell).
    3. `images/paperclip-slim-trixie/` — 2-stage (builder/node-trixie → base/node-slim-trixie),
       pnpm install + Turbo build, build the Rust Runner, assemble `/out`, syft SBOM,
       slim runtime + `/hc` HEALTHCHECK + dumb-init. `image.yaml tag: "latest"`,
@@ -183,7 +183,7 @@ Scenario: Paperclip reaches the reused forge Postgres
 
 - Handoff: `~/git/homelab/HANDOFF-paperclip-hermes.md`
 - Plan: `docs/plan/FG-098-paperclip-hermes-control-plane-plan.md` (to be created at step 2)
-- Red test: `tests/acceptance/test_FG_098_paperclip-hermes-control-plane.sh` (step 3)
+- Red tests: `tests/acceptance/test_FG_098a_hermes-app-trixie.sh` + `tests/acceptance/test_FG_098b_paperclip-slim-trixie.sh` (step 3)
 - Template precedents: `images/uptime-kuma-slim-trixie/` (Node-from-source) and
   `images/nextcloud-app-fpm-alpine/` (parasitic-upstream, FG-096)
 - Capabilities: `docs/specs/CAPABILITIES.md` — `build.from-node-source`,
