@@ -1,0 +1,67 @@
+# FG-099 contract for paperclip-full-trixie.
+#
+# base/node-slim-trixie + Paperclip control plane + PWA dashboard built from
+# source, WITH the bundled agent-CLI extras. Native Runner compiled on
+# builder/rust-trixie. Shell + apt kept. Runs nonroot uid 65532.
+#
+# The end-to-end "serves 200" promise requires an external Postgres and lives
+# in the FG-099 acceptance test (postgres-backed scenario), not a per-image smoke.
+
+spec_version: 1
+image: paperclip-full-trixie
+version: "0.1"
+
+promises:
+  - id: runtime.node-runtime
+    description: "/usr/local/bin/node is an active Node LTS (v22/v24/v26); matches Paperclip's package.json engine range (>= 24.11)."
+    caps: [image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_node_version.sh
+
+  - id: runtime.python-cli
+    description: "/usr/bin/python3 present + runnable. Paperclip's Python-CLI integrations shell out to python3; base/node-slim-trixie is Node-only so FG-099 adds the interpreter."
+    caps: [image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_python_runtime.sh
+
+  - id: files.native-runner
+    description: "The native Rust Runner (compiled on builder/rust-trixie) is present. At least one executable *runner* artifact exists under /app."
+    caps: [image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_runner_present.sh
+
+  - id: files.agent-cli-extras
+    description: "The bundled agent-CLI extras ARE present (this is the full variant's defining difference from paperclip-slim-trixie) — at least one of codex/claude-agent-sdk/copilot/opencode exists under node_modules."
+    caps: [image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_agent_cli_extras.sh
+
+  - id: files.server-bundle
+    description: "The server runtime bundle the CMD launches is present at /app/server/dist-runtime/index.mjs (upstream's build:runtime output)."
+    caps: [image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_server_artifact.sh
+
+  - id: runtime.hc-binary
+    description: "/hc is present and executable; baked HEALTHCHECK polls :3100."
+    caps: [image.hc-embedded, image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_hc_healthcheck.sh
+
+  - id: presence.shell
+    description: "/bin/sh + coreutils KEPT in the runtime for operator ergonomics (slim contract; counterpart to image.no-shell)."
+    caps: [image.has-shell]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_has_shell.sh
+
+  - id: shape.size-budget
+    description: "Image size ≤ 8 GB absolute ceiling (~6.4 GB measured). The bundled agent-CLI runtimes + Rust Runner + PWA UI dominate; build cruft, wrong-platform binaries and dev tooling are stripped in the Dockerfile."
+    caps: [test.size-budget]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_size.sh
+
+  - id: scan.nonzero-accepted
+    description: "scan-baseline.json accepts a nonzero CRITICAL CVE list — inherits the full dpkg + npm + cargo closure; scan-regression gate fires only on NEW CRITICALs beyond baseline."
+    caps: [scan.regression-gate]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_size.sh

@@ -41,6 +41,8 @@ emit_matrix_from_test_list() {
     # discover-tests.sh). Default 15 (FG-038 hang-guard).
     to=15
     [[ "$fg_id" == "FG-098b" ]] && to=30
+  [[ "$fg_id" == "FG-099b" ]] && to=30
+  [[ "$fg_id" == "FG-099c" ]] && to=30
     printf '{"test":"%s","fg_id":"%s","timeout":%s}' "$t" "$fg_id" "$to"
     first=0
   done <<< "$tests"

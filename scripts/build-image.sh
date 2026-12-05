@@ -91,6 +91,16 @@ if [[ -d "${_FORGE_BUILDER_NODE_DIR}" && -f "${SRC}/Dockerfile" ]] \
   REGISTRY="${REGISTRY}" "${BASH_SOURCE[0]}" builder/node-trixie
 fi
 
+# FG-099: builder/rust-trixie is the Rust analog — builder-stage dep for
+# paperclip-{slim,full}-trixie (native Runner compile). Auto-build on demand
+# when the Dockerfile declares BUILDER_RUST_REF.
+_FORGE_BUILDER_RUST_DIR="${ROOT}/images/builder/rust-trixie"
+if [[ -d "${_FORGE_BUILDER_RUST_DIR}" && -f "${SRC}/Dockerfile" ]] \
+   && grep -q "BUILDER_RUST_REF" "${SRC}/Dockerfile"; then
+  echo "→ builder-stage dependency: builder/rust-trixie"
+  REGISTRY="${REGISTRY}" "${BASH_SOURCE[0]}" builder/rust-trixie
+fi
+
 # FG-042: debian-slim-trixie is a runtime-base dependency for cadvisor-slim
 # + ipmi-exporter-slim. Build it on demand when the Dockerfile declares
 # DEBIAN_SLIM_REF.
@@ -147,6 +157,15 @@ if [[ -d "${_ZIG_SLIM_DIR}" && -f "${SRC}/Dockerfile" ]] \
    && grep -q "ZIG_SLIM_REF" "${SRC}/Dockerfile"; then
   echo "→ pre-builder dependency: zig-slim-trixie"
   REGISTRY="${REGISTRY}" "${BASH_SOURCE[0]}" pre-builder/zig-slim-trixie
+fi
+
+# FG-099: rust-slim-trixie is the Rust toolchain pre-builder. Build on demand
+# when the Dockerfile declares RUST_SLIM_REF (builder/rust-trixie dogfoods it).
+_RUST_SLIM_DIR="${ROOT}/images/pre-builder/rust-slim-trixie"
+if [[ -d "${_RUST_SLIM_DIR}" && -f "${SRC}/Dockerfile" ]] \
+   && grep -q "RUST_SLIM_REF" "${SRC}/Dockerfile"; then
+  echo "→ pre-builder dependency: rust-slim-trixie"
+  REGISTRY="${REGISTRY}" "${BASH_SOURCE[0]}" pre-builder/rust-slim-trixie
 fi
 
 # FG-066: mirror/syft is the forge-signed syft mirror. Build on demand
@@ -297,6 +316,18 @@ if ! docker image inspect "${BUILDER_NODE_REF}" >/dev/null 2>&1; then
   BUILDER_NODE_REF="ghcr.io/bboortz/builder/node-trixie:${_BUILDER_NODE_TAG}"
 fi
 
+# FG-099: same for BUILDER_RUST_REF.
+_BUILDER_RUST_YAML="${ROOT}/images/builder/rust-trixie/image.yaml"
+if [[ -f "${_BUILDER_RUST_YAML}" ]]; then
+  _BUILDER_RUST_TAG=$(image_yaml_get "${_BUILDER_RUST_YAML}" tag)
+else
+  _BUILDER_RUST_TAG="latest"
+fi
+BUILDER_RUST_REF="${REGISTRY}/builder/rust-trixie:${_BUILDER_RUST_TAG}"
+if ! docker image inspect "${BUILDER_RUST_REF}" >/dev/null 2>&1; then
+  BUILDER_RUST_REF="ghcr.io/bboortz/builder/rust-trixie:${_BUILDER_RUST_TAG}"
+fi
+
 # FG-042: DEBIAN_SLIM_REF — forge-rooted Debian slim base for
 # cadvisor-slim + ipmi-exporter-slim runtime stages.
 _DEBIAN_SLIM_YAML="${ROOT}/images/pre-builder/debian-slim-trixie/image.yaml"
@@ -345,6 +376,18 @@ fi
 NODE_SLIM_REF="${REGISTRY}/pre-builder/node-slim-trixie:${_NODE_SLIM_TAG}"
 if ! docker image inspect "${NODE_SLIM_REF}" >/dev/null 2>&1; then
   NODE_SLIM_REF="ghcr.io/bboortz/pre-builder/node-slim-trixie:${_NODE_SLIM_TAG}"
+fi
+
+# FG-099: RUST_SLIM_REF — Forge-rooted Rust toolchain pre-builder.
+_RUST_SLIM_YAML="${ROOT}/images/pre-builder/rust-slim-trixie/image.yaml"
+if [[ -f "${_RUST_SLIM_YAML}" ]]; then
+  _RUST_SLIM_TAG=$(image_yaml_get "${_RUST_SLIM_YAML}" tag)
+else
+  _RUST_SLIM_TAG="latest"
+fi
+RUST_SLIM_REF="${REGISTRY}/pre-builder/rust-slim-trixie:${_RUST_SLIM_TAG}"
+if ! docker image inspect "${RUST_SLIM_REF}" >/dev/null 2>&1; then
+  RUST_SLIM_REF="ghcr.io/bboortz/pre-builder/rust-slim-trixie:${_RUST_SLIM_TAG}"
 fi
 
 # FG-065: GO_SLIM_REF — Forge-rooted Go toolchain pre-builder.
@@ -549,6 +592,13 @@ fi
 if [[ "${ZIG_SLIM_REF}" == forge-local/* ]]; then
   PULL_FLAG=""
 fi
+# FG-099: same guards for RUST_SLIM_REF + BUILDER_RUST_REF.
+if [[ "${RUST_SLIM_REF}" == forge-local/* ]]; then
+  PULL_FLAG=""
+fi
+if [[ "${BUILDER_RUST_REF}" == forge-local/* ]]; then
+  PULL_FLAG=""
+fi
 # FG-066: same guard for SYFT_REF.
 if [[ "${SYFT_REF}" == forge-local/* ]]; then
   PULL_FLAG=""
@@ -738,6 +788,17 @@ if [[ "${_HAS_LOCAL_DEP}" == "0" && "${GO_SLIM_REF}" == forge-local/* ]] \
    && grep -q "GO_SLIM_REF" "${BUILD_DOCKERFILE}"; then
   _HAS_LOCAL_DEP=1
 fi
+# FG-099: same for RUST_SLIM_REF + BUILDER_RUST_REF.
+if [[ "${_HAS_LOCAL_DEP}" == "0" && "${RUST_SLIM_REF}" == forge-local/* ]] \
+   && [[ -f "${BUILD_DOCKERFILE}" ]] \
+   && grep -q "RUST_SLIM_REF" "${BUILD_DOCKERFILE}"; then
+  _HAS_LOCAL_DEP=1
+fi
+if [[ "${_HAS_LOCAL_DEP}" == "0" && "${BUILDER_RUST_REF}" == forge-local/* ]] \
+   && [[ -f "${BUILD_DOCKERFILE}" ]] \
+   && grep -q "BUILDER_RUST_REF" "${BUILD_DOCKERFILE}"; then
+  _HAS_LOCAL_DEP=1
+fi
 # FG-072: same for ZIG_SLIM_REF.
 if [[ "${_HAS_LOCAL_DEP}" == "0" && "${ZIG_SLIM_REF}" == forge-local/* ]] \
    && [[ -f "${BUILD_DOCKERFILE}" ]] \
@@ -838,6 +899,8 @@ BUILD_ARGS+=(
   --build-arg NODE_SLIM_REF="${NODE_SLIM_REF}"
   --build-arg GO_SLIM_REF="${GO_SLIM_REF}"
   --build-arg ZIG_SLIM_REF="${ZIG_SLIM_REF}"
+--build-arg RUST_SLIM_REF="${RUST_SLIM_REF}"
+--build-arg BUILDER_RUST_REF="${BUILDER_RUST_REF}"
   --build-arg SYFT_REF="${SYFT_REF}"
   --build-arg HC_REF="${HC_REF}"
   --build-arg BASE_DEBIAN_SLIM_REF="${BASE_DEBIAN_SLIM_REF}"

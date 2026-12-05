@@ -1,0 +1,15 @@
+# FG-099: paperclip-full-trixie — Paperclip control plane + PWA dashboard WITH
+# the bundled agent-CLI extras. Dual-builder from-source (native Runner on
+# builder/rust-trixie + pnpm on builder/node-trixie). The lean default without
+# the extras is paperclip-slim-trixie.
+#
+# Tag strategy: `tag: "latest"` — daily cron re-resolves upstream's latest
+# GitHub release (CalVer, FG-050 build.from-node-source pattern). Operators who
+# need reproducibility pin a digest (@sha256:…), not a tag. ~6.4 GB — carries
+# the elevated publish-derivatives per-image timeout.
+tag: "latest"
+platforms:
+  - linux/amd64
+
+depends_on:
+  - base/node-slim-trixie

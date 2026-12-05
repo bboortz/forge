@@ -41,6 +41,8 @@ for t in "${TESTS[@]}"; do
   # runs ~15-20 min + the postgres-backed serve.
   to=15
   [[ "${fg_id}" == "FG-098b" ]] && to=30
+  [[ "${fg_id}" == "FG-099b" ]] && to=30
+  [[ "${fg_id}" == "FG-099c" ]] && to=30
   printf '{"test":"%s","fg_id":"%s","timeout":%s}' "${t}" "${fg_id}" "${to}"
 done
 printf ']}'
