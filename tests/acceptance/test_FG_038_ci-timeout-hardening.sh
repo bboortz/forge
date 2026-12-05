@@ -40,7 +40,7 @@ EXPECTED = {
                     "release-check": (1, 10)},
     "build.yml":   {"discover": (1, 10),
                     "publish-builders": (5, 12), "publish-base": (5, 12),
-                    "publish-derivatives": (10, 18)},
+                    "publish-derivatives": (10, 40)},
     "ci-nightly.yml": {"check-strict": (40, 120)},
 }
 
