@@ -1,0 +1,37 @@
+# What builder/rust-trixie requires from its dependencies.
+# FG-099: dogfoods rust-slim-trixie per arch.language-family-image-pair.
+
+spec_version: 1
+image: rust-trixie
+
+dependencies:
+  - image: pre-builder/rust-slim-trixie
+    version: ">=0.1"
+    expectations:
+      - promise: runtime.cargo-binary
+        reason: Builder inherits rustc+cargo from the pre-builder — adding git/curl/jq/make/syft on top via apt-install + COPY.
+        preflight:
+          - images/builder/rust-trixie/tests/smoke_cargo_version.sh
+
+      - promise: files.ca-certificates
+        reason: cargo + curl + git need the CA trust store for outbound HTTPS. Pre-builder pre-installs ca-certificates.
+        preflight:
+          - images/builder/rust-trixie/tests/smoke_cargo_version.sh
+
+      - promise: files.native-link-toolchain
+        reason: gcc + pkg-config from the pre-builder let cargo link crates with C deps (ring/openssl-sys).
+        preflight:
+          - images/builder/rust-trixie/tests/smoke_cargo_version.sh
+
+  - image: syft
+    version: ">=0.1"
+    expectations:
+      - promise: files.syft-binary
+        reason: The /syft binary is COPYed from this mirror stage into /usr/local/bin/syft of the builder.
+        preflight:
+          - images/builder/rust-trixie/tests/smoke_syft_available.sh
+
+      - promise: shape.zero-mod
+        reason: mirror/syft must be a zero-mod passthrough — downstream builders expect exact upstream syft behavior.
+        preflight:
+          - images/builder/rust-trixie/tests/smoke_syft_available.sh

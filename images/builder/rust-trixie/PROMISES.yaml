@@ -1,0 +1,40 @@
+# FG-099 contract for rust-trixie (builder).
+#
+# Not a runtime image — a builder-stage base for from-Rust-source derivatives.
+# Every `FROM ${BUILDER_RUST_REF} AS runner-builder` relies on these.
+
+spec_version: 1
+image: rust-trixie
+version: "0.1"
+
+promises:
+  - id: files.cargo-toolchain
+    description: rustc + cargo are present; `cargo --version` reports 1.x. Downstream builders compile crates without installing a toolchain.
+    caps: [build.shared-rust-builder]
+    tests:
+      - images/builder/rust-trixie/tests/smoke_cargo_version.sh
+
+  - id: files.syft-binary
+    description: /usr/local/bin/syft exists and runs (`syft version` exits 0). Downstream builders invoke syft for SBOM emission.
+    caps: [build.shared-rust-builder]
+    tests:
+      - images/builder/rust-trixie/tests/smoke_syft_available.sh
+
+  - id: files.release-resolve-tools
+    description: git, curl, jq, make are present — enables the FG-013 resolve-upstream-latest-release pattern + crate build scripts.
+    caps: [build.shared-rust-builder]
+    tests:
+      - images/builder/rust-trixie/tests/smoke_cargo_version.sh
+
+  - id: apt.freshly-upgraded
+    description: Image was built with `apt-get upgrade` applied. Any trixie / trixie-security update released before BUILD_TIMESTAMP is included.
+    caps: [build.shared-rust-builder]
+    tests:
+      - images/builder/rust-trixie/tests/smoke_cargo_version.sh
+
+  - id: apt.no-cache
+    description: /var/lib/apt/lists/ carries no Packages/Release/InRelease files. Downstream builders that apt-get install MUST re-run apt-get update first.
+    caps: [build.shared-rust-builder]
+    tests:
+      - images/builder/rust-trixie/tests/smoke_syft_available.sh
+    inverse: true

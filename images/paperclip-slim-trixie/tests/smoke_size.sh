@@ -15,7 +15,7 @@ IMAGE_NAME="${IMAGE_NAME:-paperclip-slim-trixie}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 REGISTRY="${REGISTRY:-forge-local}"
 IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
-SIZE_CEILING="${SIZE_CEILING:-8000000000}"
+SIZE_CEILING="${SIZE_CEILING:-5000000000}"
 
 docker image inspect "${IMAGE}" >/dev/null 2>&1 \
   || { echo "  ✗ ${IMAGE} not present — run make build first" >&2; exit 1; }

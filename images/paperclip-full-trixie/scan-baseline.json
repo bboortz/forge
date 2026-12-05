@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "critical_cves": [],
+  "generated_at": "2026-12-05T00:00:00Z",
+  "note": "FG-098 seed baseline — regenerate against the first real build with: make scan-baseline-update IMAGE_DIR=paperclip-slim-trixie. Slim image inherits the full dpkg + npm + cargo closure, so a nonzero CRITICAL list is expected post-build (scan.nonzero-accepted)."
+}

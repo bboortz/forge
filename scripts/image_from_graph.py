@@ -57,12 +57,14 @@ _PRE_BUILDERS = [
     "pre-builder/alpine-3",        # FG-079
     "pre-builder/archlinux",       # FG-081
     "pre-builder/php-fpm-trixie",  # FG-095
+    "pre-builder/rust-slim-trixie",  # FG-099
 ]
 _FORGE_BUILDERS = [
     "builder/go-trixie",
     "builder/node-trixie",
     "builder/python-trixie",
     "builder/zig-trixie",
+    "builder/rust-trixie",  # FG-099
 ]
 _BASELINE = [
     "base/scratch-trixie",
@@ -92,6 +94,7 @@ _UPSTREAM_ANCHORS = {
     "php:8.3-fpm-trixie",        # FG-095
     "nextcloud:35-fpm-alpine",   # FG-096 — parasitic-upstream-runtime
     "nousresearch/hermes-agent:v2026.8.13",  # FG-098 — parasitic-upstream-runtime
+    "rust:1-slim-trixie",        # FG-099 — Rust language family
 }
 _HELPER_UPSTREAMS = {
     "docker.io/anchore/syft:latest",
@@ -112,6 +115,7 @@ _UPSTREAM_NODE_IDS = {
     "php:8.3-fpm-trixie":      ("UP_PHP_FPM",         "php:8.3-fpm-trixie<br/>docker.io"),
     "nextcloud:35-fpm-alpine": ("UP_NEXTCLOUD_FPM_ALPINE", "nextcloud:35-fpm-alpine<br/>docker.io"),
     "nousresearch/hermes-agent:v2026.8.13": ("UP_HERMES_AGENT", "nousresearch/hermes-agent:v2026.8.13<br/>docker.io"),
+    "rust:1-slim-trixie":      ("UP_RUST",            "rust:1-slim-trixie<br/>docker.io"),
     "docker.io/anchore/syft:latest": ("UP_SYFT",      "anchore/syft:latest<br/>docker.io"),
     "anchore/syft:latest":           ("UP_SYFT",      "anchore/syft:latest<br/>docker.io"),
     "hc":                       ("UP_HC",             "hc:0.1.0<br/>ghcr.io/bboortz<br/>(static Zig healthcheck)"),

@@ -1,14 +1,11 @@
-# FG-098: Paperclip control plane + PWA dashboard, built from Node source.
-#
-# Slim variant — derives from base/node-slim-trixie (declared below so the
-# publish-base CI tier runs before this consumer in publish-derivatives,
-# FG-077). Built from source because the only prebuilt Paperclip image is a
-# community nightly; forge wants a signed trixie build + daily patch cadence.
+# FG-099: paperclip-slim-trixie — the LEAN CORE Paperclip control plane + PWA
+# dashboard (no bundled agent-CLI extras; those live in paperclip-full-trixie).
+# Dual-builder from-source (native Runner on builder/rust-trixie + pnpm on
+# builder/node-trixie); runtime base/node-slim-trixie.
 #
 # Tag strategy: `tag: "latest"` — daily cron re-resolves upstream's latest
 # GitHub release (CalVer, FG-050 build.from-node-source pattern) and clones
-# that tag. The 4-tag family collapses to :latest + :latest-amd64. Operators
-# who need reproducibility pin a digest (@sha256:…), not a tag.
+# that tag. Operators who need reproducibility pin a digest (@sha256:…).
 tag: "latest"
 platforms:
   - linux/amd64

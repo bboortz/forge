@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "critical_cves": [],
+  "generated_at": "2026-12-05T00:00:00Z",
+  "note": "FG-099 seed baseline — regenerate against the first real build with: make scan-baseline-update IMAGE_DIR=builder/rust-trixie. Builder base inherits the rust-slim closure; a nonzero CRITICAL list is expected post-build."
+}

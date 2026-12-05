@@ -1,7 +1,7 @@
 ---
 id: FG-099
 slug: rust-builder-paperclip-variants
-status: draft           # draft → ready → in-progress → shipped
+status: in-progress    # draft → ready → in-progress → shipped
 owner: bboortz
 created: 2026-12-05
 ---
