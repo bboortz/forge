@@ -922,15 +922,23 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 **FG-099**: `paperclip-full-trixie` — the Paperclip control plane + PWA dashboard WITH the bundled agent-CLI extras (codex / claude-agent-sdk / copilot / opencode / googleapis / …), for operators who use Paperclip's local-CLI adapters. Same dual-builder from-source build as `image.paperclip-slim` (native Runner on `builder/rust-trixie` + pnpm on `builder/node-trixie`), keeping the agent-CLI prod deps rather than pruning them. ~6.4 GB; carries the elevated `publish-derivatives` per-image timeout. The lean default without the extras is `paperclip-slim-trixie`.
 
 - **Delivered by**: FG-099
-- **Extended by**: FG-100 (runtime gains `git` + `openssh-client` + system-wide `safe.directory '*'` — see `image.paperclip-git-ops`)
-- **Covered by**: `tests/acceptance/test_FG_099c_paperclip-full-trixie.sh`, `tests/acceptance/test_FG_100_paperclip-full-git-ops.sh`, `images/paperclip-full-trixie/PROMISES.yaml`
+- **Extended by**: FG-100 (runtime gains `git` + `openssh-client` + system-wide `safe.directory '*'` — see `image.paperclip-git-ops`); FG-101 (runtime gains `curl` + `gh` + `rsync` + `jq` — see `image.paperclip-agent-tools`)
+- **Covered by**: `tests/acceptance/test_FG_099c_paperclip-full-trixie.sh`, `tests/acceptance/test_FG_100_paperclip-full-git-ops.sh`, `tests/acceptance/test_FG_101_paperclip-full-agent-tools.sh`, `images/paperclip-full-trixie/PROMISES.yaml`
 
 ### image.paperclip-git-ops
 
 **FG-100**: `paperclip-full-trixie` ships `git` + `openssh-client` in its runtime and bakes a system-wide `git config --system --add safe.directory '*'`. The full variant's bundled agent CLIs shell out to `git` for clone/status/diff/commit/push against the host git repos bind-mounted into the container (homelab: `/home/mainuser/git` → `/home/deploy/git`). `openssh-client` adds SSH-remote + `known_hosts` support (HTTPS remotes already work via the base image's CA bundle). The host repos are owned by a different UID (e.g. 2001) than the container's nonroot runtime user (65532), so git ≥ 2.35.2 would refuse them with `detected dubious ownership`; `safe.directory '*'` whitelists every repo path for every user via `/etc/gitconfig`. The image also adds an `/etc/passwd` + `/etc/group` entry for uid 65532 (home `/paperclip`) — the `base/node-slim-trixie` chain ships none, and OpenSSH `ssh` fatals with `No user exists for uid 65532` without it, which would break git-over-SSH for the very user the image runs as. Scoped to the full variant only — `paperclip-slim-trixie` stays the lean, git-free HTTP-adapter core. Git identity, credentials and SSH keys are supplied at deploy time, never baked.
 
 - **Delivered by**: FG-100
+- **Extended by**: FG-101 (sibling `image.paperclip-agent-tools` adds `curl`/`gh`/`rsync`/`jq`, completing the `git/curl/gh/ssh/rsync/jq` toolset)
 - **Covered by**: `tests/acceptance/test_FG_100_paperclip-full-git-ops.sh`, `images/paperclip-full-trixie/tests/smoke_git_openssh.sh`, `images/paperclip-full-trixie/PROMISES.yaml`
+
+### image.paperclip-agent-tools
+
+**FG-101**: `paperclip-full-trixie` ships `curl`, `gh` (GitHub CLI 2.x), `rsync`, and `jq` in its runtime, completing the agent CLI toolset `git / curl / gh / ssh / rsync / jq` (the `git` + `ssh` half is delivered by the sibling `image.paperclip-git-ops`, FG-100). The full variant's bundled agent CLIs use these to drive GitHub where `git` can't (`gh pr create` / `gh run watch` / `gh api …`), make plain HTTP calls (`curl`), sync file trees between the bind-mounted host repos (`rsync`), and parse JSON (`jq`). `curl`/`rsync`/`jq` are Debian-archive packages installed in the runtime apt block (auto-patched by the base chain's daily `apt-get upgrade`). `gh` is **not** packaged in Debian trixie: rather than add GitHub's third-party apt repo + signing key to the published runtime, the builder stage resolves the `gh` release (empty-default `ARG GH_VERSION=` → latest via the GitHub API, FG-050 pattern; operator may pin `--build-arg GH_VERSION=vX.Y.Z`), downloads the `linux_amd64` tarball + the release's official `checksums.txt`, SHA256-verifies the tarball (nextcloud FG-095 verify pattern), and COPYs the single binary into the runtime. `gh` authenticates from `GH_TOKEN` / `GITHUB_TOKEN` at deploy — no token, SSH key, or `gh` host config is baked. Scoped to the full variant only — `paperclip-slim-trixie` stays the lean HTTP-adapter core.
+
+- **Delivered by**: FG-101
+- **Covered by**: `tests/acceptance/test_FG_101_paperclip-full-agent-tools.sh`, `images/paperclip-full-trixie/tests/smoke_agent_tools.sh`, `images/paperclip-full-trixie/PROMISES.yaml`
 
 ### image.hermes-app-trixie
 

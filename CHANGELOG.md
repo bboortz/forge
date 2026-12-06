@@ -19,6 +19,7 @@ one-line-per-story status board.
 
 ### Added
 
+- **FG-101**: `paperclip-full-trixie` completes its agent CLI toolset `git/curl/gh/ssh/rsync/jq` — adds `curl` + `rsync` + `jq` (Debian archive) and `gh` (GitHub CLI 2.x, downloaded + SHA256-verified in the builder stage, no third-party apt repo). git + ssh landed in FG-100. Full-variant only.
 - **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
 
 ### Changed

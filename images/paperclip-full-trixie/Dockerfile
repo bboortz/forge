@@ -27,6 +27,10 @@ ARG PAPERCLIP_VERSION=
 # Authenticated GitHub API token for the 5000/hr limit on shared CI IPs.
 # hadolint ignore=DL3064
 ARG GITHUB_TOKEN=
+# FG-101: GitHub CLI (gh) version. Empty → builder resolves the latest release
+# via the GitHub API (same latest-at-build-time model as PAPERCLIP_VERSION);
+# pin with --build-arg GH_VERSION=vX.Y.Z for a reproducible build.
+ARG GH_VERSION=
 
 # --- Stage 0: hc source ------------------------------------------------------
 FROM ${HC_REF} AS hc
@@ -42,12 +46,41 @@ FROM ${BUILDER_NODE_REF} AS builder
 ARG PAPERCLIP_VERSION
 # hadolint ignore=DL3064
 ARG GITHUB_TOKEN
+ARG GH_VERSION
 
 # Build at /app (NOT /src): the server runtime bundle bakes ABSOLUTE paths to
 # externalized native deps (e.g. /app/node_modules/.pnpm/postgres@.../...), so
 # the build dir must equal the runtime dir or prod `node` can't resolve them.
 WORKDIR /app
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# FG-101: GitHub CLI (gh) — not packaged in Debian trixie. Resolve the target
+# release (empty GH_VERSION → latest via the GitHub API, FG-050 pattern),
+# download the linux_amd64 tarball + the release's official checksums.txt, and
+# SHA256-verify (nextcloud FG-095 pattern) before extracting the single binary
+# to /usr/local/bin/gh. COPY'd into the runtime below — no third-party apt repo
+# ever lands in the published image. The asset version drops the tag's leading
+# 'v' (tag v2.106.1 → gh_2.106.1_linux_amd64.tar.gz).
+# hadolint ignore=DL3003
+RUN set -eux; \
+    GH_REF="${GH_VERSION}"; \
+    if [ -z "${GH_REF}" ]; then \
+      GH_REF="$(curl -fsSL \
+        ${GITHUB_TOKEN:+-H "Authorization: Bearer ${GITHUB_TOKEN}"} \
+        https://api.github.com/repos/cli/cli/releases/latest \
+        | jq -r '.tag_name // empty')"; \
+      [ -n "${GH_REF}" ] || { echo "could not resolve latest gh release" >&2; exit 1; }; \
+    fi; \
+    GH_VER="${GH_REF#v}"; \
+    base="https://github.com/cli/cli/releases/download/${GH_REF}"; \
+    tb="gh_${GH_VER}_linux_amd64.tar.gz"; \
+    curl -fsSL "${base}/${tb}" -o "/tmp/${tb}"; \
+    curl -fsSL "${base}/gh_${GH_VER}_checksums.txt" -o /tmp/gh_checksums.txt; \
+    ( cd /tmp; grep " ${tb}\$" gh_checksums.txt | sha256sum -c - ); \
+    tar -xzf "/tmp/${tb}" -C /tmp; \
+    install -m 0755 "/tmp/gh_${GH_VER}_linux_amd64/bin/gh" /usr/local/bin/gh; \
+    rm -rf "/tmp/${tb}" /tmp/gh_checksums.txt "/tmp/gh_${GH_VER}_linux_amd64"; \
+    /usr/local/bin/gh --version
 
 # Resolve the target release tag (CalVer) + shallow-clone it.
 # hadolint ignore=DL3003
@@ -136,10 +169,14 @@ COPY sid-pins/ /etc/apt/preferences.d/
 # (clone/status/diff/commit/push) against the bind-mounted host repos —
 # openssh-client adds SSH-remote + known_hosts support (HTTPS remotes already
 # work via the base CA bundle). FG-100.
+# FG-101: curl + rsync + jq complete the agent CLI toolset
+# (git/curl/gh/ssh/rsync/jq) — HTTP fetches, tree sync, JSON parsing. These
+# three are Debian-archive packages (auto-patched by the base chain's daily
+# apt-upgrade); gh is not in Debian and is COPY'd from the builder below.
 # hadolint ignore=DL3008
 RUN set -eux; \
     apt-get update; \
-    apt-get -y --no-install-recommends install python3 git openssh-client; \
+    apt-get -y --no-install-recommends install python3 git openssh-client curl rsync jq; \
     rm -rf /var/lib/apt/lists/*; \
     # Host repos under the bind mount are owned by a different UID (e.g. 2001)
     # than the container's nonroot runtime user (65532); git ≥ 2.35.2 would
@@ -161,6 +198,8 @@ RUN set -eux; \
 
 COPY --from=builder /app /app
 COPY --from=builder /sbom.json /sbom.json
+# FG-101: gh (GitHub CLI) — downloaded + SHA256-verified in the builder stage.
+COPY --from=builder /usr/local/bin/gh /usr/local/bin/gh
 # FG-031: /hc from the pinned hc image.
 COPY --from=hc /hc /hc
 
