@@ -46,6 +46,11 @@ for t in "${TESTS[@]}"; do
   # FG-100: builds paperclip-full-trixie (same ~14-min cold build as FG-099c)
   # + the postgres-free git smokes + the foreign-ownership functional check.
   [[ "${fg_id}" == "FG-100" ]] && to=30
+  # FG-101: builds paperclip-full-trixie (same ~14-min cold build) + the
+  # curl/gh/rsync/jq smokes + the full-toolset PATH check. Cancelled at 15m29s
+  # on dev CI (run 47668147022) under the default 15-min cap; needs the sibling
+  # 30-min bump.
+  [[ "${fg_id}" == "FG-101" ]] && to=30
   printf '{"test":"%s","fg_id":"%s","timeout":%s}' "${t}" "${fg_id}" "${to}"
 done
 printf ']}'
