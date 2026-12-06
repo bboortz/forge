@@ -55,6 +55,13 @@ _UPSTREAM_SOURCES: dict[str, list[str]] = {
     # GitHub API, SHA256-verified against the release's checksums.txt, binary
     # COPY'd into the runtime (no third-party apt repo).
     "github.com/cli/cli": ["paperclip-full-trixie"],
+    # FG-102: gitleaks (secrets scanner) release tarball — same model as gh
+    # (latest-at-build-time via the GitHub API, SHA256-verified against the
+    # release's checksums.txt, binary COPY'd into the runtime). Asset arch slug
+    # is 'x64'; the binary sits at the tarball root. (zig is NOT an L0.1 source
+    # for this image — it's COPY'd from the forge builder/zig-trixie image, an
+    # image dependency tracked by the dep-graph, not a build-time download.)
+    "github.com/gitleaks/gitleaks": ["paperclip-full-trixie"],
 
     # External tarball host (not GitHub; committed SHA256 for provenance).
     "ziglang.org/download": ["pre-builder/zig-slim-trixie"],
