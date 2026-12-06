@@ -132,12 +132,32 @@ LABEL org.opencontainers.image.created="${BUILD_TIMESTAMP}"
 COPY sid-pins/ /etc/apt/preferences.d/
 
 # Python-CLI integrations need python3 at runtime; base/node-slim-trixie is
-# Node-only. Add the minimal interpreter.
+# Node-only. git + openssh-client let the bundled agent CLIs do real git work
+# (clone/status/diff/commit/push) against the bind-mounted host repos —
+# openssh-client adds SSH-remote + known_hosts support (HTTPS remotes already
+# work via the base CA bundle). FG-100.
 # hadolint ignore=DL3008
 RUN set -eux; \
     apt-get update; \
-    apt-get -y --no-install-recommends install python3; \
-    rm -rf /var/lib/apt/lists/*
+    apt-get -y --no-install-recommends install python3 git openssh-client; \
+    rm -rf /var/lib/apt/lists/*; \
+    # Host repos under the bind mount are owned by a different UID (e.g. 2001)
+    # than the container's nonroot runtime user (65532); git ≥ 2.35.2 would
+    # refuse them with "detected dubious ownership". '*' whitelists every repo
+    # path for every user, system-wide (/etc/gitconfig, created root-owned
+    # here while USER 0, readable by 65532 at runtime). FG-100.
+    git config --system --add safe.directory '*'; \
+    # OpenSSH's `ssh` getpwuid()s the current uid at startup and fatals with
+    # "No user exists for uid 65532" when the entry is absent — the
+    # base/node-slim-trixie chain ships no passwd entry for its nonroot uid.
+    # Add one (home = /paperclip, the VOLUME, so ~/.ssh/known_hosts is
+    # writable) so git-over-SSH (git clone git@…, git push) works. FG-100.
+    if ! getent passwd 65532 >/dev/null; then \
+      echo 'nonroot:x:65532:65532:nonroot:/paperclip:/usr/sbin/nologin' >> /etc/passwd; \
+    fi; \
+    if ! getent group 65532 >/dev/null; then \
+      echo 'nonroot:x:65532:' >> /etc/group; \
+    fi
 
 COPY --from=builder /app /app
 COPY --from=builder /sbom.json /sbom.json

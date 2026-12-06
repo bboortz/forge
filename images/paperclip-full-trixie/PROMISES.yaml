@@ -9,7 +9,7 @@
 
 spec_version: 1
 image: paperclip-full-trixie
-version: "0.1"
+version: "0.2"
 
 promises:
   - id: runtime.node-runtime
@@ -23,6 +23,12 @@ promises:
     caps: [image.paperclip-full]
     tests:
       - images/paperclip-full-trixie/tests/smoke_python_runtime.sh
+
+  - id: tooling.git-ops
+    description: "git + openssh-client present + runnable, and git's system-wide safe.directory='*' is baked. The bundled agent CLIs do git work (clone/status/diff/commit/push) against bind-mounted host repos; safe.directory='*' bypasses git's dubious-ownership refusal when a repo is owned by a different UID than the container's runtime user (65532). FG-100."
+    caps: [image.paperclip-git-ops, image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_git_openssh.sh
 
   - id: files.native-runner
     description: "The native Rust Runner (compiled on builder/rust-trixie) is present. At least one executable *runner* artifact exists under /app."
