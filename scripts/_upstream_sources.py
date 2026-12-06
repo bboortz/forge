@@ -51,6 +51,10 @@ _UPSTREAM_SOURCES: dict[str, list[str]] = {
 
     # Release-tarball downloaded via curl + resolved via GitHub Releases API.
     "github.com/actions/runner": ["github-runner-noble"],
+    # FG-101: gh (GitHub CLI) release tarball — latest-at-build-time via the
+    # GitHub API, SHA256-verified against the release's checksums.txt, binary
+    # COPY'd into the runtime (no third-party apt repo).
+    "github.com/cli/cli": ["paperclip-full-trixie"],
 
     # External tarball host (not GitHub; committed SHA256 for provenance).
     "ziglang.org/download": ["pre-builder/zig-slim-trixie"],

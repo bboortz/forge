@@ -56,6 +56,7 @@ graph TD
         SRC_DOWNLOAD_NEXTCLOUD_COM_SERVER_RELEASES["download.nextcloud.com/server/releases"]:::upstream_source
         SRC_GH_ACTIONS_RUNNER["github.com/actions/runner"]:::upstream_source
         SRC_GH_BBOORTZ_BEACONRY["github.com/bboortz/beaconry"]:::upstream_source
+        SRC_GH_CLI_CLI["github.com/cli/cli"]:::upstream_source
         SRC_GH_GOOGLE_CADVISOR["github.com/google/cadvisor"]:::upstream_source
         SRC_GH_LOUISLAM_UPTIME_KUMA["github.com/louislam/uptime-kuma"]:::upstream_source
         SRC_GH_PAPERCLIPAI_PAPERCLIP["github.com/paperclipai/paperclip"]:::upstream_source
@@ -251,6 +252,7 @@ graph TD
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-hub
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-scout
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-telegram-mock
+    SRC_GH_CLI_CLI -.-> paperclip-full-trixie
     SRC_GH_GOOGLE_CADVISOR -.-> cadvisor-slim-trixie
     SRC_GH_LOUISLAM_UPTIME_KUMA -.-> uptime-kuma-slim-trixie
     SRC_GH_PAPERCLIPAI_PAPERCLIP -.-> paperclip-full-trixie
@@ -384,6 +386,7 @@ graph TD
     linkStyle 116 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 117 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 118 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 119 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
 
     %% Node styling
     classDef upstream   fill:#eeeeee,stroke:#999,stroke-width:1px,color:#333;
