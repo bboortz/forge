@@ -43,6 +43,7 @@ emit_matrix_from_test_list() {
     [[ "$fg_id" == "FG-098b" ]] && to=30
   [[ "$fg_id" == "FG-099b" ]] && to=30
   [[ "$fg_id" == "FG-099c" ]] && to=30
+    [[ "$fg_id" == "FG-100" ]] && to=30
     printf '{"test":"%s","fg_id":"%s","timeout":%s}' "$t" "$fg_id" "$to"
     first=0
   done <<< "$tests"
