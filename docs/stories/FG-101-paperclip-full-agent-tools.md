@@ -1,7 +1,7 @@
 ---
 id: FG-101
 slug: paperclip-full-agent-tools
-status: in-progress        # draft → ready → in-progress → shipped
+status: shipped            # draft → ready → in-progress → shipped
 owner: bboortz
 created: 2026-12-06
 ---
