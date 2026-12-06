@@ -94,7 +94,7 @@ _KNOWN_REF_ARGS = {
     "BUILDER_PYTHON_REF",        # builder/python-trixie (FG-071; renamed from FORGE_BUILDER_REF)
     "BUILDER_GO_REF",            # builder/go-trixie (FG-071; renamed from FORGE_BUILDER_GO_REF)
     "BUILDER_NODE_REF",          # builder/node-trixie (FG-071; renamed from FORGE_BUILDER_NODE_REF)
-    "BUILDER_ZIG_REF",           # builder/zig-trixie (FG-071; reserved; no consumer yet)
+    "BUILDER_ZIG_REF",           # builder/zig-trixie (FG-071; first consumer paperclip-full-trixie, FG-102)
     "BUILDER_RUST_REF",          # builder/rust-trixie (FG-099)
     "SCRATCH_BASE_REF",          # scratch-base-trixie
     "DEBIAN_SLIM_REF",           # debian-slim-trixie

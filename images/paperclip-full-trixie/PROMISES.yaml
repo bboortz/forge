@@ -9,7 +9,7 @@
 
 spec_version: 1
 image: paperclip-full-trixie
-version: "0.3"
+version: "0.4"
 
 promises:
   - id: runtime.node-runtime
@@ -35,6 +35,12 @@ promises:
     caps: [image.paperclip-agent-tools, image.paperclip-full]
     tests:
       - images/paperclip-full-trixie/tests/smoke_agent_tools.sh
+
+  - id: tooling.dev-tools
+    description: "make + gitleaks (8.x) + zig present + runnable — the build/scan half of the agent toolchain (orchestrate builds, compile/cross-compile incl. `zig cc`, secret-scan a checkout). make is a Debian-archive package in the runtime apt block; gitleaks is downloaded + SHA256-verified in the builder stage and COPY'd in (no third-party apt repo, asset arch slug 'x64', binary at tarball root); zig is COPY'd from the forge builder/zig-trixie image (no second ziglang.org pin). FG-102."
+    caps: [image.paperclip-dev-tools, image.paperclip-full]
+    tests:
+      - images/paperclip-full-trixie/tests/smoke_dev_tools.sh
 
   - id: files.native-runner
     description: "The native Rust Runner (compiled on builder/rust-trixie) is present. At least one executable *runner* artifact exists under /app."

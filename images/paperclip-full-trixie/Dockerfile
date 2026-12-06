@@ -18,6 +18,11 @@
 
 ARG BUILDER_NODE_REF=ghcr.io/bboortz/builder/node-trixie:latest
 ARG BUILDER_RUST_REF=ghcr.io/bboortz/builder/rust-trixie:latest
+# FG-102: the forge Zig toolchain builder. `zig` is COPY'd from here into the
+# runtime (same COPY-from-forge-builder route as the Rust toolchain above) —
+# no second upstream Zig tarball pin (that lives once in pre-builder/zig-slim-
+# trixie, which builder/zig-trixie dogfoods).
+ARG BUILDER_ZIG_REF=ghcr.io/bboortz/builder/zig-trixie:latest
 ARG BASE_NODE_SLIM_REF=ghcr.io/bboortz/base/node-slim-trixie:0.1
 # FG-031: /hc for docker-native HEALTHCHECK.
 ARG HC_REF=ghcr.io/bboortz/hc:0.1.0
@@ -31,6 +36,10 @@ ARG GITHUB_TOKEN=
 # via the GitHub API (same latest-at-build-time model as PAPERCLIP_VERSION);
 # pin with --build-arg GH_VERSION=vX.Y.Z for a reproducible build.
 ARG GH_VERSION=
+# FG-102: gitleaks (secrets scanner) version. Empty → builder resolves the
+# latest release via the GitHub API (same model as GH_VERSION); pin with
+# --build-arg GITLEAKS_VERSION=vX.Y.Z for a reproducible build.
+ARG GITLEAKS_VERSION=
 
 # --- Stage 0: hc source ------------------------------------------------------
 FROM ${HC_REF} AS hc
@@ -40,6 +49,12 @@ FROM ${HC_REF} AS hc
 # COPY'd into the node builder stage below — no rustup download.
 FROM ${BUILDER_RUST_REF} AS rust-toolchain
 
+# --- Stage 0c: Zig toolchain (shared forge zig builder) ----------------------
+# FG-102: `zig` is COPY'd from here into the runtime so the bundled agent CLIs
+# can compile / cross-compile (incl. `zig cc`). Reuses the forge-signed,
+# SHA-verified toolchain instead of re-pinning the upstream Zig tarball.
+FROM ${BUILDER_ZIG_REF} AS zig-toolchain
+
 # --- Stage 1: Node builder (pnpm install + build + emit SBOM) ----------------
 FROM ${BUILDER_NODE_REF} AS builder
 
@@ -47,6 +62,7 @@ ARG PAPERCLIP_VERSION
 # hadolint ignore=DL3064
 ARG GITHUB_TOKEN
 ARG GH_VERSION
+ARG GITLEAKS_VERSION
 
 # Build at /app (NOT /src): the server runtime bundle bakes ABSOLUTE paths to
 # externalized native deps (e.g. /app/node_modules/.pnpm/postgres@.../...), so
@@ -81,6 +97,36 @@ RUN set -eux; \
     install -m 0755 "/tmp/gh_${GH_VER}_linux_amd64/bin/gh" /usr/local/bin/gh; \
     rm -rf "/tmp/${tb}" /tmp/gh_checksums.txt "/tmp/gh_${GH_VER}_linux_amd64"; \
     /usr/local/bin/gh --version
+
+# FG-102: gitleaks (secrets scanner) — not packaged in Debian trixie. Same
+# verified-download model as gh above (FG-101): resolve the release (empty
+# GITLEAKS_VERSION → latest via the GitHub API, reusing GITHUB_TOKEN), download
+# the linux_x64 tarball + the release's official checksums.txt, SHA256-verify,
+# extract the single binary to /usr/local/bin/gitleaks. COPY'd into the runtime
+# below — no third-party apt repo. Two asset quirks vs gh: the amd64 arch slug
+# is 'x64' (not 'amd64'), and the binary sits at the TARBALL ROOT (no bin/
+# subdir). The asset version drops the tag's leading 'v' (v8.30.1 →
+# gitleaks_8.30.1_linux_x64.tar.gz).
+# hadolint ignore=DL3003
+RUN set -eux; \
+    GL_REF="${GITLEAKS_VERSION}"; \
+    if [ -z "${GL_REF}" ]; then \
+      GL_REF="$(curl -fsSL \
+        ${GITHUB_TOKEN:+-H "Authorization: Bearer ${GITHUB_TOKEN}"} \
+        https://api.github.com/repos/gitleaks/gitleaks/releases/latest \
+        | jq -r '.tag_name // empty')"; \
+      [ -n "${GL_REF}" ] || { echo "could not resolve latest gitleaks release" >&2; exit 1; }; \
+    fi; \
+    GL_VER="${GL_REF#v}"; \
+    base="https://github.com/gitleaks/gitleaks/releases/download/${GL_REF}"; \
+    tb="gitleaks_${GL_VER}_linux_x64.tar.gz"; \
+    curl -fsSL "${base}/${tb}" -o "/tmp/${tb}"; \
+    curl -fsSL "${base}/gitleaks_${GL_VER}_checksums.txt" -o /tmp/gitleaks_checksums.txt; \
+    ( cd /tmp; grep " ${tb}\$" gitleaks_checksums.txt | sha256sum -c - ); \
+    tar -xzf "/tmp/${tb}" -C /tmp gitleaks; \
+    install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks; \
+    rm -rf "/tmp/${tb}" /tmp/gitleaks_checksums.txt /tmp/gitleaks; \
+    /usr/local/bin/gitleaks version
 
 # Resolve the target release tag (CalVer) + shallow-clone it.
 # hadolint ignore=DL3003
@@ -173,10 +219,12 @@ COPY sid-pins/ /etc/apt/preferences.d/
 # (git/curl/gh/ssh/rsync/jq) — HTTP fetches, tree sync, JSON parsing. These
 # three are Debian-archive packages (auto-patched by the base chain's daily
 # apt-upgrade); gh is not in Debian and is COPY'd from the builder below.
+# FG-102: make adds the build/scan toolchain's Debian-archive member (gitleaks
+# is COPY'd from the builder below, zig from the zig-toolchain stage).
 # hadolint ignore=DL3008
 RUN set -eux; \
     apt-get update; \
-    apt-get -y --no-install-recommends install python3 git openssh-client curl rsync jq; \
+    apt-get -y --no-install-recommends install python3 git openssh-client curl rsync jq make; \
     rm -rf /var/lib/apt/lists/*; \
     # Host repos under the bind mount are owned by a different UID (e.g. 2001)
     # than the container's nonroot runtime user (65532); git ≥ 2.35.2 would
@@ -200,12 +248,21 @@ COPY --from=builder /app /app
 COPY --from=builder /sbom.json /sbom.json
 # FG-101: gh (GitHub CLI) — downloaded + SHA256-verified in the builder stage.
 COPY --from=builder /usr/local/bin/gh /usr/local/bin/gh
+# FG-102: gitleaks (secrets scanner) — downloaded + SHA256-verified in builder.
+COPY --from=builder /usr/local/bin/gitleaks /usr/local/bin/gitleaks
+# FG-102: zig toolchain — reused from the forge builder/zig-trixie image (no
+# upstream tarball re-pin). The /usr/local/bin/zig symlink is re-created below.
+COPY --from=zig-toolchain /usr/local/zig /usr/local/zig
 # FG-031: /hc from the pinned hc image.
 COPY --from=hc /hc /hc
 
 RUN set -eux; \
     mkdir -p /paperclip; \
-    chown -R 65532:65532 /app /paperclip
+    chown -R 65532:65532 /app /paperclip; \
+    # FG-102: put zig on PATH (pre-builder/zig-slim-trixie installs the tree at
+    # /usr/local/zig + symlinks the launcher; we COPY'd the tree, so re-link).
+    ln -sf /usr/local/zig/zig /usr/local/bin/zig; \
+    /usr/local/bin/zig version
 
 WORKDIR /app
 USER 65532
