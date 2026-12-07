@@ -1,7 +1,7 @@
 ---
 id: FG-102
 slug: paperclip-full-dev-tools
-status: in-progress        # draft → ready → in-progress → shipped
+status: shipped            # draft → ready → in-progress → shipped
 owner: bboortz
 created: 2026-12-06
 ---
