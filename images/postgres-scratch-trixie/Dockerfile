@@ -88,8 +88,8 @@ RUN set -eux; \
                /out/usr/lib/locale \
                /out/var/lib/postgresql /out/var/run/postgresql; \
     # FG-033: ship both compiled UTF-8 locales + the locale archive.
-    cp -r /usr/lib/locale/C.utf8     /out/usr/lib/locale/C.utf8; \
-    cp -r /usr/lib/locale/en_US.utf8 /out/usr/lib/locale/en_US.utf8; \
+    cp -R /usr/lib/locale/C.utf8     /out/usr/lib/locale/C.utf8; \
+    cp -R /usr/lib/locale/en_US.utf8 /out/usr/lib/locale/en_US.utf8; \
     cp /usr/lib/locale/locale-archive /out/usr/lib/locale/locale-archive 2>/dev/null || true; \
     # Binary subset (no Debian wrappers; they need perl + multi-cluster
     # config we deliberately don't ship).
@@ -97,8 +97,8 @@ RUN set -eux; \
              pg_restore pg_config pg_dumpall; do \
       cp "${PG}/bin/${b}" "/out/usr/lib/postgresql/18/bin/${b}"; \
     done; \
-    cp -r "${PG}/lib" "/out/usr/lib/postgresql/18/"; \
-    cp -r /usr/share/postgresql/18 /out/usr/share/postgresql/18; \
+    cp -R "${PG}/lib" "/out/usr/lib/postgresql/18/"; \
+    cp -R /usr/share/postgresql/18 /out/usr/share/postgresql/18; \
     # Postgres-specific libs on top of baseline (baseline supplies
     # libc/m/dl/pthread/crypt/gcc_s/ssl/crypto/z/zstd/nss_* — NOT libutil).
     for lib in libutil.so.1 liblz4.so.1 libxml2.so.2 libpam.so.0 \
