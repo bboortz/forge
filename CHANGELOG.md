@@ -45,6 +45,7 @@ one-line-per-story status board.
 - widen `debian-slim-sid` size budget to base×2.0 to absorb rolling-tag
   drift on the sid base image, fixing the size-gate false positive (b0addd1)
 - repin shepherd reusable workflows to v0.13.6-rc8 (a115904)
+- repin shepherd reusable workflows to v0.13.6-rc10 (cfc330b)
 - **SH-065 (hook-tier content alignment)**: converged forge's commit/push hook
   tiers to the fleet contract. `COMMIT_STEPS` is now `lint secret-scan-staged`
   (dropped the whole-repo `verify-sid-pins`/`verify-traceability` doc checks,
