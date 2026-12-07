@@ -91,14 +91,14 @@ RUN set -eux; \
     # FG-033: ship both compiled UTF-8 locales + the locale archive so
     # `ENV LANG=C.UTF-8` is actually honored and `locale.setlocale(...)`
     # succeeds for both C.UTF-8 and en_US.UTF-8.
-    cp -r /usr/lib/locale/C.utf8     /out/usr/lib/locale/C.utf8; \
-    cp -r /usr/lib/locale/en_US.utf8 /out/usr/lib/locale/en_US.utf8; \
+    cp -R /usr/lib/locale/C.utf8     /out/usr/lib/locale/C.utf8; \
+    cp -R /usr/lib/locale/en_US.utf8 /out/usr/lib/locale/en_US.utf8; \
     cp /usr/lib/locale/locale-archive /out/usr/lib/locale/locale-archive 2>/dev/null || true; \
     # Interpreter + stdlib + libpython + python3/python symlinks.
     cp -a "/usr/local/bin/python${PY_VERSION}"  "/out/usr/local/bin/python${PY_VERSION}"; \
     cp -a /usr/local/bin/python3     /out/usr/local/bin/python3     2>/dev/null || ln -s "python${PY_VERSION}" /out/usr/local/bin/python3; \
     cp -a /usr/local/bin/python      /out/usr/local/bin/python      2>/dev/null || ln -s python3   /out/usr/local/bin/python; \
-    cp -r "/usr/local/lib/python${PY_VERSION}"  "/out/usr/local/lib/python${PY_VERSION}"; \
+    cp -R "/usr/local/lib/python${PY_VERSION}"  "/out/usr/local/lib/python${PY_VERSION}"; \
     cp -a /usr/local/lib/libpython3*.so* /out/usr/local/lib/; \
     # Python-specific stdlib C-extension dyn deps (baseline supplies the core
     # but NOT libutil; the pty/openpty stdlib module needs it).
