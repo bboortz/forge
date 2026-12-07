@@ -54,7 +54,7 @@ RUN set -eux; \
              /out/etc/nginx /out/run /out/run/nginx; \
     cp /usr/sbin/nginx /out/usr/sbin/nginx; \
     # dynamic modules (dir may exist but be empty on alpine's nginx —
-    # cp -r with the trailing dot handles that)
+    # cp -R with the trailing dot handles that)
     if [ -d /usr/lib/nginx/modules ]; then \
       cp -a /usr/lib/nginx/modules/. /out/usr/lib/nginx/modules/; \
     fi; \
@@ -74,7 +74,7 @@ RUN set -eux; \
       done; \
     done; \
     # conf tree (upstream default)
-    cp -r /etc/nginx/. /out/etc/nginx/; \
+    cp -R /etc/nginx/. /out/etc/nginx/; \
     # Copy html index page too (default welcome served by nginx).
     if [ -d /var/lib/nginx/html ]; then \
       cp -a /var/lib/nginx/html/. /out/var/lib/nginx/html/; \

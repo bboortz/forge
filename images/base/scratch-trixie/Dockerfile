@@ -68,7 +68,7 @@ RUN set -eux; \
     cp /etc/ssl/certs/ca-certificates.crt /out/etc/ssl/certs/; \
     cp /etc/nsswitch.conf                 /out/etc/; \
     # Zoneinfo (full tree, preserving symlinks like UTC → Etc/UTC).
-    cp -r /usr/share/zoneinfo             /out/usr/share/; \
+    cp -R /usr/share/zoneinfo             /out/usr/share/; \
     # Network-resolution data (FG-008): socket.getservbyname, getprotobyname,
     # and localhost loopback lookups all silently fail without these.
     cp /etc/services                      /out/etc/services; \
