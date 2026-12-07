@@ -57,6 +57,7 @@ graph TD
         SRC_GH_ACTIONS_RUNNER["github.com/actions/runner"]:::upstream_source
         SRC_GH_BBOORTZ_BEACONRY["github.com/bboortz/beaconry"]:::upstream_source
         SRC_GH_CLI_CLI["github.com/cli/cli"]:::upstream_source
+        SRC_GH_GITLEAKS_GITLEAKS["github.com/gitleaks/gitleaks"]:::upstream_source
         SRC_GH_GOOGLE_CADVISOR["github.com/google/cadvisor"]:::upstream_source
         SRC_GH_LOUISLAM_UPTIME_KUMA["github.com/louislam/uptime-kuma"]:::upstream_source
         SRC_GH_PAPERCLIPAI_PAPERCLIP["github.com/paperclipai/paperclip"]:::upstream_source
@@ -222,6 +223,7 @@ graph TD
     base_scratch_trixie -.-> redis-scratch-trixie
     builder_rust_trixie -.-> paperclip-full-trixie
     builder_rust_trixie -.-> paperclip-slim-trixie
+    builder_zig_trixie -.-> paperclip-full-trixie
     mirror_syft -.-> builder_go_trixie
     mirror_syft -.-> builder_node_trixie
     mirror_syft -.-> builder_python_trixie
@@ -253,6 +255,7 @@ graph TD
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-scout
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-telegram-mock
     SRC_GH_CLI_CLI -.-> paperclip-full-trixie
+    SRC_GH_GITLEAKS_GITLEAKS -.-> paperclip-full-trixie
     SRC_GH_GOOGLE_CADVISOR -.-> cadvisor-slim-trixie
     SRC_GH_LOUISLAM_UPTIME_KUMA -.-> uptime-kuma-slim-trixie
     SRC_GH_PAPERCLIPAI_PAPERCLIP -.-> paperclip-full-trixie
@@ -344,12 +347,12 @@ graph TD
     linkStyle 74 stroke:#6D4C41,stroke-width:4px;
     linkStyle 75 stroke:#1E88E5,stroke-width:4px;
     linkStyle 76 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 77 stroke:#FBC02D,stroke-width:4px;
+    linkStyle 77 stroke:#1E88E5,stroke-width:4px;
     linkStyle 78 stroke:#FBC02D,stroke-width:4px;
     linkStyle 79 stroke:#FBC02D,stroke-width:4px;
     linkStyle 80 stroke:#FBC02D,stroke-width:4px;
     linkStyle 81 stroke:#FBC02D,stroke-width:4px;
-    linkStyle 82 stroke:#D81B60,stroke-width:4px;
+    linkStyle 82 stroke:#FBC02D,stroke-width:4px;
     linkStyle 83 stroke:#D81B60,stroke-width:4px;
     linkStyle 84 stroke:#D81B60,stroke-width:4px;
     linkStyle 85 stroke:#D81B60,stroke-width:4px;
@@ -369,7 +372,7 @@ graph TD
     linkStyle 99 stroke:#D81B60,stroke-width:4px;
     linkStyle 100 stroke:#D81B60,stroke-width:4px;
     linkStyle 101 stroke:#D81B60,stroke-width:4px;
-    linkStyle 102 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 102 stroke:#D81B60,stroke-width:4px;
     linkStyle 103 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 104 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 105 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
@@ -387,6 +390,8 @@ graph TD
     linkStyle 117 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 118 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 119 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 120 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 121 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
 
     %% Node styling
     classDef upstream   fill:#eeeeee,stroke:#999,stroke-width:1px,color:#333;

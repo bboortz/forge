@@ -51,6 +51,9 @@ for t in "${TESTS[@]}"; do
   # on dev CI (run 47668147022) under the default 15-min cap; needs the sibling
   # 30-min bump.
   [[ "${fg_id}" == "FG-101" ]] && to=30
+  # FG-102: builds paperclip-full-trixie (same ~14-min cold build) + pulls the
+  # builder/zig-trixie toolchain; needs the heavy-build cell timeout.
+  [[ "${fg_id}" == "FG-102" ]] && to=30
   printf '{"test":"%s","fg_id":"%s","timeout":%s}' "${t}" "${fg_id}" "${to}"
 done
 printf ']}'
