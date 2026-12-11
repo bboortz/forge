@@ -6,13 +6,13 @@ owner: bboortz
 created: 2026-12-11
 ---
 
-# FG-103 — ci-nightly: free runner disk, fix a racing nginx-alpine ready probe, make nightly failures diagnosable
+# FG-103 — ci-nightly: free runner disk, authenticate GitHub API resolves, fix a racing nginx-alpine probe, make failures diagnosable
 
 For the Forge maintainer (and shepherd's fleet audit, which reads
 ci-nightly's colour): `ci-nightly`'s `check-strict` job went red on
 2026-12-06 (`1b5226e`), 12-07 (`7338735`), 12-09 and 12-10 (`e8257ad`).
 The same `e8257ad` passed on 12-08, so the failures are not a code
-regression. There are two distinct causes.
+regression. There are three distinct causes.
 
 **(A) paperclip-full-trixie, 12-07/09/10.** This is the largest image
 (~6.4 GB, FG-099) and the last heavy build of the cold, every-image sweep.
@@ -32,6 +32,19 @@ which curl prints when the connection is refused. The probe reports "ready"
 before nginx listens, and the test races the server start. When that
 happens, `smoke-server.sh` exits non-zero without saying which command
 failed.
+
+**(C) unauthenticated GitHub API, 12-11 (and likely contributing to A).**
+Nine images resolve their upstream release through `api.github.com` at
+build time (FG-050 latest-release; paperclip-full's `gh` + `gitleaks` from
+FG-101/102). `ci-branch.yml` and `build.yml` pass `GITHUB_TOKEN` to their
+build steps, but `ci-nightly.yml` did not, so the cold sweep ran
+unauthenticated, at 60 requests/hour per shared runner IP. On 12-11,
+`alertmanager-scratch-trixie` failed 2 minutes after FG-052 printed
+`⚠ no GITHUB_TOKEN … API resolve may rate-limit`. This is also why PR CI and
+the daily publish stay green on the same images. Every caller discards
+`build-image.sh` stdout, so the actual HTTP error never reached the log.
+This cause, like (A), is inferred from timing and missing plumbing, not
+from a logged error.
 
 The shepherd audit read this as "paperclip-slim, transient upstream flake".
 It is neither.
@@ -86,8 +99,12 @@ See `_9-questions.md` for the question set.
      before and after (always), and on dispatch tests the dispatched ref.
    - NEW `ci.nightly-diagnosable-builds` — every acceptance test that builds
      a paperclip image captures the build log and prints its last 40 lines
-     to stderr on failure; `smoke-server.sh` names the failing test command
-     and its rc.
+     to stderr on failure; `scripts/build-image.sh` itself prints the last
+     40 build-log lines to stderr on every failing exit (covers every
+     caller); `smoke-server.sh` names the failing test command and its rc.
+   - NEW `ci.nightly-github-api-auth` — ci-nightly's `make check-strict`
+     step passes `GITHUB_TOKEN` like ci-branch/build, so build-time
+     `api.github.com` release resolves are authenticated.
    - EXT `test.smoke-server-helper` — `--ready` probes based on `http_code`
      must reject curl's `000` (connection refused); nginx-scratch-alpine's
      probe now requires a real 1xx-5xx status, and the acceptance test
@@ -126,6 +143,15 @@ Scenario: the log-tail pattern surfaces the root cause
   Then the failure propagates
    And stderr contains the root-cause line
    And stderr is bounded (does not contain the first line)
+
+Scenario: nightly build-time GitHub API calls are authenticated
+  Given the "make check-strict" step of ci-nightly check-strict
+  Then its env sets GITHUB_TOKEN to ${{ secrets.GITHUB_TOKEN }}
+
+Scenario: any failed build names its root cause
+  Given scripts/build-image.sh called with stdout discarded
+  When docker build fails
+  Then the last 40 build-log lines are printed to stderr on every failing exit
 
 Scenario: http_code ready probes cannot race the server
   Given every images/**/tests/*.sh whose --ready probe uses curl -w '%{http_code}'

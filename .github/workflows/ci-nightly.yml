@@ -102,6 +102,13 @@ jobs:
         env:
           FORGE_CACHE_FROM_PREFIX: ghcr.io/bboortz
           FORGE_CACHE_PUSH: '0'
+          # FG-103: 9 images resolve their upstream release via
+          # api.github.com at build time (FG-050 latest-release; paperclip-full
+          # gh + gitleaks). ci-branch.yml + build.yml pass the token; nightly
+          # did not, so the cold sweep ran unauthenticated (60 req/h per
+          # shared runner IP) — 2026-12-11 alertmanager build failed right
+          # after FG-052's "no GITHUB_TOKEN … may rate-limit" warning.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: make check-strict
 
       - name: Disk usage after check-strict

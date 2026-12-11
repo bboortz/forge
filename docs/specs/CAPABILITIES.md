@@ -216,9 +216,16 @@ Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.
 - **Delivered by**: FG-103
 - **Covered by**: `tests/acceptance/test_FG_103_nightly-runner-disk.sh`
 
+### ci.nightly-github-api-auth
+
+`.github/workflows/ci-nightly.yml`'s `make check-strict` step sets `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`, matching `ci-branch.yml` and `build.yml`. `scripts/build-image.sh` forwards it as a build-arg, so the 9 Dockerfiles that resolve upstream releases through `api.github.com` (FG-050 latest-release, paperclip-full `gh` + `gitleaks`) make authenticated calls instead of sharing the 60 req/h unauthenticated per-IP budget of a shared runner. Trigger: ci-nightly 2026-12-11, where alertmanager-scratch-trixie failed right after FG-052's no-token warning.
+
+- **Delivered by**: FG-103
+- **Covered by**: `tests/acceptance/test_FG_103_nightly-runner-disk.sh`
+
 ### ci.nightly-diagnosable-builds
 
-Every acceptance test that runs `scripts/build-image.sh paperclip-*` captures the build output to a temp file and prints its last 40 lines to stderr on failure, instead of sending it to `/dev/null`. A failed nightly build then names its root cause (e.g. `no space left on device`) in the job log. `scripts/smoke-server.sh` names a failing `--test` command (see `test.smoke-server-helper`).
+`scripts/build-image.sh` prints the last 40 lines of the docker build log to stderr on every failing exit, so callers that discard its stdout (acceptance tests, smart-check) still show the root cause. In addition, every acceptance test that runs `scripts/build-image.sh paperclip-*` captures the build output to a temp file and prints its last 40 lines to stderr on failure, instead of sending it to `/dev/null`. A failed nightly build then names its root cause (e.g. `no space left on device`) in the job log. `scripts/smoke-server.sh` names a failing `--test` command (see `test.smoke-server-helper`).
 
 - **Delivered by**: FG-103
 - **Covered by**: `tests/acceptance/test_FG_103_nightly-runner-disk.sh`

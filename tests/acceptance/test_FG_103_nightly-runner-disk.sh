@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Covers: FG-103
-# CAPs:   ci.nightly-disk-headroom, ci.nightly-diagnosable-builds
+# CAPs:   ci.nightly-disk-headroom, ci.nightly-github-api-auth, ci.nightly-diagnosable-builds, test.smoke-server-helper
 #
 # Validates FG-103: ci-nightly's check-strict job frees the runner's root
 # disk before the cold rebuild of every image (paperclip-full-trixie died
@@ -129,9 +129,35 @@ if grep -qE '^[[:space:]]*bash -c "\$\{TEST_CMD\}"[[:space:]]*$' scripts/smoke-s
 fi
 pass "failing test command + rc reported"
 
-# --- (8) CAPs + traceability ---
-say "8. CAPs registered + traceability green"
-for c in ci.nightly-disk-headroom ci.nightly-diagnosable-builds; do
+# --- (8) nightly authenticates GitHub API release resolves like ci-branch/build ---
+say "8. make check-strict gets GITHUB_TOKEN (api.github.com latest-release resolves)"
+TOK="$(python3 - "${WF}" <<'PY2'
+import sys, yaml
+steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["check-strict"]["steps"]
+s = next(s for s in steps if s.get("name") == "make check-strict")
+print((s.get("env") or {}).get("GITHUB_TOKEN", ""))
+PY2
+)"
+# shellcheck disable=SC2016  # literal GHA expression
+[[ "${TOK}" == '${{ secrets.GITHUB_TOKEN }}' ]] \
+  || fail "'make check-strict' must set env GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }} (got: '${TOK}') — unauthenticated api.github.com resolves rate-limit on shared runners"
+API_IMGS="$(grep -l 'api.github.com' images/*/Dockerfile images/*/*/Dockerfile 2>/dev/null | wc -l)"
+pass "token passed; ${API_IMGS} image(s) resolve releases via api.github.com"
+
+# --- (9) build-image.sh surfaces the build-log tail on every failure exit ---
+say "9. scripts/build-image.sh prints the build-log tail on failure"
+grep -qE '^_fail_tail\(\) \{' scripts/build-image.sh || fail "build-image.sh lacks _fail_tail()"
+# shellcheck disable=SC2016  # literal source text
+grep -qF 'tail -n 40 "${_build_log}" >&2' scripts/build-image.sh || fail "_fail_tail must tail the build log to stderr"
+N_EXIT="$(grep -cE '^[[:space:]]*exit "\$\{_rc\}"' scripts/build-image.sh)"
+N_TAIL="$(grep -B2 -E '^[[:space:]]*exit "\$\{_rc\}"' scripts/build-image.sh | grep -c '_fail_tail')"
+(( N_EXIT >= 2 )) || fail "expected ≥2 failing-build exits in build-image.sh, found ${N_EXIT}"
+[[ "${N_TAIL}" -eq "${N_EXIT}" ]] || fail "${N_TAIL}/${N_EXIT} failing-build exits call _fail_tail first"
+pass "all ${N_EXIT} failing-build exits print the last 40 log lines to stderr"
+
+# --- (10) CAPs + traceability ---
+say "10. CAPs registered + traceability green"
+for c in ci.nightly-disk-headroom ci.nightly-github-api-auth ci.nightly-diagnosable-builds; do
   grep -qE "^### ${c}\$" docs/specs/CAPABILITIES.md || fail "CAP ${c} not in CAPABILITIES.md"
 done
 test -f docs/stories/FG-103-nightly-runner-disk.md || fail "story missing"

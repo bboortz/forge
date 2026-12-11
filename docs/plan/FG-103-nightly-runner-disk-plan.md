@@ -1,4 +1,4 @@
-# FG-103 — Plan: ci-nightly runner disk + racing nginx-alpine ready probe + diagnosable failures
+# FG-103 — Plan: ci-nightly runner disk + GitHub API auth + racing nginx-alpine probe + diagnosable failures
 
 **Story**: [`docs/stories/FG-103-nightly-runner-disk.md`](../stories/FG-103-nightly-runner-disk.md)
 **Status**: in-progress
@@ -23,6 +23,14 @@ headroom is visible on green and red runs alike.
 before merge. Now `ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}`:
 the schedule behaviour is unchanged, and dispatch tests what was dispatched.
 
+**Authenticate build-time GitHub API calls.** The `make check-strict` step now sets
+`GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`, the same plumbing `ci-branch.yml` and
+`build.yml` already have. `build-image.sh` forwards it as a build-arg to the 9
+Dockerfiles that query `api.github.com`. Without it, the cold sweep's unauthenticated
+calls share a 60/h per-IP budget on a shared runner (12-11: alertmanager failed right
+after FG-052's no-token warning). The token is the job-scoped ephemeral
+`secrets.GITHUB_TOKEN` with `contents: read`, as in ci-branch, and expires at job end.
+
 **nginx-scratch-alpine ready probe.** `grep -qE '^[0-9]{3}'` on `curl -w '%{http_code}'`
 accepts `000` (connection refused), so the probe passed before nginx listened and the
 test raced the server (12-06: failed in 0.2 s, empty logs). It now requires
@@ -32,6 +40,9 @@ test asserts that every such probe, current or future, rejects `000`.
 **Diagnosability.** The six paperclip-building acceptance tests (098b, 099b, 099c, 100,
 101, 102) capture `build-image.sh` output to a temp file and `tail -n 40` it to stderr on
 failure (previously `>/dev/null`, so only "build failed" was printed).
+`scripts/build-image.sh` itself now prints the last 40 build-log lines to stderr on
+both failing exits (non-429 failure, and 429 retries exhausted), so every caller, not
+just paperclip's tests, surfaces the root cause even with stdout discarded.
 `scripts/smoke-server.sh` prints `test failed (rc N): <cmd>` instead of a bare non-zero
 exit.
 
@@ -76,10 +87,13 @@ No `main` promotion is needed for the nightly, which runs from `dev`.
 | Scenario: a dispatched nightly tests the dispatched ref | `test_FG_103` §3 | ⚠️ |
 | Scenario: paperclip build failures are diagnosable | `test_FG_103` §4 | ⚠️ |
 | Scenario: the log-tail pattern surfaces the root cause | `test_FG_103` §5 (behavioural) | ⚠️ |
+| Scenario: nightly build-time GitHub API calls are authenticated | `test_FG_103` §8 | ⚠️ |
+| Scenario: any failed build names its root cause | `test_FG_103` §9 + local failing-build probe (below) | ⚠️ |
 | Scenario: http_code ready probes cannot race the server | `test_FG_103` §6 + local repro (below) | ⚠️ |
 | Scenario: smoke-server names a failing test | `test_FG_103` §7 | ⚠️ |
 | Scenario: the fix is proven on a real runner | ci-nightly dispatch on this branch | ⚠️ |
 | CAP `ci.nightly-disk-headroom` | `test_FG_103` §1-3 + `docs/specs/CAPABILITIES.md#ci.nightly-disk-headroom` | ⚠️ |
 | CAP `ci.nightly-diagnosable-builds` | `test_FG_103` §4,5,7 + `CAPABILITIES.md#ci.nightly-diagnosable-builds` | ⚠️ |
+| CAP `ci.nightly-github-api-auth` | `test_FG_103` §8 + `CAPABILITIES.md#ci.nightly-github-api-auth` | ⚠️ |
 | CAP `test.smoke-server-helper` (EXT) | `test_FG_103` §6 + `CAPABILITIES.md#test.smoke-server-helper` | ⚠️ |
 | Self-consistency: no regressions in sibling workflow tests | FG-021, FG-038 acceptance green | ⚠️ |
