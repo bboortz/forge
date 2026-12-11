@@ -189,8 +189,11 @@ Manual `workflow_dispatch` on `build.yml` accepts an `images` input (default `al
 
 `scripts/smoke-server.sh` is the reusable start-wait-probe-stop harness for server images. Takes `--image`, `--port`, `--ready`, `--test`, substitutes `__HOST_PORT__` from the docker-assigned ephemeral host port, polls readiness, runs the test command, always cleans up.
 
+**FG-103**: a failing `--test` command prints `test failed (rc N): <cmd>` to stderr instead of a bare non-zero exit. Every `--ready` probe built on `curl -w '%{http_code}'` must reject curl's `000` (connection refused); a `^[0-9]{3}` pattern marks the server ready before it listens and the test then races the server start (ci-nightly 2026-12-06, nginx-scratch-alpine).
+
 - **Delivered by**: FG-006
-- **Covered by**: `tests/acceptance/test_FG_006_nginx-scratch-trixie.sh` (and FG-007 postgres consumes the same helper)
+- **Extended by**: FG-103 (ready probes reject `000`; failing test command named)
+- **Covered by**: `tests/acceptance/test_FG_006_nginx-scratch-trixie.sh` (and FG-007 postgres consumes the same helper), `tests/acceptance/test_FG_103_nightly-runner-disk.sh`
 
 ### image.postgres-serves-sql
 
@@ -205,6 +208,20 @@ Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.
 
 - **Delivered by**: FG-038
 - **Covered by**: `tests/acceptance/test_FG_038_ci-timeout-hardening.sh`
+
+### ci.nightly-disk-headroom
+
+`.github/workflows/ci-nightly.yml` job `check-strict` runs a `Free runner disk` step before the cold every-image sweep. It removes preinstalled SDKs the job never uses (Android, .NET, GHC, CodeQL, Swift, PowerShell, Chromium; the Go toolcache is kept for actionlint), prunes the runner's preloaded docker images, and logs `df -h` before and after. A trailing `if: always()` step logs `df -h` + `docker system df`. Checkout pins `dev` on `schedule` and tests `github.ref` on `workflow_dispatch`, so a CI fix can be proven on a real runner before merge. Trigger: paperclip-full-trixie (largest image, last heavy build) failed or took the runner down on 3 of 4 nights 2026-12-07..10.
+
+- **Delivered by**: FG-103
+- **Covered by**: `tests/acceptance/test_FG_103_nightly-runner-disk.sh`
+
+### ci.nightly-diagnosable-builds
+
+Every acceptance test that runs `scripts/build-image.sh paperclip-*` captures the build output to a temp file and prints its last 40 lines to stderr on failure, instead of sending it to `/dev/null`. A failed nightly build then names its root cause (e.g. `no space left on device`) in the job log. `scripts/smoke-server.sh` names a failing `--test` command (see `test.smoke-server-helper`).
+
+- **Delivered by**: FG-103
+- **Covered by**: `tests/acceptance/test_FG_103_nightly-runner-disk.sh`
 
 ### image.healthy-sidecar
 

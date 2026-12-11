@@ -27,7 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: dev
+          # FG-103: schedule pins dev; workflow_dispatch tests the dispatched
+          # ref so a fix branch can be proven on a real runner before merge.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
           fetch-depth: 0
 
       # FG-022: cache grype CVE DB (daily rotation).
