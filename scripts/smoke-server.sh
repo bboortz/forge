@@ -84,8 +84,12 @@ TEST_CMD="${TEST//__HOST_PORT__/${HOST_PORT}}"
 deadline=$(( $(date +%s) + TIMEOUT ))
 while (( $(date +%s) < deadline )); do
   if bash -c "${READY_CMD}" >/dev/null 2>&1; then
-    bash -c "${TEST_CMD}"
-    exit $?
+    # FG-103: name the failing probe — a bare non-zero exit left the
+    # 2026-12-06 nightly with nothing but empty container logs.
+    rc=0
+    bash -c "${TEST_CMD}" || rc=$?
+    [[ ${rc} -eq 0 ]] || echo "test failed (rc ${rc}): ${TEST_CMD}" >&2
+    exit "${rc}"
   fi
   sleep 0.5
 done

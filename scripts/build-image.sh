@@ -927,6 +927,16 @@ BUILD_ARGS+=(
 _build_log=$(mktemp)
 trap 'rm -f "${_build_log}"' EXIT
 
+# FG-103: callers (acceptance tests, smart-check) send this script's stdout
+# to /dev/null, so a failed build used to leave only "build failed" in the
+# CI log — ci-nightly 2026-12-07/10/11 were undiagnosable. Always echo the
+# tail of the build log to stderr before a failing exit.
+_fail_tail() {
+  echo "--- last 40 lines of docker build (${IMAGE_REF}) ---" >&2
+  tail -n 40 "${_build_log}" >&2 || true
+  echo "--- end docker build log ---" >&2
+}
+
 _rc=0
 for _attempt in 1 2 3; do
   if [[ "${_attempt}" -gt 1 ]]; then
@@ -939,6 +949,7 @@ for _attempt in 1 2 3; do
   set -e
   [[ "${_rc}" -eq 0 ]] && break
   if ! grep -q '429 Too Many Requests' "${_build_log}"; then
+    _fail_tail
     exit "${_rc}"
   fi
   [[ "${_attempt}" -ge 3 ]] && break
@@ -960,6 +971,7 @@ for _attempt in 1 2 3; do
   fi
 done
 if [[ "${_rc}" -ne 0 ]]; then
+  _fail_tail
   echo "✗ docker build failed after 3 attempts (last rc=${_rc}); Docker Hub rate-limit persisted" >&2
   exit "${_rc}"
 fi

@@ -65,8 +65,10 @@ fi
 
 # --- (5) paperclip builds + all smokes pass ---
 say "5. paperclip-slim-trixie builds + all smokes pass"
-bash scripts/build-image.sh paperclip-slim-trixie >/dev/null \
-  || fail "scripts/build-image.sh paperclip-slim-trixie failed"
+BUILD_LOG="$(mktemp)"
+bash scripts/build-image.sh paperclip-slim-trixie >"${BUILD_LOG}" 2>&1 \
+  || { tail -n 40 "${BUILD_LOG}" >&2; fail "scripts/build-image.sh paperclip-slim-trixie failed"; }
+rm -f "${BUILD_LOG}"
 for s in "${PAPERCLIP}"/tests/smoke_*.sh; do
   [[ -f "$s" ]] || continue
   bash "$s" >/dev/null || fail "smoke failed: ${s}"

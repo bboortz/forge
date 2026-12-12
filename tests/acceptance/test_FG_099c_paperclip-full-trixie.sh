@@ -52,7 +52,10 @@ fi
 
 # --- (4) builds + smokes (incl. agent-cli-extras PRESENT) ---
 say "4. paperclip-full-trixie builds + all smokes pass (incl. agent-CLI extras present)"
-bash scripts/build-image.sh paperclip-full-trixie >/dev/null || fail "build paperclip-full-trixie failed"
+BUILD_LOG="$(mktemp)"
+bash scripts/build-image.sh paperclip-full-trixie >"${BUILD_LOG}" 2>&1 \
+  || { tail -n 40 "${BUILD_LOG}" >&2; fail "build paperclip-full-trixie failed"; }
+rm -f "${BUILD_LOG}"
 for s in "${D}"/tests/smoke_*.sh; do
   [[ -f "$s" ]] || continue
   bash "$s" >/dev/null || fail "smoke failed: ${s}"
