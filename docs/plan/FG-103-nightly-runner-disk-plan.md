@@ -1,7 +1,7 @@
 # FG-103 — Plan: ci-nightly runner disk + GitHub API auth + racing nginx-alpine probe + diagnosable failures
 
 **Story**: [`docs/stories/FG-103-nightly-runner-disk.md`](../stories/FG-103-nightly-runner-disk.md)
-**Status**: in-progress
+**Status**: shipped
 **Branch**: `feat/FG-103-nightly-runner-disk`
 
 ## Design delta
@@ -82,18 +82,27 @@ No `main` promotion is needed for the nightly, which runs from `dev`.
 
 | Item | Pointer | Status |
 |------|---------|--------|
-| Scenario: disk freed before the sweep | `tests/acceptance/test_FG_103_nightly-runner-disk.sh` §1 | ⚠️ |
-| Scenario: disk usage reported even when the sweep fails | `test_FG_103` §2 | ⚠️ |
-| Scenario: a dispatched nightly tests the dispatched ref | `test_FG_103` §3 | ⚠️ |
-| Scenario: paperclip build failures are diagnosable | `test_FG_103` §4 | ⚠️ |
-| Scenario: the log-tail pattern surfaces the root cause | `test_FG_103` §5 (behavioural) | ⚠️ |
-| Scenario: nightly build-time GitHub API calls are authenticated | `test_FG_103` §8 | ⚠️ |
-| Scenario: any failed build names its root cause | `test_FG_103` §9 + local failing-build probe (below) | ⚠️ |
-| Scenario: http_code ready probes cannot race the server | `test_FG_103` §6 + local repro (below) | ⚠️ |
-| Scenario: smoke-server names a failing test | `test_FG_103` §7 | ⚠️ |
-| Scenario: the fix is proven on a real runner | ci-nightly dispatch on this branch | ⚠️ |
-| CAP `ci.nightly-disk-headroom` | `test_FG_103` §1-3 + `docs/specs/CAPABILITIES.md#ci.nightly-disk-headroom` | ⚠️ |
-| CAP `ci.nightly-diagnosable-builds` | `test_FG_103` §4,5,7 + `CAPABILITIES.md#ci.nightly-diagnosable-builds` | ⚠️ |
-| CAP `ci.nightly-github-api-auth` | `test_FG_103` §8 + `CAPABILITIES.md#ci.nightly-github-api-auth` | ⚠️ |
-| CAP `test.smoke-server-helper` (EXT) | `test_FG_103` §6 + `CAPABILITIES.md#test.smoke-server-helper` | ⚠️ |
-| Self-consistency: no regressions in sibling workflow tests | FG-021, FG-038 acceptance green | ⚠️ |
+| Scenario: disk freed before the sweep | `tests/acceptance/test_FG_103_nightly-runner-disk.sh` §1 | ✅ |
+| Scenario: disk usage reported even when the sweep fails | `test_FG_103` §2 | ✅ |
+| Scenario: a dispatched nightly tests the dispatched ref | `test_FG_103` §3 | ✅ |
+| Scenario: paperclip build failures are diagnosable | `test_FG_103` §4 | ✅ |
+| Scenario: the log-tail pattern surfaces the root cause | `test_FG_103` §5 (behavioural) | ✅ |
+| Scenario: nightly build-time GitHub API calls are authenticated | `test_FG_103` §8 | ✅ |
+| Scenario: any failed build names its root cause | `test_FG_103` §9 + local failing-build probe (below) | ✅ |
+| Scenario: http_code ready probes cannot race the server | `test_FG_103` §6 + local repro (below) | ✅ |
+| Scenario: smoke-server names a failing test | `test_FG_103` §7 | ✅ |
+| Scenario: the fix is proven on a real runner | ci-nightly dispatch [48893728466](https://github.com/bboortz/forge/actions/runs/48893728466) at `a7fcf43`: `check-strict` ✔ (1 h 54 m), all 51 verify-published ✔ | ✅ |
+| CAP `ci.nightly-disk-headroom` | `test_FG_103` §1-3 + `docs/specs/CAPABILITIES.md#ci.nightly-disk-headroom` | ✅ |
+| CAP `ci.nightly-diagnosable-builds` | `test_FG_103` §4,5,7 + `CAPABILITIES.md#ci.nightly-diagnosable-builds` | ✅ |
+| CAP `ci.nightly-github-api-auth` | `test_FG_103` §8 + `CAPABILITIES.md#ci.nightly-github-api-auth` | ✅ |
+| CAP `test.smoke-server-helper` (EXT) | `test_FG_103` §6 + `CAPABILITIES.md#test.smoke-server-helper` | ✅ |
+| Self-consistency: no regressions in sibling workflow tests | FG-021, FG-038 acceptance green | ✅ |
+
+### Evidence notes
+
+- **Real runner (dispatch 48893728466, 2026-12-11)**: `Free runner disk` took `/` from 58G used / 87G free to 27G used / 118G free (+31G). The cold sweep peaked at 104G used / **42G free** (`docker system df`: images 65GB, build cache 28GB, volumes 12GB). Without the free step, the same sweep would have left about 10G on this 145G runner. On runner images with a smaller root it runs out, which matches the 12-07/09/10 paperclip-full deaths. There was no `no GITHUB_TOKEN` warning. FG-098b/099b/099c/100/101/102 (paperclip) and nginx-scratch-alpine smokes all passed.
+- **PR CI**: #262 ci-branch run 48893737137: 105 pass / 9 skipped / 0 fail.
+- **Probe race (local)**: run through `smoke-server.sh` with a CPU-throttled container (`--cpus=0.01`), the old `^[0-9]{3}` probe failed 10/10 with empty container logs (the 12-06 signature), and the new `^[1-5][0-9]{2}$` probe failed 0/10. Unthrottled, both passed 25/25. Against a closed port, the old probe reports READY on `000` and the new one does not.
+- **Failing-build probe (local)**: a throwaway image with a failing `RUN`, with stdout discarded, still showed the root-cause line in the 40-line stderr tail from `build-image.sh`.
+- **Mutation check**: 11/11 mutations of the fix were killed by `test_FG_103`.
+- **Gates**: `make lint`, `make test-fast`, `verify-traceability`, FG-021/038/080/097/103 acceptance all passed locally.
