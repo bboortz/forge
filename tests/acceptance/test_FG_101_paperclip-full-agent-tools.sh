@@ -70,7 +70,10 @@ fi
 
 # --- (4) builds + all smokes green + git/curl/gh/ssh/rsync/jq all on PATH ---
 say "4. paperclip-full-trixie builds + all smokes green + full toolset resolves"
-bash scripts/build-image.sh paperclip-full-trixie >/dev/null || fail "build failed"
+BUILD_LOG="$(mktemp)"
+bash scripts/build-image.sh paperclip-full-trixie >"${BUILD_LOG}" 2>&1 \
+  || { tail -n 40 "${BUILD_LOG}" >&2; fail "build failed"; }
+rm -f "${BUILD_LOG}"
 for s in "${D}"/tests/smoke_*.sh; do
   [[ -f "$s" ]] || continue
   bash "$s" >/dev/null || fail "smoke failed: ${s}"
