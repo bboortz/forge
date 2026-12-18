@@ -70,6 +70,13 @@ promises:
     tests:
       - images/base/python-scratch-trixie/tests/smoke_scratch_zero_os_cves.sh
     inverse: true
+    waivers:
+      - cve: CVE-2026-151128
+        reason: "perl Module::Load <0.40 (code injection via load_remote/autoload_remote). Unfixed in every Debian suite (trixie/forky/sid, bug 1157740), so no version to bump to. Not reachable: the scratch runtime ships no perl binary or modules (verified 2026-12-18 via docker export); perl only appears in the embedded builder-stage dpkg SBOM (FG-020). Remove once Debian ships the fix."
+        until: "2027-03-18"
+      - cve: CVE-2026-151129
+        reason: "perl Module::Load <0.40 (@INC escape via repeated leading separators). Unfixed in every Debian suite (trixie/forky/sid, bug 1157740), so no version to bump to. Not reachable: the scratch runtime ships no perl binary or modules (verified 2026-12-18 via docker export); perl only appears in the embedded builder-stage dpkg SBOM (FG-020). Remove once Debian ships the fix."
+        until: "2027-03-18"
 
   - id: shape.size-budget
     description: Image size ≤ 60 MB hard ceiling. Baseline accounts for 13 MB; the python overlay adds ~32 MB.

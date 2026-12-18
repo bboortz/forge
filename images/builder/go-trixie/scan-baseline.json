@@ -3,6 +3,8 @@
   "critical_cves": [
     "CVE-2026-10536",
     "CVE-2026-11856",
+    "CVE-2026-151128",
+    "CVE-2026-151129",
     "CVE-2026-18924",
     "CVE-2026-19445",
     "CVE-2026-19931",
@@ -12,6 +14,6 @@
     "CVE-2026-9079",
     "CVE-2026-92388"
   ],
-  "generated_at": "2026-11-10T05:13:19Z",
-  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=images/forge-builder-go-trixie"
+  "generated_at": "2026-12-18T00:00:00Z",
+  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>. 2026-12-18: accepted Debian-unfixed perl Module::Load / curl / mbedtls CVEs (no trixie fix; see fix/perl-module-load-cve-waiver)."
 }
