@@ -18,7 +18,12 @@ fails, opens or comments on the single open issue labelled `version-audit`.
 Both run locally too. `check-versions` needs network; set `GITHUB_TOKEN`
 (`GITHUB_TOKEN=$(gh auth token)`) to avoid the 60 req/h API limit.
 `scan-published` needs grype and docker; `SCAN_PUBLISHED_FILTER=<ERE>`
-scopes it.
+scopes it. It fetches the grype DB once before the parallel scans. When
+`dev` has bumped an image tag that `main` has not published yet, it scans
+`:latest` instead and says so under **scan-published notes**: findings there
+are what consumers pull today, and clear once the release ships the bump. A
+failure with no CVE list shows the error tail (`- error (no CVE list): …`),
+an environment problem to re-run, not a finding.
 
 ### What `check-versions` covers
 
