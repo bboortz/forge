@@ -17,39 +17,16 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Security
+
+- Accept Debian-unfixed CRITICALs that turned the scan-regression gate red on 29 of 50 published images (ci-nightly `check-strict` red 2026-12-18): perl `Module::Load` CVE-2026-151128/151129 (unfixed in trixie/forky/sid), curl CVE-2026-10536/11856/18924/19931/86414/8926/9079/92388 (fixed only in sid 8.24; affects build-time zig/rust builders only), mbedtls CVE-2026-115493/116375/116462 (unfixed in sid too; nextcloud-app-fpm-trixie). Four scratch images with `absence.os-cves` get dated waivers (perl is only in their builder-stage SBOM, verified by `docker export`); 20 other images get scan-baseline entries. App-level fixable CVEs (hermes, paperclip, uptime-kuma, prometheus UI deps) are NOT accepted here.
+
 ### Changed
 
 - **Routine upstream pin refresh (2026-12-18)**: `node-exporter-scratch-trixie` v1.12.1 → **v1.13.1** (tag `:1.12` → `:1.13`; v1.13.0 reverts `node_cpu_frequency_hertz` to its pre-#3318 behavior and deprecates `nvme_namespace_capacity_bytes`, no metric removals). `github-runner-noble`: hadolint v2.15.1 → v2.16.1, terraform 1.17.2 → 1.17.3 (rebuilt on Go 1.26.11), pip ansible-lint 26.11.1 / fastapi 0.168.3 / pytest-xdist 3.9.0 / ruff 0.17.8 (OSV clean before and after). `test_FG_085` now asserts version floors instead of exact pins so future routine bumps don't need a test edit.
-
-### Fixed
-
-- **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
-
-### Added
-
-- **FG-102**: `paperclip-full-trixie` gains the build/scan agent toolchain — `make` (Debian archive), `gitleaks` (8.x secrets scanner, downloaded + SHA256-verified in the builder stage, no third-party apt repo), and `zig` (COPY'd from the forge `builder/zig-trixie` image — first consumer of the reserved `BUILDER_ZIG_REF`, no second ziglang.org pin). Complements FG-100 (git/ssh) + FG-101 (curl/gh/rsync/jq). Full-variant only. NEW CAP `image.paperclip-dev-tools`; EXT `image.paperclip-full`.
-- **FG-101**: `paperclip-full-trixie` completes its agent CLI toolset `git/curl/gh/ssh/rsync/jq` — adds `curl` + `rsync` + `jq` (Debian archive) and `gh` (GitHub CLI 2.x, downloaded + SHA256-verified in the builder stage, no third-party apt repo). git + ssh landed in FG-100. Full-variant only.
-- **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
-
-### Changed
-
 - raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
   heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
   extras); FG-038 range widened to match. (FG-098 follow-up)
-
-### Added
-
-- **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4
-  images for the homelab mobile agent control plane — `paperclip-slim-trixie`
-  (Paperclip control plane + PWA dashboard, built from `paperclipai/paperclip`
-  source on `base/node-slim-trixie`, incl. the native Rust Runner + Python-CLI
-  surface; serves against `postgres-slim-trixie:18`) and `hermes-app-trixie`
-  (parasitic-upstream `FROM nousresearch/hermes-agent:v2026.8.13` + daily
-  apt-upgrade). NEW CAPs `image.paperclip-slim`, `image.hermes-app-trixie`;
-  EXT `arch.parasitic-upstream-runtime`, `build.from-node-source`.
-
-### Changed
-
 - widen `debian-slim-sid` size budget to base×2.0 to absorb rolling-tag
   drift on the sid base image, fixing the size-gate false positive (b0addd1)
 - repin shepherd reusable workflows to v0.13.6-rc8 (a115904)
@@ -68,8 +45,23 @@ one-line-per-story status board.
   (as the `--no-verify` bypass safety net), since staged secret coverage now
   comes from `COMMIT_STEPS`.
 
+### Fixed
+
+- **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
+
 ### Added
 
+- **FG-102**: `paperclip-full-trixie` gains the build/scan agent toolchain — `make` (Debian archive), `gitleaks` (8.x secrets scanner, downloaded + SHA256-verified in the builder stage, no third-party apt repo), and `zig` (COPY'd from the forge `builder/zig-trixie` image — first consumer of the reserved `BUILDER_ZIG_REF`, no second ziglang.org pin). Complements FG-100 (git/ssh) + FG-101 (curl/gh/rsync/jq). Full-variant only. NEW CAP `image.paperclip-dev-tools`; EXT `image.paperclip-full`.
+- **FG-101**: `paperclip-full-trixie` completes its agent CLI toolset `git/curl/gh/ssh/rsync/jq` — adds `curl` + `rsync` + `jq` (Debian archive) and `gh` (GitHub CLI 2.x, downloaded + SHA256-verified in the builder stage, no third-party apt repo). git + ssh landed in FG-100. Full-variant only.
+- **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
+- **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4
+  images for the homelab mobile agent control plane — `paperclip-slim-trixie`
+  (Paperclip control plane + PWA dashboard, built from `paperclipai/paperclip`
+  source on `base/node-slim-trixie`, incl. the native Rust Runner + Python-CLI
+  surface; serves against `postgres-slim-trixie:18`) and `hermes-app-trixie`
+  (parasitic-upstream `FROM nousresearch/hermes-agent:v2026.8.13` + daily
+  apt-upgrade). NEW CAPs `image.paperclip-slim`, `image.hermes-app-trixie`;
+  EXT `arch.parasitic-upstream-runtime`, `build.from-node-source`.
 - **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
   wired into `check-docs` as a fifth sibling delegate alongside
   `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
