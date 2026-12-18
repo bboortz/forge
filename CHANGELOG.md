@@ -17,6 +17,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Security
+
+- Accept Debian-unfixed CRITICALs that turned the scan-regression gate red on 29 of 50 published images (ci-nightly `check-strict` red 2026-12-18): perl `Module::Load` CVE-2026-151128/151129 (unfixed in trixie/forky/sid), curl CVE-2026-10536/11856/18924/19931/86414/8926/9079/92388 (fixed only in sid 8.24; affects build-time zig/rust builders only), mbedtls CVE-2026-115493/116375/116462 (unfixed in sid too; nextcloud-app-fpm-trixie). Four scratch images with `absence.os-cves` get dated waivers (perl is only in their builder-stage SBOM, verified by `docker export`); 20 other images get scan-baseline entries. App-level fixable CVEs (hermes, paperclip, uptime-kuma, prometheus UI deps) are NOT accepted here.
+
 ### Fixed
 
 - **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
