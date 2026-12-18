@@ -25,7 +25,12 @@ ARG HC_REF=ghcr.io/bboortz/hc:0.1.0
 # added `erofs` to default filesystem excludes. node-exporter stays on
 # an explicit pin (not :latest) because historically collector renames
 # between minors have broken downstream dashboards.
-ARG NODE_EXPORTER_VERSION=v1.12.1
+# 2026-12-18: v1.12.1 → v1.13.1 (chore/upstream-pins-2026-12-18). v1.13.0
+# reverts node_cpu_frequency_hertz to its pre-#3318 behavior (new opt-in
+# --collector.cpufreq.enable-cpufreq-prefix), deprecates
+# nvme_namespace_capacity_bytes, fixes an edac no-data bug; v1.13.1 fixes
+# btrfs + textfile panics. No metric removals.
+ARG NODE_EXPORTER_VERSION=v1.13.1
 
 # --- Stage 0: baseline reference ---------------------------------------------
 FROM ${SCRATCH_BASE_REF} AS scratch_base
