@@ -5,7 +5,7 @@
 
 spec_version: 1
 image: python-scratch-trixie
-version: "0.5.1"
+version: "0.5"
 
 promises:
   - id: runtime.python3-interp
