@@ -196,5 +196,17 @@ grep -Fq 'FG-094' docs/stories/INDEX.md \
   || fail "docs/stories/INDEX.md missing FG-094 row"
 pass "INDEX includes FG-094"
 
+# Pending-release tag (2026-12-18: hermes :1.0.7 / node-exporter :1.13 were
+# bumped on dev, nightly verify-published went red until the release).
+# Fallback to :latest only when main's tag differs; same tag missing = real fail.
+say "pending-release tags fall back to :latest only when main's tag differs"
+VP=scripts/verify-published.sh
+grep -q 'origin/main:images/' "${VP}" || fail "${VP}: must compare against main's image.yaml tag"
+# shellcheck disable=SC2016  # literal source text, not an expansion
+grep -q '"${main_tag}" != "${tag}"' "${VP}" || fail "${VP}: fallback must require main tag != dev tag"
+grep -q '::warning::' "${VP}" || fail "${VP}: fallback must surface a ::warning:: annotation"
+shellcheck "${VP}" || fail "${VP} not shellcheck-clean"
+pass "verify-published handles tags pending release; strict otherwise"
+
 echo
 echo "FG-094 acceptance: all sections passed."
