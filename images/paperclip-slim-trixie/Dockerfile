@@ -90,8 +90,16 @@ RUN set -eux; \
     pnpm --filter @paperclipai/server build:runtime
 
 # Prune to production dependencies.
+# pnpm must purge + relink node_modules for --prod; without a TTY it asks to
+# confirm, gets no answer and exits 0 WITHOUT pruning (published images up to
+# 2026-12-18 shipped every devDep — storybook, vite, esbuild, typescript;
+# issue #274). CI=true skips the prompt; the guard fails the build if
+# node_modules still includes devDependencies.
 RUN set -eux; \
-    pnpm install --prod --frozen-lockfile --ignore-scripts
+    CI=true pnpm install --prod --frozen-lockfile --ignore-scripts; \
+    if grep -A3 '^included:' node_modules/.modules.yaml | grep -q 'devDependencies: true'; then \
+      echo "prod prune did not run" >&2; exit 1; \
+    fi
 
 # Trim cruft before the runtime COPY.
 RUN set -eux; \
@@ -126,7 +134,14 @@ RUN set -eux; \
       -prune -exec rm -rf {} + 2>/dev/null || true
 
 # SBOM — dpkg (base) + npm (node_modules graph) + cargo (Runner crate).
-RUN syft scan dir:/app/ -o cyclonedx-json > /sbom.json
+# Catalog what is INSTALLED, not what the lockfiles declare: lockfiles list
+# every devDep / workspace-tool package whether installed or not. A dir: scan
+# reads npm packages from lockfiles only by default, so with them excluded the
+# installed-package cataloger must be enabled explicitly (else 117 of ~1400
+# installed packages are seen).
+RUN syft scan dir:/app/ --exclude '**/pnpm-lock.yaml' --exclude '**/package-lock.json' \
+      --select-catalogers '+javascript-package-cataloger' \
+      -o cyclonedx-json > /sbom.json
 
 # --- Stage 2: runtime (forge-rooted base/node-slim-trixie) -------------------
 FROM ${BASE_NODE_SLIM_REF}
