@@ -230,6 +230,27 @@ Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.
 - **Delivered by**: FG-103
 - **Covered by**: `tests/acceptance/test_FG_103_nightly-runner-disk.sh`
 
+### ci.version-audit-pins
+
+`scripts/check-upstream-versions.py` (`make check-versions`) holds one registry (`PINS`) of every hand-maintained version pin: cosign, tools baked into images (hadolint, terraform, node_exporter, gosu, Zig), parasitic upstream apps (hermes-agent), Docker Hub release lines (golang, node, python, postgres, php, nextcloud, ubuntu) and github-runner-noble's pip pins. It reads each current value from the file that owns it, compares it with upstream releases in the pin's track, and queries both OSV and the upstream repo's GitHub security advisories for the pinned version. Statuses: `vulnerable` / `behind` / `error` fail; `major-available` (newer line only) is informational. An unfixable advisory needs an explicit `accepted` reason. `--fixture` makes classification testable offline.
+
+- **Delivered by**: FG-104
+- **Covered by**: `tests/acceptance/test_FG_104_weekly-version-audit.sh`
+
+### ci.scan-published-fleet
+
+`scripts/scan-published.sh` (`make scan-published`) runs the FG-019 scan-regression gate (same baselines, same `absence.os-cves` waivers) against every image `discover-images.sh` publishes, pulled from `ghcr.io/bboortz`. Before FG-104 the gate only ran inside a few acceptance tests against local builds; on 2026-12-18, 29 of 50 published digests were red unnoticed.
+
+- **Delivered by**: FG-104
+- **Covered by**: `tests/acceptance/test_FG_104_weekly-version-audit.sh`
+
+### ci.weekly-version-audit
+
+`.github/workflows/version-audit.yml` runs `make check-versions` and `make scan-published` every Monday 05:00 UTC (and on dispatch). On failure it opens or comments on the single open issue labelled `version-audit`. Triage follows the runbook `docs/specs/version-audit.md`.
+
+- **Delivered by**: FG-104
+- **Covered by**: `tests/acceptance/test_FG_104_weekly-version-audit.sh`
+
 ### image.healthy-sidecar
 
 `healthy-scratch-trixie:2` is the most minimal possible scratch sidecar: raw `FROM scratch` + `/hc` (static Zig healthcheck binary from `bboortz/healthy`) + `/sbom.json`. No libc, no coreutils, no sleep, no wget, no shell, no OS packages at all. Uses `hc idle` (HC-006) as the container PID 1 — a single static binary that blocks on SIGTERM/SIGINT with ~0 CPU. Docker's healthcheck invokes `/hc <url>` via a shared network namespace (`network_mode: service:<name>`). Runs as uid 65532 (distroless nonroot; no /etc/passwd needed since hc doesn't do uid lookups). Image ≤ 1 MB (~400 KB actual) — **10× smaller than `busybox:latest`** (4.2 MB).

@@ -1,0 +1,102 @@
+---
+# FG-104 — weekly "are we up to date and secure?" audit.
+#
+#   1. make check-versions  — every hand-maintained pin vs upstream latest in
+#                             its track + OSV / GitHub advisories on the pin
+#   2. make scan-published  — FG-019 scan-regression gate against EVERY
+#                             published GHCR digest (nightly only covers a few)
+#
+# Either failing opens (or comments on) one open issue labelled
+# `version-audit`; triage per docs/specs/version-audit.md. Monday 05:00 UTC:
+# two hours after the 03:00 publish so the scan sees the freshest digests.
+# Report-only: never edits the repo, never blocks a merge.
+
+name: Version audit — weekly
+
+"on":
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: version-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af >/dev/null
+          df -h /
+
+      - name: Install grype
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          bash scripts/install-tool-from-docker.sh anchore/grype:latest /grype "$HOME/.local/bin/grype"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Pin freshness + advisories (make check-versions)
+        id: versions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          make check-versions > versions.md 2>&1
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          cat versions.md
+
+      - name: Published-fleet scan regression (make scan-published)
+        id: scan
+        env:
+          SCAN_PUBLISHED_PRUNE: "1"
+        run: |
+          set +e
+          make scan-published > scan.md 2>&1
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+          cat scan.md
+
+      - name: Report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSIONS_RC: ${{ steps.versions.outputs.rc }}
+          SCAN_RC: ${{ steps.scan.outputs.rc }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "# Weekly version audit — $(date -u +%F)"
+            echo
+            echo "Run: ${RUN_URL} · check-versions rc=${VERSIONS_RC} · scan-published rc=${SCAN_RC}"
+            echo "Triage: docs/specs/version-audit.md"
+            echo
+            echo "## Pins (make check-versions)"
+            echo
+            grep -E '^\||=' versions.md || cat versions.md
+            echo
+            sed -n '/^## scan-published/,$p' scan.md
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "${VERSIONS_RC}" = "0" ] && [ "${SCAN_RC}" = "0" ]; then
+            echo "::notice::version audit green"
+            exit 0
+          fi
+          gh label create version-audit --color B60205 \
+            --description "FG-104 weekly version audit findings" --force >/dev/null
+          num=$(gh issue list --label version-audit --state open --json number --jq '.[0].number // empty')
+          if [ -n "${num}" ]; then
+            gh issue comment "${num}" --body-file report.md
+          else
+            gh issue create --title "Weekly version audit: action needed" \
+              --label version-audit --body-file report.md
+          fi
+          exit 1

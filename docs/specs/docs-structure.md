@@ -24,6 +24,7 @@ layer under both plans and stories.
 | `tier-layering-model.md` | Detailed layering decisions + migration history (FG-067→FG-071). |
 | `image-dependency-graph.md` | Auto-generated Mermaid graph. **Do not hand-edit.** Regenerate with `make dep-graph`. |
 | `image-dependency-graph.svg` | Auto-generated SVG render of the Mermaid graph. **Do not hand-edit.** |
+| `version-audit.md` | FG-104 weekly version audit runbook: `make check-versions` + `make scan-published` triage. |
 | `docs-structure.md` | This file. |
 
 Adding a spec is unrestricted (any topic-named `.md`). Removing / renaming an

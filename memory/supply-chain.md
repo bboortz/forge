@@ -4,6 +4,8 @@
 
 ## Flow
 
+Weekly (FG-104): `version-audit.yml` runs `make check-versions` (pins vs upstream + OSV/GitHub advisories) and `make scan-published` (gate over every published digest). Triage runbook: `docs/specs/version-audit.md`.
+
 ```
 build  →  grype scan  →  syft SBOM  →  cosign sign  →  push  →  cosign verify (gate)
 ```

@@ -29,6 +29,7 @@ one-line-per-story status board.
 
 ### Added
 
+- **FG-104**: weekly version audit. `make check-versions` checks every hand-maintained pin against upstream releases in its track plus OSV and GitHub advisories. `make scan-published` runs the FG-019 scan-regression gate over every published digest. `version-audit.yml` runs both every Monday 05:00 UTC and opens a `version-audit` issue on findings. Runbook: `docs/specs/version-audit.md`. NEW CAPs `ci.version-audit-pins`, `ci.scan-published-fleet`, `ci.weekly-version-audit`.
 - **FG-102**: `paperclip-full-trixie` gains the build/scan agent toolchain — `make` (Debian archive), `gitleaks` (8.x secrets scanner, downloaded + SHA256-verified in the builder stage, no third-party apt repo), and `zig` (COPY'd from the forge `builder/zig-trixie` image — first consumer of the reserved `BUILDER_ZIG_REF`, no second ziglang.org pin). Complements FG-100 (git/ssh) + FG-101 (curl/gh/rsync/jq). Full-variant only. NEW CAP `image.paperclip-dev-tools`; EXT `image.paperclip-full`.
 - **FG-101**: `paperclip-full-trixie` completes its agent CLI toolset `git/curl/gh/ssh/rsync/jq` — adds `curl` + `rsync` + `jq` (Debian archive) and `gh` (GitHub CLI 2.x, downloaded + SHA256-verified in the builder stage, no third-party apt repo). git + ssh landed in FG-100. Full-variant only.
 - **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
