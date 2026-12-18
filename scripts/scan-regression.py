@@ -63,6 +63,10 @@ def resolve_image_ref(image_dir: Path) -> str:
     if not tag:
         err(f"{iy}: missing 'tag:' field")
         sys.exit(2)
+    # FG-104: scan-published scans :latest when dev's tag is not yet
+    # published (dev ahead of main); the baseline + waivers still come
+    # from this checkout.
+    tag = os.environ.get("SCAN_REGRESSION_TAG") or tag
     repo = str(data.get("repo") or image_dir.name)
     registry = os.environ.get("REGISTRY", "forge-local")
     return f"{registry}/{repo}:{tag}"
@@ -115,8 +119,13 @@ def run_grype(image_ref: str, sbom_path: Path | None = None) -> dict:
     try:
         p = subprocess.run(
             ["grype", source, "-o", "json"],
-            capture_output=True, text=True, check=True, timeout=120,
+            capture_output=True, text=True, check=True,
+            timeout=int(os.environ.get("SCAN_REGRESSION_GRYPE_TIMEOUT", "120")),
         )
+    except subprocess.TimeoutExpired as e:
+        err(f"grype timed out after {e.timeout}s on {source} "
+            "(cold vulnerability DB? raise SCAN_REGRESSION_GRYPE_TIMEOUT)")
+        sys.exit(2)
     except subprocess.CalledProcessError as e:
         err(f"grype exited {e.returncode}: {e.stderr[:200]}")
         sys.exit(2)

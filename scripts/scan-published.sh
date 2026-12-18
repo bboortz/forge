@@ -18,6 +18,14 @@
 #   SCAN_PUBLISHED_FILTER    optional ERE on image_dir to scope the run
 #   SCAN_PUBLISHED_PRUNE     1 → docker rmi each image after its scan (CI runner
 #                            disk; 50 images do not fit at once — FG-103 lesson)
+#   SCAN_REGRESSION_GRYPE_TIMEOUT  per-image grype timeout, default 600 here
+#
+# Robustness (first CI run, 2026-12-18 — 8 images "failed" with no finding):
+#   - the grype DB is fetched ONCE before the parallel scans; N cold grype
+#     processes racing the same download blew scan-regression's timeout.
+#   - an image whose dev tag is not published yet (dev ahead of main, e.g. a
+#     version bump awaiting release) is scanned at :latest, with a NOTE.
+#   - a failure without CVE lines shows the error tail, never an empty section.
 #
 # Output: one line per image + a markdown summary of failures (new CRITICALs
 # not covered by scan-baseline.json or PROMISES waivers).
@@ -43,14 +51,31 @@ if [[ "${DRY}" -eq 1 ]]; then
 fi
 
 command -v grype >/dev/null || { echo "scan-published: grype not on PATH" >&2; exit 2; }
+grype db update >/dev/null 2>&1 || grype db check >/dev/null 2>&1 \
+  || { echo "scan-published: grype vulnerability DB unavailable" >&2; exit 2; }
+export GRYPE_DB_AUTO_UPDATE=false
+export SCAN_REGRESSION_GRYPE_TIMEOUT="${SCAN_REGRESSION_GRYPE_TIMEOUT:-600}"
 
 out=$(mktemp -d); trap 'rm -rf "${out}"' EXIT
 export REGISTRY="${REGISTRY_URL}" out
 export SCAN_PUBLISHED_PRUNE="${SCAN_PUBLISHED_PRUNE:-0}"
 
 scan_one() {
-  local dir="$1" log
+  local dir="$1" ref="$2" log
   log="${out}/$(echo "${dir}" | tr '/' '_').log"
+  unset SCAN_REGRESSION_TAG
+  if ! docker manifest inspect "${REGISTRY}/${ref}" >/dev/null 2>&1; then
+    if docker manifest inspect "${REGISTRY}/${ref%:*}:latest" >/dev/null 2>&1; then
+      export SCAN_REGRESSION_TAG=latest
+      echo "${dir}: :${ref##*:} not published yet (dev ahead of main) — scanned :latest" \
+        > "${out}/$(echo "${dir}" | tr '/' '_').note"
+    else
+      echo "SKIP ${dir}"
+      echo "${dir}: neither :${ref##*:} nor :latest is published" \
+        > "${out}/$(echo "${dir}" | tr '/' '_').note"
+      return 0
+    fi
+  fi
   if python3 scripts/scan-regression.py "${dir}" > "${log}" 2>&1; then
     echo "ok   ${dir}"
   else
@@ -67,17 +92,28 @@ scan_one() {
 export -f scan_one
 
 # shellcheck disable=SC2016  # $1 expands inside the child bash, by design
-printf '%s\n' "${rows[@]%% *}" | xargs -P "${JOBS}" -I{} bash -c 'scan_one "$1"' _ {} \
+printf '%s\n' "${rows[@]}" | xargs -P "${JOBS}" -L1 bash -c 'scan_one "$1" "$2"' _ \
   | sort -k2 | tee "${out}/status.txt"
 
 fails=$(grep -c '^FAIL' "${out}/status.txt" || true)
+if compgen -G "${out}/*.note" >/dev/null; then
+  echo
+  echo "## scan-published notes"
+  echo
+  cat "${out}"/*.note | sort | sed 's/^/- /'
+fi
 echo
 echo "## scan-published: ${fails} of ${#rows[@]} published image(s) fail the scan-regression gate"
 if [[ "${fails}" -gt 0 ]]; then
   echo
   while read -r _ dir; do
     echo "### ${dir}"
-    grep -E '^\s+- ' "${out}/$(echo "${dir}" | tr '/' '_').log" | sed 's/^ */- /; s/^- - /- /' || true
+    log="${out}/$(echo "${dir}" | tr '/' '_').log"
+    if grep -qE '^\s+- (CVE|GHSA|GO)-' "${log}"; then
+      grep -E '^\s+- (CVE|GHSA|GO)-' "${log}" | sed 's/^ */- /; s/^- - /- /'
+    else
+      echo "- error (no CVE list): $(grep -v '^\s*$' "${log}" | tail -3 | tr '\n' ' ' | cut -c1-300)"
+    fi
     echo
   done < <(grep '^FAIL' "${out}/status.txt")
   echo "Triage per docs/specs/version-audit.md: fix (bump / rebuild) when a fixed version exists;"
