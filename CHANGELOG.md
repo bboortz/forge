@@ -19,7 +19,13 @@ one-line-per-story status board.
 
 ### Security
 
+- **hermes-app-trixie: `nousresearch/hermes-agent` v2026.8.13 → v1.0.7** (tag `:2026.8.13` → `:1.0.7`). The old pin was hermes-agent 0.20.1, exposed to [GHSA-8hwc-9vw4-p6q9](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-8hwc-9vw4-p6q9) (HIGH: any allowed chat user could run host shell commands through the messaging gateway, the mode this image runs in), [GHSA-jhq9-2fj9-wjvq](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-jhq9-2fj9-wjvq) (HIGH: dashboard git routes allow arbitrary file overwrite) and GHSA-rfch-f32v-386j (MEDIUM). grype High/Critical 768 → 448 (fix-available 317 → 98). Upstream migrates `~/.hermes` state on first start; operators should back up the data volume before rolling.
 - Accept Debian-unfixed CRITICALs that turned the scan-regression gate red on 29 of 50 published images (ci-nightly `check-strict` red 2026-12-18): perl `Module::Load` CVE-2026-151128/151129 (unfixed in trixie/forky/sid), curl CVE-2026-10536/11856/18924/19931/86414/8926/9079/92388 (fixed only in sid 8.24; affects build-time zig/rust builders only), mbedtls CVE-2026-115493/116375/116462 (unfixed in sid too; nextcloud-app-fpm-trixie). Four scratch images with `absence.os-cves` get dated waivers (perl is only in their builder-stage SBOM, verified by `docker export`); 20 other images get scan-baseline entries. App-level fixable CVEs (hermes, paperclip, uptime-kuma, prometheus UI deps) are NOT accepted here.
+- **cosign v2.6.5 → v2.6.6** across every workflow (`build.yml`, `ci-branch.yml`, `ci-nightly.yml`) and `make tools`. Patches [GHSA-m887-h3mp-ww97](https://github.com/sigstore/cosign/security/advisories/GHSA-m887-h3mp-ww97) (attestation payload case-insensitivity) and [GHSA-vv3j-mww7-7h5p](https://github.com/sigstore/cosign/security/advisories/GHSA-vv3j-mww7-7h5p) (RFC3161 timestamp verified against a later signature), both MEDIUM. Stays on v2.x: the other two 2026-12-03 advisories affect only v3's bundle format. Consumer verify command unchanged.
+
+### Fixed
+
+- **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
 
 ### Added
 
@@ -40,12 +46,9 @@ one-line-per-story status board.
   `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
   and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
 
-### Fixed
-
-- **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
-
 ### Changed
 
+- **Routine upstream pin refresh (2026-12-18)**: `node-exporter-scratch-trixie` v1.12.1 → **v1.13.1** (tag `:1.12` → `:1.13`; v1.13.0 reverts `node_cpu_frequency_hertz` to its pre-#3318 behavior and deprecates `nvme_namespace_capacity_bytes`, no metric removals). `github-runner-noble`: hadolint v2.15.1 → v2.16.1, terraform 1.17.2 → 1.17.3 (rebuilt on Go 1.26.11), pip ansible-lint 26.11.1 / fastapi 0.168.3 / pytest-xdist 3.9.0 / ruff 0.17.8 (OSV clean before and after). `test_FG_085` now asserts version floors instead of exact pins so future routine bumps don't need a test edit.
 - raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
   heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
   extras); FG-038 range widened to match. (FG-098 follow-up)

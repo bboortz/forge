@@ -15,8 +15,8 @@
 #
 # Toolset bake (homelab-aligned per iter-2 Q5 decision "vendor" strategy):
 #   - apt: git curl jq unzip make python3 python3-pip shellcheck dumb-init
-#   - hadolint v2.15.1 (upstream latest; was 2.12.0 in homelab)
-#   - terraform v1.17.2 (upstream latest; was 1.10.3 in homelab)
+#   - hadolint v2.16.1 (upstream latest 2026-12-18; was 2.12.0 in homelab)
+#   - terraform v1.17.3 (upstream latest 2026-12-18, built with Go 1.26.11; was 1.10.3 in homelab)
 #   - GHA runner (latest via API resolve)
 #   - pip: ansible + whatever's in requirements-dev.txt (vendored)
 #   - ansible-galaxy: collections per ansible-requirements.yml (vendored)
@@ -29,8 +29,8 @@ ARG BASE_UBUNTU_SLIM_NOBLE_REF=ghcr.io/bboortz/base/ubuntu-slim-noble:0.1
 
 # Upstream-resolved versions (bump via Forge PR; daily cron bakes newer
 # versions on each publish).
-ARG HADOLINT_VERSION=v2.15.1
-ARG TERRAFORM_VERSION=1.17.2
+ARG HADOLINT_VERSION=v2.16.1
+ARG TERRAFORM_VERSION=1.17.3
 # Empty → build-time resolve via GitHub Releases API (FG-050 pattern).
 ARG RUNNER_VERSION=
 

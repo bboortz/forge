@@ -8,11 +8,14 @@
 # are QoL, not security-mandatory. Homelab-side resync PR is paired
 # follow-up (out of scope here).
 #
-# Snapshot date: 2026-11-21.
-ansible-lint==26.11.0
-fastapi==0.165.0
+# 2026-12-18 (chore/upstream-pins-2026-12-18): ansible-lint, fastapi,
+# pytest-xdist, ruff to PyPI latest. OSV clean at old and new pins.
+#
+# Snapshot date: 2026-12-18.
+ansible-lint==26.11.1
+fastapi==0.168.3
 PyJWT==2.15.1
 pytest==9.2.0
-pytest-xdist==3.8.0
-ruff==0.17.6
+pytest-xdist==3.9.0
+ruff==0.17.8
 yamllint==1.38.0
