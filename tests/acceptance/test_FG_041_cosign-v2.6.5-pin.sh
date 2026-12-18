@@ -6,7 +6,11 @@
 #         sign.cosign-local-dev (EXT)
 #
 # Validates FG-041: cosign pin bumped v2.4.3 → v2.6.5 to patch
-# GHSA-fx35-mq7g-6g98 (HIGH verification-bypass). All references
+# GHSA-fx35-mq7g-6g98 (HIGH verification-bypass); renewed v2.6.5 →
+# v2.6.6 on 2026-12-18 (fix/cosign-v2.6.6-ghsa) to patch
+# GHSA-m887-h3mp-ww97 + GHSA-vv3j-mww7-7h5p (both MEDIUM, old
+# attestation format). File name keeps the FG-041 slug so CAP links stay
+# stable; EXPECTED_PIN is the source of truth. All references
 # across workflows + Makefile cite the same version. Drift-gate:
 # fails ≤ 7 days before supply-chain.md's review date so the next
 # deadline doesn't slip past unnoticed.
@@ -18,10 +22,10 @@ say()  { printf '\n\033[1;36m[FG-041]\033[0m %s\n' "$*"; }
 pass() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 fail() { printf '  \033[31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 
-EXPECTED_PIN="v2.6.5"
+EXPECTED_PIN="v2.6.6"
 
 # -----------------------------------------------------------------------------
-# Section 1 — every cosign reference across the repo pins v2.6.5
+# Section 1 — every cosign reference across the repo pins EXPECTED_PIN
 # -----------------------------------------------------------------------------
 say "1. every cosign version reference pins ${EXPECTED_PIN}"
 
@@ -60,7 +64,7 @@ fi
 pass "${#refs[@]} distinct reference(s), all ${EXPECTED_PIN}"
 
 # -----------------------------------------------------------------------------
-# Section 2 — memory/supply-chain.md cites v2.6.5 (doc ↔ pin consistency)
+# Section 2 — memory/supply-chain.md cites EXPECTED_PIN (doc ↔ pin consistency)
 # -----------------------------------------------------------------------------
 say "2. memory/supply-chain.md cites ${EXPECTED_PIN}"
 grep -qF "${EXPECTED_PIN}" memory/supply-chain.md \
