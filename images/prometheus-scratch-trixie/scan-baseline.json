@@ -1,12 +1,6 @@
 {
   "version": 1,
-  "critical_cves": [
-    "GHSA-jqcg-44mw-7w3h",
-    "GHSA-pqg4-j6r4-53mv",
-    "GHSA-xv26-6w52-cph6",
-    "GO-2026-6604",
-    "GO-2026-6612"
-  ],
-  "generated_at": "2026-11-15T10:20:56Z",
+  "critical_cves": [],
+  "generated_at": "2026-12-18T18:06:35Z",
   "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
 }
