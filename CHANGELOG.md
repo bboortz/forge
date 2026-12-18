@@ -17,6 +17,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Security
+
+- Waive CVE-2026-151128 + CVE-2026-151129 (perl `Module::Load`, CRITICAL, unfixed in all Debian suites) on `base/python-scratch-trixie`, `base/scratch-trixie`, `nginx-scratch-trixie`, `postgres-scratch-trixie`. perl is present only in the embedded builder-stage dpkg SBOM; the scratch runtimes ship no perl. Unblocks ci-nightly `check-strict` (red 2026-12-18). Waivers expire 2027-03-18.
+
 ### Fixed
 
 - **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
