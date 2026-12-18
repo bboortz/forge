@@ -4,8 +4,10 @@
     "GHSA-23hp-3jrh-7fpw",
     "GHSA-2943-5xfg-gq5f",
     "GHSA-66mm-25pp-rfff",
+    "GHSA-ghv9-86vm-4v8m",
+    "GHSA-qmhq-mh7j-xr7c",
     "GHSA-xq3m-2v4x-88gg"
   ],
-  "generated_at": "2026-11-14T11:37:28Z",
+  "generated_at": "2026-12-18T18:08:37Z",
   "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
 }
