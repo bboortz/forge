@@ -108,6 +108,18 @@ got=$(grep -c '^ghcr\.io/bboortz/' "${TMP}/dry.txt" || true)
 shellcheck scripts/scan-published.sh || fail "scan-published.sh not shellcheck-clean"
 pass "${got}/${want} published images in scope; shellcheck clean"
 
+# 7b. robustness learned on the first CI run (2026-12-18): 8 images "failed"
+# with an empty finding list — parallel cold grype DB downloads timing out,
+# and dev tags not yet published.
+SP=scripts/scan-published.sh
+grep -q 'grype db update' "${SP}" || fail "${SP}: must fetch the grype DB once before parallel scans"
+grep -q 'GRYPE_DB_AUTO_UPDATE=false' "${SP}" || fail "${SP}: parallel scans must not re-download the DB"
+grep -q 'SCAN_REGRESSION_TAG=latest' "${SP}" || fail "${SP}: unpublished dev tag must fall back to :latest"
+grep -q 'error (no CVE list)' "${SP}" || fail "${SP}: a failure without CVE lines must show its error"
+grep -q 'SCAN_REGRESSION_TAG' scripts/scan-regression.py || fail "scan-regression.py: SCAN_REGRESSION_TAG override missing"
+grep -q 'TimeoutExpired' scripts/scan-regression.py || fail "scan-regression.py: grype timeout must be reported, not a traceback"
+pass "DB pre-fetch, unpublished-tag fallback, error tails"
+
 # --- (8) weekly workflow + make targets ---
 say "8. weekly version-audit workflow + make targets"
 WF=.github/workflows/version-audit.yml
