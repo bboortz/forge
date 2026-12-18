@@ -20,24 +20,31 @@
 # adds: the signed identity + a daily apt-upgrade overlay on top.
 #
 # Version pin (handoff RK3 — state-schema drift): the literal tag pins the
-# the v2026.8.13 CalVer release at a tested point. Bumping = edit this one FROM
+# the v1.0.7 semver release at a tested point. Bumping = edit this one FROM
 # line. Operators who run a different local ~/.hermes schema should build
 # with the upstream tag matching their install before trusting it against
-# the original data dir. The forge repo publishes `:2026.8.13`;
+# the original data dir. The forge repo publishes `:1.0.7`;
 # daily cron re-pulls the pinned upstream tag's digest.
+#
+# 2026-12-18 security bump v2026.8.13 (hermes-agent 0.20.1) → v1.0.7
+# (hermes-agent 1.0.6): fixes GHSA-8hwc-9vw4-p6q9 (HIGH, gateway chat user
+# runs host shell commands via /goal gate add), GHSA-jhq9-2fj9-wjvq (HIGH,
+# dashboard git routes allow arbitrary file overwrite) and
+# GHSA-rfch-f32v-386j (MEDIUM, plugin enable-gate bypass). Upstream
+# migrates ~/.hermes state automatically on first start (v1.0 notes).
 #
 # Upstream's ENTRYPOINT (docker/entrypoint-dispatch.sh → s6 /init) + CMD
 # are inherited verbatim. The operator sets `command: gateway run` +
 # API_SERVER_* env in compose (handoff §5.1); this image does not override.
 
-FROM nousresearch/hermes-agent:v2026.8.13
+FROM nousresearch/hermes-agent:v1.0.7
 
 ARG GIT_SHA=unknown
 ARG BUILD_TIMESTAMP=unknown
 
 LABEL org.opencontainers.image.source="https://github.com/bboortz/forge"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
-LABEL org.opencontainers.image.description="Nous Research Hermes agent engine (Debian trixie) with forge daily apt-upgrade overlay. Direct-FROM-upstream nousresearch/hermes-agent:v2026.8.13 (v2026.8.13 CalVer release); forge-signed. Inherits upstream s6-overlay entrypoint + gateway CMD verbatim."
+LABEL org.opencontainers.image.description="Nous Research Hermes agent engine (Debian trixie) with forge daily apt-upgrade overlay. Direct-FROM-upstream nousresearch/hermes-agent:v1.0.7 (v1.0.7 semver release); forge-signed. Inherits upstream s6-overlay entrypoint + gateway CMD verbatim."
 LABEL org.opencontainers.image.revision="${GIT_SHA}"
 LABEL org.opencontainers.image.created="${BUILD_TIMESTAMP}"
 
