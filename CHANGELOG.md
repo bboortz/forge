@@ -17,6 +17,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Added
+
+- **FG-104**: weekly version audit. `make check-versions` checks every hand-maintained pin against upstream releases in its track plus OSV and GitHub advisories. `make scan-published` runs the FG-019 scan-regression gate over every published digest. `version-audit.yml` runs both every Monday 05:00 UTC and opens a `version-audit` issue on findings. Runbook: `docs/specs/version-audit.md`. NEW CAPs `ci.version-audit-pins`, `ci.scan-published-fleet`, `ci.weekly-version-audit`.
+
 ### Fixed
 
 - **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
