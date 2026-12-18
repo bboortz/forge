@@ -75,11 +75,25 @@ def staged_files_from_git() -> list[Path]:
     return paths
 
 
+def _commit_msg_file() -> Path:
+    """Resolve COMMIT_EDITMSG via git so linked worktrees work too (there,
+    `.git` is a file pointing at .git/worktrees/<name>/, not a directory)."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--git-path", "COMMIT_EDITMSG"],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        path = Path(out)
+        return path if path.is_absolute() else REPO_ROOT / path
+    except (OSError, subprocess.CalledProcessError):
+        return REPO_ROOT / ".git" / "COMMIT_EDITMSG"
+
+
 def commit_message_allows_modify() -> bool:
     """Pre-commit runs before the message is finalized, but if a message file
     is available (COMMIT_EDITMSG) we can read it. For `git commit -m "..."`
     the message is also written to COMMIT_EDITMSG before the hooks run."""
-    msg_file = REPO_ROOT / ".git" / "COMMIT_EDITMSG"
+    msg_file = _commit_msg_file()
     if msg_file.exists():
         try:
             return "--allow-modify" in msg_file.read_text()
@@ -89,7 +103,7 @@ def commit_message_allows_modify() -> bool:
 
 
 def commit_message_allows_breaking() -> bool:
-    msg_file = REPO_ROOT / ".git" / "COMMIT_EDITMSG"
+    msg_file = _commit_msg_file()
     if msg_file.exists():
         try:
             return "--allow-breaking" in msg_file.read_text()

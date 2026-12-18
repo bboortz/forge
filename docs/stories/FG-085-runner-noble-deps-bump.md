@@ -1,7 +1,7 @@
 ---
 id: FG-085
 slug: runner-noble-deps-bump
-status: ready
+status: shipped
 owner: bboortz
 created: 2026-11-21
 ---
