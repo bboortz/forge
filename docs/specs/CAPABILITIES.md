@@ -48,7 +48,7 @@ grype scans every built image. The JSON result is attached to the digest as an O
 
 ### sign.cosign-keyless-oidc
 
-In GitHub Actions, cosign signs the digest keylessly, using the workflow's OIDC token. FG-041 bumped the pinned cosign binary to v2.6.5 (patches GHSA-fx35-mq7g-6g98, a HIGH verification-bypass CVE). FG-094 confirmed the OIDC subject carries the branch suffix the scheduled workflow runs from (today `refs/heads/dev` per SH-029); the regex-based verifier CAP (`sign.cert-identity-regex`) absorbs this without a signer-side change.
+In GitHub Actions, cosign signs the digest keylessly, using the workflow's OIDC token. FG-041 bumped the pinned cosign binary to v2.6.5 (patches GHSA-fx35-mq7g-6g98, a HIGH verification-bypass CVE); renewed to v2.6.6 on 2026-12-18 (patches GHSA-m887-h3mp-ww97 + GHSA-vv3j-mww7-7h5p). FG-094 confirmed the OIDC subject carries the branch suffix the scheduled workflow runs from (today `refs/heads/dev` per SH-029); the regex-based verifier CAP (`sign.cert-identity-regex`) absorbs this without a signer-side change.
 
 - **Delivered by**: FG-001
 - **Extended by**: FG-041 (cosign pin v2.4.3 → v2.6.5), FG-094 (signer unchanged; verifier moved to regex identity)
@@ -71,7 +71,7 @@ For out-of-CI development, `make sign-local` uses a local cosign key pair under 
 
 ### ci.cosign-pin-drift-gate
 
-`tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh` enforces three invariants on the cosign pin: (1) every workflow + `Makefile` + `scripts/` reference to a cosign version cites the same version (`v2.6.5`); (2) the review date in `memory/supply-chain.md` is strictly in the future; (3) **fails the build 7 days before the review date** so the operator ships a renew/upgrade/migrate decision before silent drift. Testable via `FG_041_TODAY=YYYY-MM-DD` env override. Replaces the "operator remembers to re-check the cosign pin" pattern with a CI gate.
+`tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh` enforces three invariants on the cosign pin: (1) every workflow + `Makefile` + `scripts/` reference to a cosign version cites the same version (`EXPECTED_PIN`, currently `v2.6.6`); (2) the review date in `memory/supply-chain.md` is strictly in the future; (3) **fails the build 7 days before the review date** so the operator ships a renew/upgrade/migrate decision before silent drift. Testable via `FG_041_TODAY=YYYY-MM-DD` env override. Replaces the "operator remembers to re-check the cosign pin" pattern with a CI gate.
 
 - **Delivered by**: FG-041
 - **Covered by**: `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh`
