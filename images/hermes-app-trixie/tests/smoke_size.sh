@@ -6,7 +6,7 @@
 set -euo pipefail
 
 IMAGE_NAME="${IMAGE_NAME:-hermes-app-trixie}"
-IMAGE_TAG="${IMAGE_TAG:-2026.8.13}"
+IMAGE_TAG="${IMAGE_TAG:-1.0.7}"
 REGISTRY="${REGISTRY:-forge-local}"
 IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
 BUDGET_RATIO_NUM="${BUDGET_RATIO_NUM:-12}"
