@@ -19,6 +19,7 @@ one-line-per-story status board.
 
 ### Security
 
+- Accept Debian-unfixed CRITICALs that turned the scan-regression gate red on 29 of 50 published images (ci-nightly `check-strict` red 2026-12-18): perl `Module::Load` CVE-2026-151128/151129 (unfixed in trixie/forky/sid), curl CVE-2026-10536/11856/18924/19931/86414/8926/9079/92388 (fixed only in sid 8.24; affects build-time zig/rust builders only), mbedtls CVE-2026-115493/116375/116462 (unfixed in sid too; nextcloud-app-fpm-trixie). Four scratch images with `absence.os-cves` get dated waivers (perl is only in their builder-stage SBOM, verified by `docker export`); 20 other images get scan-baseline entries. App-level fixable CVEs (hermes, paperclip, uptime-kuma, prometheus UI deps) are NOT accepted here.
 - **hermes-app-trixie: `nousresearch/hermes-agent` v2026.8.13 → v1.0.7** (tag `:2026.8.13` → `:1.0.7`). The old pin was hermes-agent 0.20.1, exposed to [GHSA-8hwc-9vw4-p6q9](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-8hwc-9vw4-p6q9) (HIGH: any allowed chat user could run host shell commands through the messaging gateway, the mode this image runs in), [GHSA-jhq9-2fj9-wjvq](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-jhq9-2fj9-wjvq) (HIGH: dashboard git routes allow arbitrary file overwrite) and GHSA-rfch-f32v-386j (MEDIUM). grype High/Critical 768 → 448 (fix-available 317 → 98). Upstream migrates `~/.hermes` state on first start; operators should back up the data volume before rolling.
 
 ### Fixed
@@ -30,15 +31,6 @@ one-line-per-story status board.
 - **FG-102**: `paperclip-full-trixie` gains the build/scan agent toolchain — `make` (Debian archive), `gitleaks` (8.x secrets scanner, downloaded + SHA256-verified in the builder stage, no third-party apt repo), and `zig` (COPY'd from the forge `builder/zig-trixie` image — first consumer of the reserved `BUILDER_ZIG_REF`, no second ziglang.org pin). Complements FG-100 (git/ssh) + FG-101 (curl/gh/rsync/jq). Full-variant only. NEW CAP `image.paperclip-dev-tools`; EXT `image.paperclip-full`.
 - **FG-101**: `paperclip-full-trixie` completes its agent CLI toolset `git/curl/gh/ssh/rsync/jq` — adds `curl` + `rsync` + `jq` (Debian archive) and `gh` (GitHub CLI 2.x, downloaded + SHA256-verified in the builder stage, no third-party apt repo). git + ssh landed in FG-100. Full-variant only.
 - **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
-
-### Changed
-
-- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
-  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
-  extras); FG-038 range widened to match. (FG-098 follow-up)
-
-### Added
-
 - **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4
   images for the homelab mobile agent control plane — `paperclip-slim-trixie`
   (Paperclip control plane + PWA dashboard, built from `paperclipai/paperclip`
@@ -47,9 +39,16 @@ one-line-per-story status board.
   (parasitic-upstream `FROM nousresearch/hermes-agent:v2026.8.13` + daily
   apt-upgrade). NEW CAPs `image.paperclip-slim`, `image.hermes-app-trixie`;
   EXT `arch.parasitic-upstream-runtime`, `build.from-node-source`.
+- **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
+  wired into `check-docs` as a fifth sibling delegate alongside
+  `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
+  and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
 
 ### Changed
 
+- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
+  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
+  extras); FG-038 range widened to match. (FG-098 follow-up)
 - widen `debian-slim-sid` size budget to base×2.0 to absorb rolling-tag
   drift on the sid base image, fixing the size-gate false positive (b0addd1)
 - repin shepherd reusable workflows to v0.13.6-rc8 (a115904)
@@ -67,13 +66,6 @@ one-line-per-story status board.
   directly, and the `gitleaks-system` framework hook moved to pre-push-only
   (as the `--no-verify` bypass safety net), since staged secret coverage now
   comes from `COMMIT_STEPS`.
-
-### Added
-
-- **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
-  wired into `check-docs` as a fifth sibling delegate alongside
-  `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
-  and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
 
 ## [v0.1.19] - Backfill
 
