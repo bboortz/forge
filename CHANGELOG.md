@@ -19,7 +19,7 @@ one-line-per-story status board.
 
 ### Security
 
-- Waive CVE-2026-151128 + CVE-2026-151129 (perl `Module::Load`, CRITICAL, unfixed in all Debian suites) on `base/python-scratch-trixie`, `base/scratch-trixie`, `nginx-scratch-trixie`, `postgres-scratch-trixie`. perl is present only in the embedded builder-stage dpkg SBOM; the scratch runtimes ship no perl. Unblocks ci-nightly `check-strict` (red 2026-12-18). Waivers expire 2027-03-18.
+- Accept Debian-unfixed CRITICALs that turned the scan-regression gate red on 29 of 50 published images (ci-nightly `check-strict` red 2026-12-18): perl `Module::Load` CVE-2026-151128/151129 (unfixed in trixie/forky/sid), curl CVE-2026-10536/11856/18924/19931/86414/8926/9079/92388 (fixed only in sid 8.24; affects build-time zig/rust builders only), mbedtls CVE-2026-115493/116375/116462 (unfixed in sid too; nextcloud-app-fpm-trixie). Four scratch images with `absence.os-cves` get dated waivers (perl is only in their builder-stage SBOM, verified by `docker export`); 20 other images get scan-baseline entries. App-level fixable CVEs (hermes, paperclip, uptime-kuma, prometheus UI deps) are NOT accepted here.
 
 ### Fixed
 
