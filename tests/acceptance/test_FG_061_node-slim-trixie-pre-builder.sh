@@ -71,7 +71,7 @@ say "7. Full build + smoke suite (skip in fast-mode)"
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/node-slim-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/node-slim-trixie >/dev/null \
     || fail "node-slim-trixie build failed"
   for s in images/pre-builder/node-slim-trixie/tests/smoke_*.sh; do
     IMAGE_NAME=pre-builder/node-slim-trixie IMAGE_TAG=latest bash "${s}" >/dev/null \

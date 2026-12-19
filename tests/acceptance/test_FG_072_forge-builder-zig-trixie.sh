@@ -157,13 +157,13 @@ say "11. Build + smokes for zig-slim-trixie + builder/zig-trixie (skip in fast-m
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/zig-slim-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/zig-slim-trixie >/dev/null \
     || fail "zig-slim-trixie build failed"
   for s in images/pre-builder/zig-slim-trixie/tests/smoke_*.sh; do
     IMAGE_NAME=pre-builder/zig-slim-trixie IMAGE_TAG=latest bash "${s}" >/dev/null \
       || fail "smoke failed: ${s}"
   done
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/zig-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/zig-trixie >/dev/null \
     || fail "builder/zig-trixie build failed (dogfood)"
   for s in images/builder/zig-trixie/tests/smoke_*.sh; do
     IMAGE_NAME=builder/zig-trixie IMAGE_TAG=0.1 bash "${s}" >/dev/null \

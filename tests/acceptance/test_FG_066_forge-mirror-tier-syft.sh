@@ -142,17 +142,17 @@ say "10. Full build + smokes for mirror/syft + 3 flipped builders (skip in fast-
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh mirror/syft >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh mirror/syft >/dev/null \
     || fail "mirror/syft build failed"
   for s in images/mirror/syft/tests/smoke_*.sh; do
     IMAGE_NAME=mirror/syft IMAGE_TAG=latest bash "${s}" >/dev/null \
       || fail "mirror/syft smoke failed: ${s}"
   done
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/python-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/python-trixie >/dev/null \
     || fail "builder/python-trixie build failed (mirror/syft consumer)"
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/go-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/go-trixie >/dev/null \
     || fail "builder/go-trixie build failed"
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/node-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/node-trixie >/dev/null \
     || fail "builder/node-trixie build failed"
   pass "all 4 images built + mirror/syft smokes green"
 fi

@@ -52,6 +52,7 @@ one-line-per-story status board.
 
 ### Changed
 
+- **`github-runner-noble`: hadolint v2.16.1 → v2.17.0** (released 2026-12-18; flagged `behind` by the weekly version audit). Rule fixes only (DL3002 resolves `USER` inherited from a parent stage, DL3028, DL3060). PROMISES 0.4 → 0.5 for the version banner.
 - **Routine upstream pin refresh (2026-12-18)**: `node-exporter-scratch-trixie` v1.12.1 → **v1.13.1** (tag `:1.12` → `:1.13`; v1.13.0 reverts `node_cpu_frequency_hertz` to its pre-#3318 behavior and deprecates `nvme_namespace_capacity_bytes`, no metric removals). `github-runner-noble`: hadolint v2.15.1 → v2.16.1, terraform 1.17.2 → 1.17.3 (rebuilt on Go 1.26.11), pip ansible-lint 26.11.1 / fastapi 0.168.3 / pytest-xdist 3.9.0 / ruff 0.17.8 (OSV clean before and after). `test_FG_085` now asserts version floors instead of exact pins so future routine bumps don't need a test edit.
 - raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
   heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI

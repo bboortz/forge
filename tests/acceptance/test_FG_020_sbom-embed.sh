@@ -131,7 +131,7 @@ pass "Debian backports honored via SBOM matcher"
 # Section 5 — externally-sourced images fall back gracefully (no SBOM, no error)
 # -----------------------------------------------------------------------------
 say "5. externally-sourced image fallback (beaconry-telegram-mock)"
-bash scripts/build-image.sh beaconry-telegram-mock >/dev/null 2>&1
+bash scripts/build-image.sh beaconry-telegram-mock >/dev/null
 out=$(python3 scripts/scan-regression.py beaconry-telegram-mock 2>&1 || true)
 if echo "${out}" | grep 'using embedded SBOM' >/dev/null; then
   echo "  ✗ beaconry-telegram-mock unexpectedly has an embedded SBOM" >&2
