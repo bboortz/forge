@@ -70,6 +70,9 @@ PINS: list[Pin] = [
         accepted={"GHSA-wfqv-66vq-46rm": "LOW; fixed only in v3 (3.0.5), never on v2 — rides the "
                   "2027-05-17 v3 migration review in memory/supply-chain.md"},
         note="v2 line by policy (memory/supply-chain.md); v3 is a review-date decision"),
+    Pin("shellcheck", "scripts/install-shellcheck.sh", r'^SHELLCHECK_VERSION="v(\d+\.\d+\.\d+)"',
+        "github:koalaman/shellcheck",
+        note="CI lint (#281); bump SHELLCHECK_SHA256 together with it"),
     # --- tools baked into images --------------------------------------------
     Pin("hadolint", "images/github-runner-noble/Dockerfile", r"^ARG HADOLINT_VERSION=v(\S+)",
         "github:hadolint/hadolint"),

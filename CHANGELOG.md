@@ -28,6 +28,7 @@ one-line-per-story status board.
 
 ### Fixed
 
+- **CI ShellCheck install no longer depends on Docker Hub**: every CI job pulled `koalaman/shellcheck:v0.12.0` from Docker Hub (#281), and anonymous pulls from shared runner IPs hit `429 Too Many Requests` (ci-branch 50494809179). New `scripts/install-shellcheck.sh` installs the upstream GitHub release tarball verified against a pinned SHA256, with Docker Hub as the fallback. `install-tool-from-docker.sh` now backs off 15/30/45 s over 4 attempts (was 5/10 s over 3). `make check-versions` tracks the ShellCheck pin.
 - **Registry 5xx no longer fails a build outright**: `scripts/build-image.sh`'s SH-019 retry (previously HTTP 429 only) also retries a registry's own 502/503/504 on a manifest/blob request, matched on the registry-response line so other failures still fail fast. ci-branch 50484231977 (FG-095) died on one Docker Hub `502 Bad Gateway`.
 
 ## [v0.1.31] - 2026-12-19
