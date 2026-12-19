@@ -9,9 +9,12 @@
 # The main branch has two protection layers:
 #   1. Repository ruleset (2025 system) requires status check
 #      "Acceptance aggregate (all green)". Satisfied by dev HEAD.
-#   2. Classic branch protection requires status check "resolve-pr"
+#   2. Classic branch protection required status check "resolve-pr"
 #      (shepherd-gates app 15368). ONLY produced on pull_request events —
-#      never on direct pushes.
+#      never on direct pushes. As of 2026-12-19 its required-checks list is
+#      empty (v0.1.31/v0.1.32 merged without resolve-pr), and shepherd-gates
+#      no longer runs on PRs into main (it waited on bot-run approval and
+#      expired red on every release PR).
 #
 # SH-041 (2026-11-22) deleted the FG-087 PR-based release flow assuming
 # only the ruleset applied. That was wrong — classic protection still
