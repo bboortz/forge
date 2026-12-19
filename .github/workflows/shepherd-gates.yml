@@ -7,6 +7,13 @@ name: shepherd-gates
 "on":
   pull_request:
     types: [opened, synchronize, reopened, labeled]
+    # Skip release PRs (dev → main; the only PRs into main). ci-release opens
+    # them as github-actions[bot], whose runs need manual approval here.
+    # Unapproved, every release PR showed a red "required approval but was
+    # not approved before it expired" run (e.g. 50505703083). A job-level
+    # `if:` can't help: approval is requested before jobs are evaluated.
+    # Release PRs never carry the shepherd-agent label, so nothing is lost.
+    branches-ignore: [main]
   workflow_run:
     workflows: ["shepherd"]
     types: [completed]
