@@ -189,15 +189,15 @@ say "13. Full build + smokes for go-slim-trixie + FBG + FBN (skip in fast-mode)"
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/go-slim-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/go-slim-trixie >/dev/null \
     || fail "go-slim-trixie build failed"
   for s in images/pre-builder/go-slim-trixie/tests/smoke_*.sh; do
     IMAGE_NAME=pre-builder/go-slim-trixie IMAGE_TAG=latest bash "${s}" >/dev/null \
       || fail "smoke failed: ${s}"
   done
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/go-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/go-trixie >/dev/null \
     || fail "builder/go-trixie build failed (dogfood)"
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/node-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/node-trixie >/dev/null \
     || fail "builder/node-trixie build failed (dogfood)"
   pass "all three images built + smokes green"
 fi
