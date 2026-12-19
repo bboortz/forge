@@ -20,7 +20,7 @@ pass "node-exporter stdlib = ${sv}"
 
 say "2. --version output preserved across migration"
 out=$(docker run --rm forge-local/node-exporter-scratch-trixie:1.13 --version 2>&1 | head -1)
-echo "${out}" | grep -q "node_exporter, version 1.13.1" \
+echo "${out}" | grep "node_exporter, version 1.13.1" >/dev/null \
   || fail "node-exporter --version unexpected: ${out}"
 pass "--version preserved: ${out}"
 

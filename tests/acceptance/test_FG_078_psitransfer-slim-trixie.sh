@@ -58,9 +58,9 @@ pass "drift guard green"
 # --- (6) dep graph includes psitransfer under L4 + source edge from L0.1 ---
 say "6. dep graph: psitransfer-slim-trixie in L4 + L0.1 source edge"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${_graph}" | grep -q 'psitransfer-slim-trixie:::' \
+echo "${_graph}" | grep 'psitransfer-slim-trixie:::' >/dev/null \
   || fail "dep graph missing psitransfer-slim-trixie L4 node"
-echo "${_graph}" | grep -qE 'SRC_GH_PSI_4WARD_PSITRANSFER.*psitransfer-slim-trixie' \
+echo "${_graph}" | grep -E 'SRC_GH_PSI_4WARD_PSITRANSFER.*psitransfer-slim-trixie' >/dev/null \
   || fail "dep graph missing L0.1 psi-4ward/psitransfer → psitransfer-slim-trixie edge"
 pass "dep graph edges present"
 

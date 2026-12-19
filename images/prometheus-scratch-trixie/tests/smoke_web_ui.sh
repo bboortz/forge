@@ -98,7 +98,7 @@ echo "  ✓ GET /classic/graph returns ${classic_code} (upstream-parity; Debian 
 # 2d. No 'error reading base template' in logs (FG-039 regression guard —
 # would appear if /classic/graph was still mapped to the Go template engine
 # but the templates were missing on disk).
-if docker logs "${CID}" 2>&1 | grep -q 'error reading base template'; then
+if docker logs "${CID}" 2>&1 | grep 'error reading base template' >/dev/null; then
   echo "  ✗ 'error reading base template' found in container logs" >&2
   docker logs "${CID}" 2>&1 | grep 'error reading base template' | head -3 >&2
   exit 1

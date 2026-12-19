@@ -26,7 +26,7 @@ for k, v in _UPSTREAM_SOURCES.items():
     assert all(isinstance(c, str) for c in v), f'{k!r}: list must contain str consumer names'
     assert len(v) >= 1, f'{k!r}: must have ≥1 declared consumer'
 print('shape ok')
-" | grep -q 'shape ok' \
+" | grep 'shape ok' >/dev/null \
   || fail "_UPSTREAM_SOURCES value shape invalid"
 pass "inventory present + shape correct (${n} entries)"
 
@@ -35,7 +35,7 @@ say "2. verify-source-inventory.py exits 0 on current HEAD"
 python3 scripts/verify-source-inventory.py >/dev/null \
   || fail "verify-source-inventory.py failed on current fleet"
 # Also asserts stdout contains the "ok" banner.
-python3 scripts/verify-source-inventory.py 2>&1 | grep -q 'verify-source-inventory: ok' \
+python3 scripts/verify-source-inventory.py 2>&1 | grep 'verify-source-inventory: ok' >/dev/null \
   || fail "verifier output missing 'ok' banner"
 pass "verifier green on current HEAD"
 
@@ -69,7 +69,7 @@ if [[ $rc -eq 0 ]]; then
   echo "${out}" >&2
   fail "synthetic drift (missing inventory entry) did not trigger failure"
 fi
-echo "${out}" | grep -qE 'not in inventory|not-registered-source' \
+echo "${out}" | grep -E 'not in inventory|not-registered-source' >/dev/null \
   || { echo "${out}" >&2; fail "failure message didn't flag the missing entry"; }
 pass "missing-inventory-entry drift detected"
 
@@ -114,23 +114,23 @@ if [[ $rc -eq 0 ]]; then
 fi
 # Either "consumer drift" OR "inventory drift" (stale bogus-image-name) works —
 # both indicate the two-way check fired.
-echo "${out}" | grep -qE 'consumer drift|inventory drift' \
+echo "${out}" | grep -E 'consumer drift|inventory drift' >/dev/null \
   || { echo "${out}" >&2; fail "failure message didn't flag consumer/inventory drift"; }
 pass "undeclared-consumer / stale-inventory drift detected"
 
 # --- (5) dep-graph L0.1 subgraph + edges ---
 say "5. dep graph emits L0.1 subgraph with ≥10 source nodes + representative edges"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${_graph}" | grep -q 'subgraph L0_1_sources' \
+echo "${_graph}" | grep 'subgraph L0_1_sources' >/dev/null \
   || fail "dep graph missing L0_1_sources subgraph"
 # Count SRC_* nodes inside the L0.1 subgraph block.
 _src_count=$(echo "${_graph}" | awk '/subgraph L0_1_sources/,/^    end$/' | grep -cE '^\s+SRC_[A-Z0-9_]+\[')
 [[ "${_src_count}" -ge 10 ]] \
   || fail "L0.1 subgraph has ${_src_count} source nodes, want ≥10"
 # Representative edges.
-echo "${_graph}" | grep -qE 'SRC_GH_BBOORTZ_BEACONRY -\.-> beaconry-' \
+echo "${_graph}" | grep -E 'SRC_GH_BBOORTZ_BEACONRY -\.-> beaconry-' >/dev/null \
   || fail "L0.1 edge missing: beaconry-* consumers"
-echo "${_graph}" | grep -qE 'SRC_ZIGLANG_ORG_DOWNLOAD -\.-> pre-builder_zig_slim_trixie' \
+echo "${_graph}" | grep -E 'SRC_ZIGLANG_ORG_DOWNLOAD -\.-> pre-builder_zig_slim_trixie' >/dev/null \
   || fail "L0.1 edge missing: pre-builder/zig-slim-trixie ← ziglang.org/download"
 pass "L0.1 subgraph present with ${_src_count} sources + edges"
 

@@ -49,7 +49,7 @@ say "2b. derivative with forge-local baseline skips buildx (daemon-only FROM)"
 grep -q '_HAS_LOCAL_DEP' scripts/build-image.sh || {
   echo "  ✗ scripts/build-image.sh missing local-dep fallback guard" >&2; exit 1;
 }
-grep -qE 'image_yaml_depends.*grep -q' scripts/build-image.sh || {
+grep -qE 'image_yaml_depends.*\| *grep ' scripts/build-image.sh || {
   echo "  ✗ fallback guard doesn't test depends_on presence" >&2; exit 1;
 }
 pass "forge-local baseline triggers classic docker build for derivatives"

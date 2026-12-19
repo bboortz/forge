@@ -60,7 +60,7 @@ _arch_builder_dirs=(images/builder/archlinux-*)
 if [[ -d "${_arch_builder_dirs[0]}" ]]; then
   fail "images/builder/archlinux-* exists — Arch is an OS family, no builder expected"
 fi
-if bash scripts/discover-images.sh builders 2>&1 | jq -r '.include[].image_dir' | grep -q archlinux; then
+if bash scripts/discover-images.sh builders 2>&1 | jq -r '.include[].image_dir' | grep archlinux >/dev/null; then
   fail "discover-images.sh builders mode contains an archlinux image"
 fi
 pass "no builder/archlinux-*; L2 Arch not spawned"
@@ -85,10 +85,10 @@ pass "conformance + traceability green"
 say "7. dep graph: pre-builder/archlinux in L1, base/archlinux in L3"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
 echo "${_graph}" | awk '/subgraph L1_prebuilders/,/^\s*end\s*$/' \
-  | grep -qE 'pre-builder_archlinux\["pre-builder/archlinux"\]:::prebuilder' \
+  | grep -E 'pre-builder_archlinux\["pre-builder/archlinux"\]:::prebuilder' >/dev/null \
   || fail "L1 subgraph missing pre-builder_archlinux"
 echo "${_graph}" | awk '/subgraph L3_baseline/,/^\s*end\s*$/' \
-  | grep -qE 'base_archlinux\["base/archlinux"\]:::baseline' \
+  | grep -E 'base_archlinux\["base/archlinux"\]:::baseline' >/dev/null \
   || fail "L3 subgraph missing base_archlinux"
 pass "both nodes present with normalized ids"
 

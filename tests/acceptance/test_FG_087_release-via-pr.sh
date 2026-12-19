@@ -92,8 +92,8 @@ grep -q '^### ci\.release-via-pr' docs/specs/CAPABILITIES.md \
   || fail "docs/specs/CAPABILITIES.md missing ### ci.release-via-pr"
 # Guard against the SH-041 pattern: CAP text that still points at release.yml
 # after that file no longer exists.
-if grep -A4 '^### ci\.release-via-pr' docs/specs/CAPABILITIES.md | grep -q 'release\.yml' \
-   && ! grep -A4 '^### ci\.release-via-pr' docs/specs/CAPABILITIES.md | grep -q 'ci-release\.yml'; then
+if grep -A4 '^### ci\.release-via-pr' docs/specs/CAPABILITIES.md | grep 'release\.yml' >/dev/null \
+   && ! grep -A4 '^### ci\.release-via-pr' docs/specs/CAPABILITIES.md | grep 'ci-release\.yml' >/dev/null; then
   fail "ci.release-via-pr CAP still references release.yml (deleted by SH-041); should point at ci-release.yml"
 fi
 pass "CAP references the live workflow"

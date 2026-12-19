@@ -73,7 +73,7 @@ _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
 for p in "${PRE_BUILDERS[@]}"; do
   id="pre-builder_${p//-/_}"
   echo "${_graph}" | awk '/subgraph L1_prebuilders/,/^    end$/' \
-    | grep -qE "${id}\\[\"pre-builder/${p}\"\\]:::prebuilder" \
+    | grep -E "${id}\\[\"pre-builder/${p}\"\\]:::prebuilder" >/dev/null \
     || fail "L1 subgraph missing ${id}['pre-builder/${p}']:::prebuilder"
 done
 pass "all 7 pre-builders present in L1 with normalized ids"

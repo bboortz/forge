@@ -26,18 +26,18 @@ fi
 #   - VERSION_CODENAME=unstable
 #   - PRETTY_NAME contains "sid" or "unstable"
 #   - Debian version is more recent than trixie (13 → 14 "forky" at times)
-echo "${out}" | grep -q 'ID=debian' \
+echo "${out}" | grep 'ID=debian' >/dev/null \
   || { echo "  ✗ not a Debian image:" >&2; echo "${out}" >&2; exit 1; }
 
 # Any of these are acceptable sid markers
-if echo "${out}" | grep -qE 'VERSION_CODENAME=(sid|unstable)' \
-   || echo "${out}" | grep -qiE 'PRETTY_NAME=.*(sid|unstable|forky)'; then
+if echo "${out}" | grep -E 'VERSION_CODENAME=(sid|unstable)' >/dev/null \
+   || echo "${out}" | grep -iE 'PRETTY_NAME=.*(sid|unstable|forky)' >/dev/null; then
   marker=$(echo "${out}" | grep -E 'VERSION_CODENAME=|PRETTY_NAME=' | head -1)
   echo "  ✓ Debian sid detected: ${marker}"
 else
   # Fallback: as of trixie=13 stable, sid is typically unlabeled or forky.
   # If VERSION_ID is absent entirely, it's unstable.
-  if ! echo "${out}" | grep -q '^VERSION_ID='; then
+  if ! echo "${out}" | grep '^VERSION_ID=' >/dev/null; then
     echo "  ✓ Debian unstable (no VERSION_ID — sid convention)"
   else
     echo "  ✗ Debian detected but not sid/unstable:" >&2

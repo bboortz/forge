@@ -130,7 +130,7 @@ grep -q 'make check-versions' "${WF}" || fail "${WF}: must run make check-versio
 grep -q 'make scan-published' "${WF}" || fail "${WF}: must run make scan-published"
 grep -qE 'issues: *write' "${WF}" || fail "${WF}: needs issues: write to open the audit issue"
 grep -q 'version-audit' "${WF}" || fail "${WF}: must label the issue version-audit"
-if grep -E 'uses: [^@]+@' "${WF}" | grep -vE '@[0-9a-f]{40}' | grep -q .; then
+if grep -E 'uses: [^@]+@' "${WF}" | grep -vE '@[0-9a-f]{40}' | grep . >/dev/null; then
   fail "${WF}: every action must be pinned to a full commit SHA"
 fi
 if command -v actionlint >/dev/null; then actionlint "${WF}" || fail "actionlint ${WF}"; fi

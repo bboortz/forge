@@ -49,7 +49,7 @@ pass "build + smokes green"
 # --- (3) PROMISES.yaml / image.yaml tag untouched (no contract-shape change) ---
 say "3. PROMISES.yaml promise set + image.yaml tag unchanged vs origin/dev"
 if git fetch origin dev >/dev/null 2>&1; then
-  if ! git diff origin/dev -- images/github-runner-noble/PROMISES.yaml images/github-runner-noble/image.yaml | grep -qvE '^(diff|\+\+\+|---|@@|index|^$)|^commit'; then
+  if ! git diff origin/dev -- images/github-runner-noble/PROMISES.yaml images/github-runner-noble/image.yaml | grep -vE '^(diff|\+\+\+|---|@@|index|^$)|^commit' >/dev/null; then
     pass "contract-shape unchanged"
   else
     # Print diff so a future maintainer can see it, but don't fail — this is a

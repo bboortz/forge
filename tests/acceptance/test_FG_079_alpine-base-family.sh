@@ -60,7 +60,7 @@ _alpine_builder_dirs=(images/builder/alpine-*)
 if [[ -d "${_alpine_builder_dirs[0]}" ]]; then
   fail "images/builder/alpine-* exists — Alpine is an OS family, no builder expected"
 fi
-if bash scripts/discover-images.sh builders 2>&1 | jq -r '.include[].image_dir' | grep -q alpine; then
+if bash scripts/discover-images.sh builders 2>&1 | jq -r '.include[].image_dir' | grep alpine >/dev/null; then
   fail "discover-images.sh builders mode contains an alpine image"
 fi
 pass "no builder/alpine-*; L2 Alpine not spawned"
@@ -85,10 +85,10 @@ pass "conformance + traceability green"
 say "7. dep graph: pre-builder/alpine-3 in L1, base/alpine-3 in L3"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
 echo "${_graph}" | awk '/subgraph L1_prebuilders/,/^\s*end\s*$/' \
-  | grep -qE 'pre-builder_alpine_3\["pre-builder/alpine-3"\]:::prebuilder' \
+  | grep -E 'pre-builder_alpine_3\["pre-builder/alpine-3"\]:::prebuilder' >/dev/null \
   || fail "L1 subgraph missing pre-builder_alpine_3"
 echo "${_graph}" | awk '/subgraph L3_baseline/,/^\s*end\s*$/' \
-  | grep -qE 'base_alpine_3\["base/alpine-3"\]:::baseline' \
+  | grep -E 'base_alpine_3\["base/alpine-3"\]:::baseline' >/dev/null \
   || fail "L3 subgraph missing base_alpine_3"
 pass "both nodes present with normalized ids"
 

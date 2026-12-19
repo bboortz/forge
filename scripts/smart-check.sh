@@ -126,7 +126,7 @@ fi
 # Core-script triggers: a core script affects every image — full-run.
 CORE_HIT=""
 for s in "${_CORE_SCRIPTS[@]}"; do
-  if echo "${CHANGED}" | grep -qxF "${s}"; then
+  if echo "${CHANGED}" | grep -xF "${s}" >/dev/null; then
     CORE_HIT="${s}"
     break
   fi

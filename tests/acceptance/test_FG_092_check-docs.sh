@@ -22,7 +22,7 @@ fail() { printf '  \033[31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 say "1. .PHONY includes check-docs"
 
 phony=$(awk '/^\.PHONY:/{flag=1} flag{printf "%s ", $0; if ($0 !~ /\\$/) {print ""; flag=0}}' Makefile)
-printf '%s' "${phony}" | grep -Fq 'check-docs' \
+printf '%s' "${phony}" | grep -F 'check-docs' >/dev/null \
   || fail ".PHONY does not declare check-docs"
 pass ".PHONY declares check-docs"
 

@@ -67,7 +67,7 @@ pass "verify-contracts: ok"
 if [[ "${PUBLISHED:-0}" == "1" ]]; then
   say "7. published digest check"
   docker pull ghcr.io/bboortz/nginx-scratch-trixie:1.26 >/dev/null
-  docker run --rm --entrypoint=/usr/sbin/nginx ghcr.io/bboortz/nginx-scratch-trixie:1.26 -V 2>&1 | grep -q 'stream_ssl_preread'
+  docker run --rm --entrypoint=/usr/sbin/nginx ghcr.io/bboortz/nginx-scratch-trixie:1.26 -V 2>&1 | grep 'stream_ssl_preread' >/dev/null
   pass "ghcr.io/bboortz/nginx-scratch-trixie:1.26 has stream_ssl_preread compiled"
 else
   say "7. published-digest checks skipped (set PUBLISHED=1 to run)"

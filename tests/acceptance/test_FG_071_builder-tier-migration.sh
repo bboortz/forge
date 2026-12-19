@@ -77,7 +77,7 @@ _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
 for b in "${BUILDERS[@]}"; do
   id="builder_${b//-/_}"
   echo "${_graph}" | awk '/subgraph L2_builders/,/^    end$/' \
-    | grep -qE "${id}\\[\"builder/${b}\"\\]:::builder" \
+    | grep -E "${id}\\[\"builder/${b}\"\\]:::builder" >/dev/null \
     || fail "L2 subgraph missing ${id}['builder/${b}']:::builder"
 done
 pass "all 4 builders present in L2 with normalized ids"

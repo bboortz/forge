@@ -40,9 +40,9 @@ pass "conformance green; drift guard at 10"
 # --- (3) dep graph: UP_RUST + rust family nodes + edge ---
 say "3. dep graph UP_RUST → rust-slim-trixie → rust-trixie"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${_graph}" | grep -q 'UP_RUST' || fail "dep graph missing UP_RUST node"
-echo "${_graph}" | grep -q 'rust-slim-trixie' || fail "dep graph missing rust-slim-trixie node"
-echo "${_graph}" | grep -q 'rust-trixie' || fail "dep graph missing builder rust-trixie node"
+echo "${_graph}" | grep 'UP_RUST' >/dev/null || fail "dep graph missing UP_RUST node"
+echo "${_graph}" | grep 'rust-slim-trixie' >/dev/null || fail "dep graph missing rust-slim-trixie node"
+echo "${_graph}" | grep 'rust-trixie' >/dev/null || fail "dep graph missing builder rust-trixie node"
 pass "dep graph nodes present"
 
 # --- (4) CAPs + traceability ---

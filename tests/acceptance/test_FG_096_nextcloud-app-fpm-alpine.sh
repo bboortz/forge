@@ -73,11 +73,11 @@ pass "upstream contract guaranteed"
 # --- (6) dep graph: new L4 + upstream edge ---
 say "6. dep graph: nextcloud-app-fpm-alpine L4 + UP_NEXTCLOUD_FPM_ALPINE anchor + edge"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${_graph}" | grep -q 'UP_NEXTCLOUD_FPM_ALPINE' \
+echo "${_graph}" | grep 'UP_NEXTCLOUD_FPM_ALPINE' >/dev/null \
   || fail "dep graph missing UP_NEXTCLOUD_FPM_ALPINE upstream node"
-echo "${_graph}" | grep -q 'nextcloud-app-fpm-alpine' \
+echo "${_graph}" | grep 'nextcloud-app-fpm-alpine' >/dev/null \
   || fail "dep graph missing nextcloud-app-fpm-alpine L4 node"
-echo "${_graph}" | grep -qE 'UP_NEXTCLOUD_FPM_ALPINE.*nextcloud-app-fpm-alpine' \
+echo "${_graph}" | grep -E 'UP_NEXTCLOUD_FPM_ALPINE.*nextcloud-app-fpm-alpine' >/dev/null \
   || fail "dep graph missing UP_NEXTCLOUD_FPM_ALPINE → nextcloud-app-fpm-alpine edge"
 pass "dep graph edges present"
 

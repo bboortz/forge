@@ -51,7 +51,7 @@ fi
 say "2. .PHONY includes verify-changelog"
 
 phony=$(awk '/^\.PHONY:/{flag=1} flag{printf "%s ", $0; if ($0 !~ /\\$/) {print ""; flag=0}}' Makefile)
-printf '%s' "${phony}" | grep -Fq 'verify-changelog' \
+printf '%s' "${phony}" | grep -F 'verify-changelog' >/dev/null \
   || fail ".PHONY does not declare verify-changelog"
 pass ".PHONY declares verify-changelog"
 

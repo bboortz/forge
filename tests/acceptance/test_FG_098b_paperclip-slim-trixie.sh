@@ -46,7 +46,7 @@ pass "source inventory in sync"
 
 # --- (3) dep graph: paperclip node ---
 say "3. dep graph paperclip-slim-trixie node"
-python3 scripts/image_from_graph.py --emit=mermaid | grep -q 'paperclip-slim-trixie' \
+python3 scripts/image_from_graph.py --emit=mermaid | grep 'paperclip-slim-trixie' >/dev/null \
   || fail "dep graph missing paperclip-slim-trixie node"
 pass "dep graph node present"
 

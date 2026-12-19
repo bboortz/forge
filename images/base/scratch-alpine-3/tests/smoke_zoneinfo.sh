@@ -13,7 +13,7 @@ tar xf "${tmp}/img.tar" -C "${tmp}"
 
 found=0
 for layer in "${tmp}"/blobs/sha256/*; do
-  tar tf "${layer}" 2>/dev/null | grep -qE '(^|/)usr/share/zoneinfo/UTC$' && { found=1; break; } || true
+  if tar tf "${layer}" 2>/dev/null | grep -E '(^|/)usr/share/zoneinfo/UTC$' >/dev/null; then found=1; break; fi
 done
 [[ "${found}" -eq 1 ]] || { echo "  ✗ /usr/share/zoneinfo/UTC not present" >&2; exit 1; }
 echo "  ✓ /usr/share/zoneinfo/UTC present"

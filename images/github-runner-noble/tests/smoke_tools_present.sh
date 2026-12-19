@@ -18,8 +18,8 @@ docker run --rm --entrypoint=/usr/bin/unzip "${IMAGE}" -v >/dev/null 2>&1 \
 echo "  ✓ git + curl + jq + unzip + make + python3 + pip3 + shellcheck + hadolint + terraform all respond"
 
 # /bin/bash + /bin/sh presence (slim contract).
-docker run --rm --entrypoint=/bin/bash "${IMAGE}" -c 'echo ok' | grep -qx ok
-docker run --rm --entrypoint=/bin/sh "${IMAGE}" -c 'echo ok' | grep -qx ok
+docker run --rm --entrypoint=/bin/bash "${IMAGE}" -c 'echo ok' | grep -x ok >/dev/null
+docker run --rm --entrypoint=/bin/sh "${IMAGE}" -c 'echo ok' | grep -x ok >/dev/null
 echo "  ✓ /bin/bash + /bin/sh present (slim contract)"
 
 # hadolint version floor (bumped to upstream latest at ship time).
