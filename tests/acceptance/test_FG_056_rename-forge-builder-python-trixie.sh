@@ -93,7 +93,7 @@ say "7. builder/python-trixie builds + its smokes pass"
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1 (fast-mode)"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/python-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/python-trixie >/dev/null \
     || fail "builder/python-trixie build failed"
   tag=$(awk '$1 == "tag:" {gsub(/["\x27]/,"",$2); print $2; exit}' \
     images/builder/python-trixie/image.yaml)
