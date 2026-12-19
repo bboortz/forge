@@ -43,7 +43,7 @@ ACCEPTANCE_TESTS := $(wildcard tests/acceptance/test_FG_*.sh)
         check-smart check-smart-strict check-docs \
         hook-commit hook-push secret-scan-staged \
         scan-regression scan-baseline-update check-versions scan-published \
-        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-changelog verify-no-stale-cosign-identity clean-local-images \
+        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-changelog release-prep verify-no-stale-cosign-identity clean-local-images \
         _local-registry _local-registry-stop
 
 help:
@@ -57,6 +57,7 @@ help:
 	@echo "  verify-image-dirs    enforce source + local Dockerfile mutual exclusion (FG-012)"
 	@echo "  verify-no-upstream-drift  (FG-042) catch Dockerfiles bypassing forge pre-builders"
 	@echo "  verify-changelog     (FG-097) CHANGELOG.md documents current VERSION (fleet SH-063)"
+	@echo "  release-prep BUMP=patch|minor|major  (FG-105) next VERSION from latest tag + stamp CHANGELOG [Unreleased]"
 	@echo "  build                scripts/build-image.sh \$$IMAGE_DIR"
 	@echo "  scan                 syft SBOM + grype scan → $(OUT_DIR)/"
 	@echo "  sign-local           push $(IMAGE) to localhost:$(LOCAL_REGISTRY_PORT) and cosign-sign"
@@ -182,6 +183,19 @@ verify-index-status:
 # SKIP_CHANGELOG=1 (emergencies only).
 verify-changelog:
 	@sh scripts/verify-changelog.sh
+
+# FG-105: prepare a release on a chore/release-prep-X.Y.Z branch. Derives the
+# next version from the highest v* tag (not ./VERSION), stamps CHANGELOG.md's
+# [Unreleased] body as `## [vX.Y.Z] - <today UTC>` (fails if there is nothing
+# to release), then writes VERSION. ci-release's preflight refuses to tag
+# until this diff is merged and [Unreleased] is still empty.
+release-prep:
+	@test -n "$(BUMP)" || { echo "usage: make release-prep BUMP=patch|minor|major" >&2; exit 2; }
+	@git fetch -q --tags origin 2>/dev/null || true
+	@v=$$(python3 scripts/changelog-stamp.py next-version --bump "$(BUMP)") && \
+	  python3 scripts/changelog-stamp.py stamp --version "$$v" && \
+	  printf '%s\n' "$$v" > VERSION && \
+	  echo "✓ VERSION=$$v; open a chore/release-prep-$$v PR to dev, then dispatch ci-release once it is green"
 
 # FG-094: commit-time grep gate against the pre-FG-094 exact-branch
 # cosign-identity string. Scheduled workflows sign with the default
