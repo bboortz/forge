@@ -112,6 +112,7 @@ jobs:
       (github.event_name == 'pull_request' && github.base_ref == 'dev')
     outputs:
       matrix: ${{ steps.disc.outputs.matrix }}
+      count: ${{ steps.disc.outputs.count }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -129,8 +130,10 @@ jobs:
           else
             matrix=$(bash scripts/discover-tests.sh)
           fi
+          count=$(echo "${matrix}" | jq '.include | length')
           echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
-          echo "::notice::acceptance matrix: $(echo "${matrix}" | jq '.include | length') cells"
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+          echo "::notice::acceptance matrix: ${count} cells"
 
   # FG-024: run EACH acceptance test in its own GHA job.
   acceptance-matrix:
@@ -151,9 +154,15 @@ jobs:
     # FG-098: per-cell timeout from the matrix (default 15 — the FG-038 hang-
     # guard; heavy from-source cells like FG-098b Paperclip emit a bump).
     timeout-minutes: ${{ matrix.timeout || 15 }}
+    # Skip when discover found no cells (docs-only diffs, e.g. a release-prep
+    # PR touching only CHANGELOG + VERSION). An empty matrix otherwise fails
+    # the whole run at strategy evaluation ("matrix must define at least one
+    # vector", run 50502839183) even though the aggregate tolerates it. The
+    # job-level if is evaluated before the matrix is expanded.
     if: >
-      (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
-      (github.event_name == 'pull_request' && github.base_ref == 'dev')
+      needs.discover.outputs.count != '0' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
+       (github.event_name == 'pull_request' && github.base_ref == 'dev'))
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}

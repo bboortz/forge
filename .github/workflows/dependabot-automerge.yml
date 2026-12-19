@@ -20,6 +20,11 @@ name: dependabot-automerge
 "on":
   pull_request:
     types: [opened, reopened, synchronize]
+    # Skip release PRs into main: ci-release opens them as github-actions[bot],
+    # whose runs need manual approval here, so they expired red on every
+    # release (run 50505702674). Dependabot PRs target dev; the gate job only
+    # acts for dependabot[bot] anyway. Same fix as shepherd-gates.yml (#290).
+    branches-ignore: [main]
 
 permissions:
   contents: write
