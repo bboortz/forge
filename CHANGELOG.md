@@ -22,6 +22,8 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.1.32] - 2026-12-19
+
 ### Added
 
 - **FG-105 — release notes are stamped per version**: `make release-prep BUMP=patch|minor|major` bumps `VERSION` from the latest `v*` tag and moves `[Unreleased]` under `## [vX.Y.Z] - <date>` (`scripts/changelog-stamp.py`). `ci-release` preflight now refuses to tag unless that heading exists and `[Unreleased]` is empty. v0.1.20–v0.1.31, which all shipped with their notes left in `[Unreleased]`, are backfilled into their own sections.
