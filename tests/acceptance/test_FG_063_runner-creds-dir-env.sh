@@ -65,7 +65,7 @@ say "6. Full build + smokes (skip in fast-mode)"
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh github-runner-noble >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh github-runner-noble >/dev/null \
     || fail "github-runner-noble build failed"
   IMAGE_NAME=github-runner-noble IMAGE_TAG=latest \
     bash images/github-runner-noble/tests/smoke_runner_creds_dir.sh >/dev/null \

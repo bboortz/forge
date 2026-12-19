@@ -4,10 +4,10 @@
 set -euo pipefail
 
 IMAGE_NAME="${IMAGE_NAME:-hermes-app-trixie}"
-IMAGE_TAG="${IMAGE_TAG:-2026.8.13}"
+IMAGE_TAG="${IMAGE_TAG:-1.0.7}"
 REGISTRY="${REGISTRY:-forge-local}"
 IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
 
-docker run --rm --entrypoint=/bin/sh "${IMAGE}" -c 'echo ok' | grep -qx ok \
+docker run --rm --entrypoint=/bin/sh "${IMAGE}" -c 'echo ok' | grep -x ok >/dev/null \
   || { echo "  ✗ /bin/sh missing or non-functional" >&2; exit 1; }
 echo "  ✓ /bin/sh present"

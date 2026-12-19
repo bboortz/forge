@@ -126,9 +126,13 @@ RUN set -eux; \
       go build -tags 'netgo builtinassets stringlabels' -ldflags "${LDFLAGS}" \
         -o /out/usr/bin/promtool ./cmd/promtool
 
-# SBOM — Go module cataloger against source tree. Captures the Go module
-# graph and the Node package graph.
-RUN syft scan dir:/src/ -o cyclonedx-json > /sbom.json
+# SBOM — scan what ships: the runtime overlay /out (prometheus + promtool).
+# syft reads each binary's embedded Go buildinfo (toolchain + modules).
+# Scanning /src/ instead catalogued the web/ui pnpm lockfiles — build-time
+# only (the UI is embedded via builtinassets), never in the runtime — and
+# surfaced cross-spawn / vite / websocket-driver CRITICALs that do not ship
+# (2026-12-18 audit, issue #274).
+RUN syft scan dir:/out/ -o cyclonedx-json > /sbom.json
 
 # Collect the prometheus-specific overlay — binaries + default
 # prometheus.yml + TSDB dir. v3 removed the `consoles/` + `console_libraries/`

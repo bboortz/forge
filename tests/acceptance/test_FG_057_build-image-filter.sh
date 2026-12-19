@@ -87,7 +87,7 @@ rc=$?
 set -e
 [[ "${rc}" -ne 0 ]] \
   || fail "expected nonzero exit for nonexistent image; got 0"
-echo "${err}" | grep -qiE "zero|no match|not found|does-not-exist" \
+echo "${err}" | grep -iE "zero|no match|not found|does-not-exist" >/dev/null \
   || fail "expected an error mentioning the no-match reason; got: ${err}"
 pass "nonexistent filter fails fast with clear error"
 

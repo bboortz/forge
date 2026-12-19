@@ -25,11 +25,11 @@ pass "fleet conforms"
 # --- (3) mermaid emitter runs + output is well-formed -----------------------
 say "3. emitter outputs a hybrid SVG+mermaid block covering every image"
 out=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${out}" | grep -q '^```mermaid$' || fail 'emitter missing ```mermaid fence'
-echo "${out}" | grep -q '^```$' || fail 'emitter missing closing ``` fence'
-echo "${out}" | grep -q 'graph TD' || fail "emitter missing 'graph TD' directive"
-echo "${out}" | grep -q '!\[Image dependency graph\]' || fail "emitter missing SVG image reference"
-echo "${out}" | grep -q '^<details>' || fail "emitter missing <details> wrapper"
+echo "${out}" | grep '^```mermaid$' >/dev/null || fail 'emitter missing ```mermaid fence'
+echo "${out}" | grep '^```$' >/dev/null || fail 'emitter missing closing ``` fence'
+echo "${out}" | grep 'graph TD' >/dev/null || fail "emitter missing 'graph TD' directive"
+echo "${out}" | grep '!\[Image dependency graph\]' >/dev/null || fail "emitter missing SVG image reference"
+echo "${out}" | grep '^<details>' >/dev/null || fail "emitter missing <details> wrapper"
 # Every local image appears as a node id. FG-066: walk flat + 1-nested
 # (images/mirror/<name>/); tier containers (dirs with no image.yaml) are
 # skipped. Nested names (e.g. mirror/syft) get their '/' translated to '_'
@@ -54,7 +54,7 @@ while read -r img; do
   #   - node declaration with label:  `  <id>["<label>"]:::style`
   #   - edge source:  `<id> -->` / `<id> -.->`
   #   - edge target:  `--> <id>` / `-.-> <id>`
-  if ! echo "${out}" | grep -qE "^[[:space:]]*(${img}|${id_variant})(\\[|:::|$)|(${img}|${id_variant}) -->|(${img}|${id_variant}) -\\.->|--> (${img}|${id_variant})|-\\.-> (${img}|${id_variant})"; then
+  if ! echo "${out}" | grep -E "^[[:space:]]*(${img}|${id_variant})(\\[|:::|$)|(${img}|${id_variant}) -->|(${img}|${id_variant}) -\\.->|--> (${img}|${id_variant})|-\\.-> (${img}|${id_variant})" >/dev/null; then
     missing_nodes="${missing_nodes} ${img}"
   fi
 done < <(
@@ -113,7 +113,7 @@ pass "5 subgraphs present, in order"
 # --- (7) no intra-layer edges ----------------------------------------------
 say "7. no intra-layer FROM edges in the current fleet"
 # Already implied by the conformance lint passing in §2; re-assert explicitly.
-if python3 scripts/verify-dockerfile-conformance.py 2>&1 | grep -q 'intra-layer'; then
+if python3 scripts/verify-dockerfile-conformance.py 2>&1 | grep 'intra-layer' >/dev/null; then
   fail "conformance lint reported an intra-layer edge"
 fi
 pass "no intra-layer edges"
@@ -187,9 +187,9 @@ pass "SVG embedded + mermaid source inside <details>"
 say "14. docs/specs/image-dependency-graph.svg exists and is a well-formed SVG"
 [[ -f docs/specs/image-dependency-graph.svg ]] \
   || fail 'docs/specs/image-dependency-graph.svg missing — run make dep-graph'
-head -1 docs/specs/image-dependency-graph.svg | grep -q '<svg' \
+head -1 docs/specs/image-dependency-graph.svg | grep '<svg' >/dev/null \
   || fail "docs/specs/image-dependency-graph.svg does not start with <svg"
-tail -1 docs/specs/image-dependency-graph.svg | grep -q '</svg>' \
+tail -1 docs/specs/image-dependency-graph.svg | grep '</svg>' >/dev/null \
   || fail "docs/specs/image-dependency-graph.svg does not end with </svg>"
 pass "SVG exists, well-formed"
 

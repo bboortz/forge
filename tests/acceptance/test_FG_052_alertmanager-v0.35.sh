@@ -64,7 +64,7 @@ else
   fi
 
   REGISTRY="${REGISTRY:-forge-local}"
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh alertmanager-scratch-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh alertmanager-scratch-trixie >/dev/null \
     || fail "alertmanager-scratch-trixie build failed"
   pass "image built"
 

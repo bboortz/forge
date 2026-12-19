@@ -649,6 +649,22 @@ BUILD_DOCKERFILE="${SRC}/Dockerfile"
 RESOLVED_SHA="${GIT_SHA}"
 CLONE_DIR=""
 
+# Network git calls against upstream source repos: hard-cap each attempt
+# (otherwise a stalled TCP connect to github.com burns curl's 300 s default
+# and fails the whole build — ci-nightly 2026-12-19) and retry with backoff.
+git_net() {
+  local attempt
+  for attempt in 1 2 3; do
+    if timeout "${GIT_NET_TIMEOUT:-180}" git "$@"; then
+      return 0
+    fi
+    [[ ${attempt} -lt 3 ]] || break
+    echo "  (upstream git attempt ${attempt}/3 failed; retrying in $((attempt * 15))s)" >&2
+    sleep $((attempt * 15))
+  done
+  return 1
+}
+
 if image_yaml_has_source "${SRC}/image.yaml"; then
   SRC_GIT=$(image_yaml_source_git "${SRC}/image.yaml")
   SRC_REF=$(image_yaml_source_ref "${SRC}/image.yaml")
@@ -668,12 +684,14 @@ if image_yaml_has_source "${SRC}/image.yaml"; then
   if [[ "${SRC_REF}" == "latest" ]]; then
     git -C "${CLONE_DIR}" init -q
     git -C "${CLONE_DIR}" remote add origin "${SRC_GIT}"
-    git -C "${CLONE_DIR}" fetch -q --depth=1 origin HEAD
+    git_net -C "${CLONE_DIR}" fetch -q --depth=1 origin HEAD
     git -C "${CLONE_DIR}" checkout -q FETCH_HEAD
   else
     git -C "${CLONE_DIR}" init -q
     git -C "${CLONE_DIR}" remote add origin "${SRC_GIT}"
-    if git -C "${CLONE_DIR}" fetch -q --depth=1 origin "${SRC_REF}" 2>/dev/null; then
+    # Single bounded attempt: a rejection here is the normal signal for the
+    # full-fetch fallback below, which retries on network failure.
+    if timeout "${GIT_NET_TIMEOUT:-180}" git -C "${CLONE_DIR}" fetch -q --depth=1 origin "${SRC_REF}" 2>/dev/null; then
       git -C "${CLONE_DIR}" checkout -q FETCH_HEAD
     else
       echo "  (shallow fetch rejected; falling back to full clone)"
@@ -681,7 +699,9 @@ if image_yaml_has_source "${SRC}/image.yaml"; then
       CLONE_DIR=$(mktemp -d)
       # shellcheck disable=SC2064
       trap "rm -rf '${CLONE_DIR}'" EXIT
-      git clone -q "${SRC_GIT}" "${CLONE_DIR}"
+      git -C "${CLONE_DIR}" init -q
+      git -C "${CLONE_DIR}" remote add origin "${SRC_GIT}"
+      git_net -C "${CLONE_DIR}" fetch -q --tags origin
       git -C "${CLONE_DIR}" checkout -q "${SRC_REF}"
     fi
   fi
@@ -737,7 +757,7 @@ fi
 #   - BUILDER_PYTHON_REF for images whose builder stage FROMs forge-builder-python-trixie (FG-025)
 _HAS_LOCAL_DEP=0
 if [[ "${SCRATCH_BASE_REF}" == forge-local/* ]] \
-   && image_yaml_depends "${SRC}/image.yaml" | grep -q .; then
+   && image_yaml_depends "${SRC}/image.yaml" | grep . >/dev/null; then
   _HAS_LOCAL_DEP=1
 fi
 # FG-025: check Dockerfile actually references the forge-builder FROM. Only

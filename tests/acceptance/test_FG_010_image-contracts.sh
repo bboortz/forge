@@ -52,7 +52,7 @@ for img in "${_img_dirs[@]}"; do
   name=${img#images/}
   name=${name%/}
   if grep -q '^depends_on:' "${img}/image.yaml" 2>/dev/null; then
-    if grep -A5 '^depends_on:' "${img}/image.yaml" | grep -q '^\s*-'; then
+    if grep -A5 '^depends_on:' "${img}/image.yaml" | grep '^\s*-' >/dev/null; then
       [[ -f "${img}/EXPECTATIONS.yaml" ]] || { echo "✗ ${name} depends on another image but has no EXPECTATIONS.yaml" >&2; exit 1; }
     fi
   fi

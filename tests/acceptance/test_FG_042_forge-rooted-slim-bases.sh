@@ -64,7 +64,7 @@ fi
 # as a parallel sibling; it's an additional needs: entry, so match membership
 # rather than exact string.
 if ! grep -A 2 "^  publish-builders:" .github/workflows/build.yml \
-     | grep -q "needs:.*publish-pre-builders"; then
+     | grep "needs:.*publish-pre-builders" >/dev/null; then
   fail "publish-builders doesn't need publish-pre-builders"
 fi
 pass "4-tier chain: discover → pre-builders → builders → base → derivatives"

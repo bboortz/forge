@@ -74,7 +74,7 @@ if [[ "${before_id}" != "${after_id}" ]]; then
   exit 1
 fi
 # Also log must mention "Reloading config"
-if ! docker logs "${SERVER}" 2>&1 | grep -qi "reloading config"; then
+if ! docker logs "${SERVER}" 2>&1 | grep -i "reloading config" >/dev/null; then
   echo "  ✗ logs don't mention 'reloading config' after SIGHUP" >&2
   docker logs "${SERVER}" 2>&1 | tail -10 >&2
   exit 1

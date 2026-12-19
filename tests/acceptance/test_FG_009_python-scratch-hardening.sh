@@ -102,7 +102,7 @@ if [[ "${PUBLISHED:-0}" == "1" ]]; then
 
   docker run --rm ghcr.io/bboortz/base/python-scratch-trixie:3.14 \
     -c "import urllib.request; print(urllib.request.urlopen('https://example.com').status)" \
-    | grep -qx 200
+    | grep -x 200 >/dev/null
   pass "ghcr.io/bboortz/base/python-scratch-trixie:3.14 serves HTTPS 200 out of the box"
 else
   say "8. published-digest checks skipped (set PUBLISHED=1 to run)"

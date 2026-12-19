@@ -19,7 +19,7 @@ PORT=$(docker port "${CID}" 9000/tcp | head -1 | awk -F: '{print $NF}')
 # (or we exec it inside the running container).
 _ready=0
 for _i in $(seq 1 30); do
-  if docker exec "${CID}" sh -c 'SCRIPT_FILENAME=/ping SCRIPT_NAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000' 2>/dev/null | grep -q 'pong'; then
+  if docker exec "${CID}" sh -c 'SCRIPT_FILENAME=/ping SCRIPT_NAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000' 2>/dev/null | grep 'pong' >/dev/null; then
     _ready=1
     break
   fi

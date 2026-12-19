@@ -42,7 +42,7 @@ ACCEPTANCE_TESTS := $(wildcard tests/acceptance/test_FG_*.sh)
         test-images test-acceptance test-fast check check-strict \
         check-smart check-smart-strict check-docs \
         hook-commit hook-push secret-scan-staged \
-        scan-regression scan-baseline-update \
+        scan-regression scan-baseline-update check-versions scan-published \
         verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-changelog verify-no-stale-cosign-identity clean-local-images \
         _local-registry _local-registry-stop
 
@@ -70,6 +70,8 @@ help:
 	@echo "  check-smart-strict   check-smart with per-image wipe (pre-push gate)"
 	@echo "  scan-regression      FG-019: new-CRITICAL diff for \$$IMAGE_DIR vs baseline"
 	@echo "  scan-baseline-update FG-019: regenerate scan-baseline.json for \$$IMAGE_DIR"
+	@echo "  check-versions       FG-104: pins vs upstream latest + advisories (network)"
+	@echo "  scan-published       FG-104: scan-regression against every published GHCR image"
 	@echo "  clean-local-images   docker rmi every forge-local/* image"
 	@echo ""
 	@echo "Variables: IMAGE_DIR=$(IMAGE_DIR) REGISTRY=$(REGISTRY)"
@@ -79,7 +81,7 @@ tools:
 	@mkdir -p $$HOME/.local/bin
 	@command -v syft   >/dev/null || curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh  | sh -s -- -b $$HOME/.local/bin
 	@command -v grype  >/dev/null || curl -sSfL https://raw.githubusercontent.com/anchore/grype/main/install.sh | sh -s -- -b $$HOME/.local/bin
-	@command -v cosign >/dev/null || { curl -sSfL -o $$HOME/.local/bin/cosign https://github.com/sigstore/cosign/releases/download/v2.6.5/cosign-linux-amd64 && chmod +x $$HOME/.local/bin/cosign; }
+	@command -v cosign >/dev/null || { curl -sSfL -o $$HOME/.local/bin/cosign https://github.com/sigstore/cosign/releases/download/v2.6.6/cosign-linux-amd64 && chmod +x $$HOME/.local/bin/cosign; }
 	@command -v pre-commit >/dev/null || { echo "  pre-commit missing — install with: pipx install pre-commit"; false; }
 	@for t in hadolint shellcheck yamllint actionlint jq; do \
 	  command -v $$t >/dev/null || echo "  $$t missing (install via your package manager)"; \
@@ -226,6 +228,16 @@ verify-dep-graph-fresh: dep-graph
 # per-image by scripts/smart-check.sh's scoped loop.
 scan-regression:
 	@python3 scripts/scan-regression.py "$(IMAGE_DIR)"
+
+# FG-104: weekly version audit (also run by .github/workflows/version-audit.yml).
+# check-versions — hand-maintained pins vs upstream + OSV/GitHub advisories.
+# scan-published — scan-regression gate against every published GHCR digest.
+# Runbook: docs/specs/version-audit.md
+check-versions:
+	@python3 scripts/check-upstream-versions.py
+
+scan-published:
+	@bash scripts/scan-published.sh
 
 # FG-019: regenerate the baseline from the current build's grype scan.
 # Devs run this when intentionally accepting a baseline change.

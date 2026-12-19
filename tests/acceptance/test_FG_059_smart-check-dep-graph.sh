@@ -28,7 +28,7 @@ pass "graph covers expected edges (builder/python-trixie, python-slim-trixie, ba
 say "2. --deps flag emits newline-separated deps for a single image"
 deps=$(python3 scripts/image_from_graph.py --deps builder/python-trixie | sort)
 # Should contain at least python-scratch-trixie (strongest signal)
-echo "$deps" | grep -qxF "base/python-scratch-trixie" \
+echo "$deps" | grep -xF "base/python-scratch-trixie" >/dev/null \
   || fail "--deps builder/python-trixie should include base/python-scratch-trixie; got: $(echo "$deps" | tr '\n' ',')"
 pass "--deps flag returns the expected list"
 
@@ -57,11 +57,11 @@ for _ in range(5):
 print(",".join(sorted(affected)))
 PY
 )
-echo "${out}" | grep -q "builder/python-trixie" || fail "affected missing the trigger image"
+echo "${out}" | grep "builder/python-trixie" >/dev/null || fail "affected missing the trigger image"
 # python-scratch-trixie MUST be in affected — key downstream
-echo "${out}" | grep -q "base/python-scratch-trixie" || fail "affected missing base/python-scratch-trixie (expected FROM fan-out)"
+echo "${out}" | grep "base/python-scratch-trixie" >/dev/null || fail "affected missing base/python-scratch-trixie (expected FROM fan-out)"
 # cadvisor-slim-trixie is NOT affected (it uses forge-builder-go, not python)
-if echo "${out}" | grep -q "cadvisor-slim-trixie"; then
+if echo "${out}" | grep "cadvisor-slim-trixie" >/dev/null; then
   fail "affected should NOT include cadvisor-slim-trixie (unrelated branch)"
 fi
 pass "affected fans out correctly: builder/python-trixie → scratch derivatives, not go-side images"

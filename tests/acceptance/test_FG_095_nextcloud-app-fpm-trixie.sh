@@ -87,11 +87,11 @@ pass "drift guard green at _EXPECTED=${_actual} (≥ 9)"
 # --- (6) dep graph includes both nodes + L0.1 edge ---
 say "6. dep graph: pre-builder/php-fpm-trixie L1 + nextcloud-app-fpm-trixie L4 + L0.1 source edge"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${_graph}" | grep -q 'pre-builder/php-fpm-trixie' \
+echo "${_graph}" | grep 'pre-builder/php-fpm-trixie' >/dev/null \
   || fail "dep graph missing pre-builder/php-fpm-trixie L1 node"
-echo "${_graph}" | grep -q 'nextcloud-app-fpm-trixie' \
+echo "${_graph}" | grep 'nextcloud-app-fpm-trixie' >/dev/null \
   || fail "dep graph missing nextcloud-app-fpm-trixie L4 node"
-echo "${_graph}" | grep -qE 'SRC_DOWNLOAD_NEXTCLOUD_COM.*nextcloud-app-fpm-trixie' \
+echo "${_graph}" | grep -E 'SRC_DOWNLOAD_NEXTCLOUD_COM.*nextcloud-app-fpm-trixie' >/dev/null \
   || fail "dep graph missing L0.1 download.nextcloud.com → nextcloud-app-fpm-trixie edge"
 pass "dep graph edges present"
 

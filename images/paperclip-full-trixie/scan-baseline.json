@@ -1,6 +1,20 @@
 {
   "version": 1,
-  "critical_cves": [],
-  "generated_at": "2026-12-05T00:00:00Z",
-  "note": "FG-098 seed baseline — regenerate against the first real build with: make scan-baseline-update IMAGE_DIR=paperclip-slim-trixie. Slim image inherits the full dpkg + npm + cargo closure, so a nonzero CRITICAL list is expected post-build (scan.nonzero-accepted)."
+  "critical_cves": [
+    "GHSA-3xx2-mqjm-hg9x",
+    "GHSA-47wq-cj9q-wpmp",
+    "GHSA-68qg-g8mg-6pr7",
+    "GHSA-f2ph-cmg5-wxc8",
+    "GHSA-ghv9-86vm-4v8m",
+    "GHSA-jqcg-44mw-7w3h",
+    "GHSA-p4f5-76q4-ffq7",
+    "GHSA-vr7g-88fq-vhq3",
+    "GO-2024-2887",
+    "GO-2025-3563",
+    "GO-2026-4337",
+    "GO-2026-6604",
+    "GO-2026-6612"
+  ],
+  "generated_at": "2026-12-18T18:30:39Z",
+  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
 }

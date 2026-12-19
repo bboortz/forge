@@ -26,10 +26,10 @@ say "1. .PHONY includes hook-commit + hook-push"
 
 # Fold logical .PHONY lines (handle line continuations) and search for tokens.
 phony=$(awk '/^\.PHONY:/{flag=1} flag{printf "%s ", $0; if ($0 !~ /\\$/) {print ""; flag=0}}' Makefile)
-printf '%s' "${phony}" | grep -Fq 'hook-commit' \
+printf '%s' "${phony}" | grep -F 'hook-commit' >/dev/null \
   || fail ".PHONY does not declare hook-commit"
 pass ".PHONY declares hook-commit"
-printf '%s' "${phony}" | grep -Fq 'hook-push' \
+printf '%s' "${phony}" | grep -F 'hook-push' >/dev/null \
   || fail ".PHONY does not declare hook-push"
 pass ".PHONY declares hook-push"
 

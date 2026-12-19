@@ -2,7 +2,7 @@
 
 spec_version: 1
 image: github-runner-noble
-version: "0.3"
+version: "0.5"
 
 promises:
   - id: runtime.gha-runner-binary
@@ -12,7 +12,7 @@ promises:
       - images/github-runner-noble/tests/smoke_runner_version.sh
 
   - id: runtime.ci-toolset-full-bake
-    description: "Pre-baked CI toolset: hadolint (v2.15.1+), terraform (1.17.2+), shellcheck, make, jq, unzip, python3, pip, git, curl, dumb-init. Every tool responds to --version (or -V where --version isn't supported)."
+    description: "Pre-baked CI toolset: hadolint (v2.17.0+), terraform (1.17.3+), shellcheck, make, jq, unzip, python3, pip, git, curl, dumb-init. Every tool responds to --version (or -V where --version isn't supported)."
     caps: [image.github-runner-noble-pre-baked]
     tests:
       - images/github-runner-noble/tests/smoke_tools_present.sh

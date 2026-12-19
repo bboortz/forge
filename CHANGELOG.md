@@ -17,24 +17,29 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Security
+
+- **paperclip-slim-trixie + paperclip-full-trixie: prod prune never ran** — `pnpm install --prod` must purge + relink `node_modules`; without a TTY pnpm asked for confirmation, got none and exited 0 without pruning, so published images shipped every devDependency (storybook, vite, turbo, vitest, typescript, …). `CI=true` skips the prompt and a build guard fails if `.modules.yaml` still includes devDependencies. The embedded SBOM now catalogs **installed** packages (`--select-catalogers +javascript-package-cataloger`, lockfiles excluded) instead of lockfile declarations. Baselines regenerated from the first honest scan (13 CRITICALs, all triaged): 4 paperclip-server GHSAs are false positives (fixed upstream in 2026.410/416; grype matches the workspace's stale `package.json` version 0.3.1, image runs v2026.1214.0); cross-spawn GHSA-ghv9 and GO-2026-6604 Windows-only; proxy-addr GHSA-jqcg (prod, via express) fixed on upstream master, arrives with the next paperclip release; storybook / vite and the esbuild / typescript Go binaries (GO-2024-2887, GO-2025-3563, GO-2026-4337, GO-2026-6612) stay installed through optional peer dependencies (better-auth, lexical) and are never run by the server. FG-098b / 099b / 099c: both images serve `:3100` against postgres-slim-trixie.
+- **hermes-app-trixie: `nousresearch/hermes-agent` v2026.8.13 → v1.0.7** (tag `:2026.8.13` → `:1.0.7`). The old pin was hermes-agent 0.20.1, exposed to [GHSA-8hwc-9vw4-p6q9](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-8hwc-9vw4-p6q9) (HIGH: any allowed chat user could run host shell commands through the messaging gateway, the mode this image runs in), [GHSA-jhq9-2fj9-wjvq](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-jhq9-2fj9-wjvq) (HIGH: dashboard git routes allow arbitrary file overwrite) and GHSA-rfch-f32v-386j (MEDIUM). grype High/Critical 768 → 448 (fix-available 317 → 98). Upstream migrates `~/.hermes` state on first start; operators should back up the data volume before rolling.
+- Accept Debian-unfixed CRITICALs that turned the scan-regression gate red on 29 of 50 published images (ci-nightly `check-strict` red 2026-12-18): perl `Module::Load` CVE-2026-151128/151129 (unfixed in trixie/forky/sid), curl CVE-2026-10536/11856/18924/19931/86414/8926/9079/92388 (fixed only in sid 8.24; affects build-time zig/rust builders only), mbedtls CVE-2026-115493/116375/116462 (unfixed in sid too; nextcloud-app-fpm-trixie). Four scratch images with `absence.os-cves` get dated waivers (perl is only in their builder-stage SBOM, verified by `docker export`); 20 other images get scan-baseline entries. App-level fixable CVEs (hermes, paperclip, uptime-kuma, prometheus UI deps) are NOT accepted here.
+- **cosign v2.6.5 → v2.6.6** across every workflow (`build.yml`, `ci-branch.yml`, `ci-nightly.yml`) and `make tools`. Patches [GHSA-m887-h3mp-ww97](https://github.com/sigstore/cosign/security/advisories/GHSA-m887-h3mp-ww97) (attestation payload case-insensitivity) and [GHSA-vv3j-mww7-7h5p](https://github.com/sigstore/cosign/security/advisories/GHSA-vv3j-mww7-7h5p) (RFC3161 timestamp verified against a later signature), both MEDIUM. Stays on v2.x: the other two 2026-12-03 advisories affect only v3's bundle format. Consumer verify command unchanged.
+
 ### Fixed
 
+- **Nightly upstream clones retry instead of hanging** (#279): `scripts/build-image.sh` caps each upstream source `git fetch` at 180 s (`GIT_NET_TIMEOUT`) and retries 3× with backoff; `test_FG_013`'s `ls-remote` is bounded + retried too. ci-nightly 50432194882 died on a single 300 s connect stall to github.com.
+- **Acceptance build failures show their cause** (#280): 9 acceptance tests discarded `build-image.sh` stderr (`>/dev/null 2>&1`), swallowing FG-103's build-log tail; they now keep stderr.
+- **ShellCheck SC2337 `grep -q` pipefail races** (#281): 161 `cmd | grep -q` sites (plus one in `shepherd-gates.yml`) rewritten to `grep … >/dev/null`, which drains input so pipefail can't report a SIGPIPE'd producer as a miss. CI now installs ShellCheck v0.12.0 (matching dev hosts) instead of apt's 0.9.x.
+- **Nightly `verify-published` red on tags pending release**: a tag bumped on `dev` (hermes `:1.0.7`, node-exporter `:1.13`) is published only after the dev → main release, so the nightly (which runs on `dev`) failed `MANIFEST_UNKNOWN` for it. `scripts/verify-published.sh` now verifies `:latest` with a `::warning::` annotation — **only** when `main`'s `image.yaml` still carries a different tag. A tag that `main` already declares but GHCR lacks stays a hard failure.
+- **Published-fleet scan triage (2026-12-18 audit, issue #274)**: `prometheus-scratch-trixie` now emits its SBOM from the runtime overlay (`syft scan dir:/out/`, i.e. prometheus + promtool buildinfo) instead of the whole source tree, whose `web/ui` pnpm lockfiles listed build-time-only cross-spawn / vite / websocket-driver CRITICALs that never ship (runtime export has zero `node_modules`). Baseline regenerated 5 → 0 CRITICALs; the stale GO-2026-6604 waiver (Debian go1.24 era; binaries are go1.27.5) removed. `uptime-kuma-slim-trixie` baseline regenerated, accepting two prod-dependency GHSAs: GHSA-ghv9-86vm-4v8m (cross-spawn 7.0.6 via redbean-node → glob; Windows-only) and GHSA-qmhq-mh7j-xr7c (mongodb 4.17.2, a direct upstream pin; fixed only in 7.8.0, upstream master still pins `~4.17.2`; affects `mongodb+srv://` monitors).
+- **FG-104 follow-up — `make scan-published` false failures**: the first weekly audit run reported 8 of 14 red images with no finding at all. Parallel grype processes raced the cold vulnerability-DB download past scan-regression's 120 s timeout (an uncaught `TimeoutExpired`), and two images (hermes `:1.0.7`, node-exporter `:1.13`) were looked up under dev tags `main` has not published yet. The DB is now fetched once up front (`GRYPE_DB_AUTO_UPDATE=false` for the scans, 600 s per-image timeout), unpublished dev tags fall back to `:latest` with a note, and a failure without a CVE list prints its error tail. `scan-regression.py` gains `SCAN_REGRESSION_TAG` and `SCAN_REGRESSION_GRYPE_TIMEOUT`.
 - **FG-103**: ci-nightly `check-strict` was red 5 of 6 nights (2026-12-06..11). Nightly now passes `GITHUB_TOKEN` like ci-branch/build, so the 9 build-time `api.github.com` release resolves are no longer unauthenticated, and `build-image.sh` prints the build-log tail on every failure. The new `Free runner disk` step + always() disk report address paperclip-full-trixie, the largest and last cold build, exhausting the runner's root disk. nginx-scratch-alpine's ready probe no longer accepts curl's `000` (the smoke raced nginx startup). Paperclip acceptance builds print their log tail on failure, and `smoke-server.sh` names the failing test. A dispatched ci-nightly now tests the dispatched ref. NEW CAPs `ci.nightly-disk-headroom`, `ci.nightly-github-api-auth`, `ci.nightly-diagnosable-builds`; EXT `test.smoke-server-helper`.
 
 ### Added
 
+- **FG-104**: weekly version audit. `make check-versions` checks every hand-maintained pin against upstream releases in its track plus OSV and GitHub advisories. `make scan-published` runs the FG-019 scan-regression gate over every published digest. `version-audit.yml` runs both every Monday 05:00 UTC and opens a `version-audit` issue on findings. Runbook: `docs/specs/version-audit.md`. NEW CAPs `ci.version-audit-pins`, `ci.scan-published-fleet`, `ci.weekly-version-audit`.
 - **FG-102**: `paperclip-full-trixie` gains the build/scan agent toolchain — `make` (Debian archive), `gitleaks` (8.x secrets scanner, downloaded + SHA256-verified in the builder stage, no third-party apt repo), and `zig` (COPY'd from the forge `builder/zig-trixie` image — first consumer of the reserved `BUILDER_ZIG_REF`, no second ziglang.org pin). Complements FG-100 (git/ssh) + FG-101 (curl/gh/rsync/jq). Full-variant only. NEW CAP `image.paperclip-dev-tools`; EXT `image.paperclip-full`.
 - **FG-101**: `paperclip-full-trixie` completes its agent CLI toolset `git/curl/gh/ssh/rsync/jq` — adds `curl` + `rsync` + `jq` (Debian archive) and `gh` (GitHub CLI 2.x, downloaded + SHA256-verified in the builder stage, no third-party apt repo). git + ssh landed in FG-100. Full-variant only.
 - **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
-
-### Changed
-
-- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
-  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
-  extras); FG-038 range widened to match. (FG-098 follow-up)
-
-### Added
-
 - **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4
   images for the homelab mobile agent control plane — `paperclip-slim-trixie`
   (Paperclip control plane + PWA dashboard, built from `paperclipai/paperclip`
@@ -43,9 +48,18 @@ one-line-per-story status board.
   (parasitic-upstream `FROM nousresearch/hermes-agent:v2026.8.13` + daily
   apt-upgrade). NEW CAPs `image.paperclip-slim`, `image.hermes-app-trixie`;
   EXT `arch.parasitic-upstream-runtime`, `build.from-node-source`.
+- **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
+  wired into `check-docs` as a fifth sibling delegate alongside
+  `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
+  and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
 
 ### Changed
 
+- **`github-runner-noble`: hadolint v2.16.1 → v2.17.0** (released 2026-12-18; flagged `behind` by the weekly version audit). Rule fixes only (DL3002 resolves `USER` inherited from a parent stage, DL3028, DL3060). PROMISES 0.4 → 0.5 for the version banner.
+- **Routine upstream pin refresh (2026-12-18)**: `node-exporter-scratch-trixie` v1.12.1 → **v1.13.1** (tag `:1.12` → `:1.13`; v1.13.0 reverts `node_cpu_frequency_hertz` to its pre-#3318 behavior and deprecates `nvme_namespace_capacity_bytes`, no metric removals). `github-runner-noble`: hadolint v2.15.1 → v2.16.1, terraform 1.17.2 → 1.17.3 (rebuilt on Go 1.26.11), pip ansible-lint 26.11.1 / fastapi 0.168.3 / pytest-xdist 3.9.0 / ruff 0.17.8 (OSV clean before and after). `test_FG_085` now asserts version floors instead of exact pins so future routine bumps don't need a test edit.
+- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
+  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
+  extras); FG-038 range widened to match. (FG-098 follow-up)
 - widen `debian-slim-sid` size budget to base×2.0 to absorb rolling-tag
   drift on the sid base image, fixing the size-gate false positive (b0addd1)
 - repin shepherd reusable workflows to v0.13.6-rc8 (a115904)
@@ -63,13 +77,6 @@ one-line-per-story status board.
   directly, and the `gitleaks-system` framework hook moved to pre-push-only
   (as the `--no-verify` bypass safety net), since staged secret coverage now
   comes from `COMMIT_STEPS`.
-
-### Added
-
-- **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
-  wired into `check-docs` as a fifth sibling delegate alongside
-  `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
-  and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
 
 ## [v0.1.19] - Backfill
 

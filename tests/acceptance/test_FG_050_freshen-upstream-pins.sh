@@ -52,16 +52,16 @@ slim_arg=$(grep -E '^ARG IPMI_EXPORTER_VERSION' "$slim_df")
   || fail "ipmi-exporter scratch + slim Dockerfiles have diverged on IPMI_EXPORTER_VERSION ARG shape"
 pass "ipmi-exporter (scratch + slim): ARG empty + image.yaml tag=latest + ARG symmetry"
 
-# --- node-exporter-scratch-trixie: pinned v1.12.1 ---
+# --- node-exporter-scratch-trixie: pinned v1.13.1 ---
 dockerfile=images/node-exporter-scratch-trixie/Dockerfile
 imageyaml=images/node-exporter-scratch-trixie/image.yaml
-if ! grep -qE '^ARG NODE_EXPORTER_VERSION=v1\.12\.1$' "$dockerfile"; then
+if ! grep -qE '^ARG NODE_EXPORTER_VERSION=v1\.13\.1$' "$dockerfile"; then
   got=$(grep -E '^ARG NODE_EXPORTER_VERSION=' "$dockerfile" || true)
-  fail "${dockerfile}: expected ARG NODE_EXPORTER_VERSION=v1.12.1; got: ${got}"
+  fail "${dockerfile}: expected ARG NODE_EXPORTER_VERSION=v1.13.1; got: ${got}"
 fi
 tag=$(awk '$1 == "tag:" {gsub(/["\x27]/,"",$2); print $2; exit}' "$imageyaml")
-[[ "$tag" == "1.12" ]] || fail "${imageyaml}: tag = '${tag}' (want '1.12')"
-pass "node-exporter-scratch-trixie: ARG=v1.12.1, image.yaml tag=1.12"
+[[ "$tag" == "1.13" ]] || fail "${imageyaml}: tag = '${tag}' (want '1.13')"
+pass "node-exporter-scratch-trixie: ARG=v1.13.1, image.yaml tag=1.13"
 
 # --- alertmanager-scratch-trixie: RESOLVED by FG-052 ---
 # FG-050 originally deferred this bump because upstream v0.32.0+ needs a
@@ -90,10 +90,10 @@ pass "alertmanager-scratch-trixie: resolved by FG-052 (floating :latest via dual
 
 say "2. PROMISES.yaml version banner matches the bumped pin"
 
-if ! grep -qF 'version 1.12.1' images/node-exporter-scratch-trixie/PROMISES.yaml; then
-  fail "node-exporter PROMISES.yaml missing updated version banner 'version 1.12.1'"
+if ! grep -qF 'version 1.13.1' images/node-exporter-scratch-trixie/PROMISES.yaml; then
+  fail "node-exporter PROMISES.yaml missing updated version banner 'version 1.13.1'"
 fi
-pass "node-exporter PROMISES version banner is 1.12.1"
+pass "node-exporter PROMISES version banner is 1.13.1"
 
 # alertmanager: FG-052 bumped. PROMISES banner no longer pins a specific
 # version string — the image floats on upstream :latest.

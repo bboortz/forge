@@ -129,13 +129,13 @@ say "9. dep graph contains the new Zig edges"
 # FG-070: pre-builder/* nodes have mermaid ids `pre-builder_<leaf>`
 # (slash+dashes normalized). Edges use the normalized ids.
 python3 scripts/image_from_graph.py --emit=mermaid \
-  | grep -qE 'pre-builder_debian_slim_trixie (-->|==>) pre-builder_zig_slim_trixie' \
+  | grep -E 'pre-builder_debian_slim_trixie (-->|==>) pre-builder_zig_slim_trixie' >/dev/null \
   || fail "dep graph missing pre-builder/debian-slim-trixie → pre-builder/zig-slim-trixie edge"
 python3 scripts/image_from_graph.py --emit=mermaid \
-  | grep -qE 'pre-builder_zig_slim_trixie (-->|==>) builder_zig_trixie' \
+  | grep -E 'pre-builder_zig_slim_trixie (-->|==>) builder_zig_trixie' >/dev/null \
   || fail "dep graph missing pre-builder/zig-slim-trixie → builder/zig-trixie edge"
 # Belt-and-suspenders: no direct upstream edge to the Zig pre-builder.
-if python3 scripts/image_from_graph.py --emit=mermaid | grep -qE 'UP_[A-Z]+ (-->|==>) pre-builder_zig_slim_trixie'; then
+if python3 scripts/image_from_graph.py --emit=mermaid | grep -E 'UP_[A-Z]+ (-->|==>) pre-builder_zig_slim_trixie' >/dev/null; then
   fail "dep graph has an upstream → pre-builder/zig-slim-trixie edge (must go via pre-builder/debian-slim-trixie)"
 fi
 pass "dep graph edges correct + no direct upstream edge"
@@ -157,13 +157,13 @@ say "11. Build + smokes for zig-slim-trixie + builder/zig-trixie (skip in fast-m
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/zig-slim-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh pre-builder/zig-slim-trixie >/dev/null \
     || fail "zig-slim-trixie build failed"
   for s in images/pre-builder/zig-slim-trixie/tests/smoke_*.sh; do
     IMAGE_NAME=pre-builder/zig-slim-trixie IMAGE_TAG=latest bash "${s}" >/dev/null \
       || fail "smoke failed: ${s}"
   done
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/zig-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/zig-trixie >/dev/null \
     || fail "builder/zig-trixie build failed (dogfood)"
   for s in images/builder/zig-trixie/tests/smoke_*.sh; do
     IMAGE_NAME=builder/zig-trixie IMAGE_TAG=0.1 bash "${s}" >/dev/null \

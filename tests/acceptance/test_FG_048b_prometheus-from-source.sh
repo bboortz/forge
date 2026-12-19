@@ -56,9 +56,9 @@ set -e
 [[ $rc -eq 0 ]] || { echo "  ✗ prometheus --version exited ${rc}:" >&2; echo "$out" >&2; exit 1; }
 
 # FG-053: accept any prometheus vX.Y.Z (floating :latest, resolved via API).
-echo "$out" | grep -q "prometheus, version " \
+echo "$out" | grep "prometheus, version " >/dev/null \
   || fail "prometheus --version must report a version; got: $(echo "$out" | head -1)"
-echo "$out" | grep -qE 'go version\s*:\s*go1\.(27|28|29|30|31)' \
+echo "$out" | grep -E 'go version\s*:\s*go1\.(27|28|29|30|31)' >/dev/null \
   || fail "prometheus --version must report go1.27+ stdlib; got: $(echo "$out" | grep -i 'go version')"
 pass "--version banner: $(echo "$out" | head -1)"
 

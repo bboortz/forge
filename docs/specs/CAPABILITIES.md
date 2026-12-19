@@ -48,7 +48,7 @@ grype scans every built image. The JSON result is attached to the digest as an O
 
 ### sign.cosign-keyless-oidc
 
-In GitHub Actions, cosign signs the digest keylessly, using the workflow's OIDC token. FG-041 bumped the pinned cosign binary to v2.6.5 (patches GHSA-fx35-mq7g-6g98, a HIGH verification-bypass CVE). FG-094 confirmed the OIDC subject carries the branch suffix the scheduled workflow runs from (today `refs/heads/dev` per SH-029); the regex-based verifier CAP (`sign.cert-identity-regex`) absorbs this without a signer-side change.
+In GitHub Actions, cosign signs the digest keylessly, using the workflow's OIDC token. FG-041 bumped the pinned cosign binary to v2.6.5 (patches GHSA-fx35-mq7g-6g98, a HIGH verification-bypass CVE); renewed to v2.6.6 on 2026-12-18 (patches GHSA-m887-h3mp-ww97 + GHSA-vv3j-mww7-7h5p). FG-094 confirmed the OIDC subject carries the branch suffix the scheduled workflow runs from (today `refs/heads/dev` per SH-029); the regex-based verifier CAP (`sign.cert-identity-regex`) absorbs this without a signer-side change.
 
 - **Delivered by**: FG-001
 - **Extended by**: FG-041 (cosign pin v2.4.3 → v2.6.5), FG-094 (signer unchanged; verifier moved to regex identity)
@@ -71,7 +71,7 @@ For out-of-CI development, `make sign-local` uses a local cosign key pair under 
 
 ### ci.cosign-pin-drift-gate
 
-`tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh` enforces three invariants on the cosign pin: (1) every workflow + `Makefile` + `scripts/` reference to a cosign version cites the same version (`v2.6.5`); (2) the review date in `memory/supply-chain.md` is strictly in the future; (3) **fails the build 7 days before the review date** so the operator ships a renew/upgrade/migrate decision before silent drift. Testable via `FG_041_TODAY=YYYY-MM-DD` env override. Replaces the "operator remembers to re-check the cosign pin" pattern with a CI gate.
+`tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh` enforces three invariants on the cosign pin: (1) every workflow + `Makefile` + `scripts/` reference to a cosign version cites the same version (`EXPECTED_PIN`, currently `v2.6.6`); (2) the review date in `memory/supply-chain.md` is strictly in the future; (3) **fails the build 7 days before the review date** so the operator ships a renew/upgrade/migrate decision before silent drift. Testable via `FG_041_TODAY=YYYY-MM-DD` env override. Replaces the "operator remembers to re-check the cosign pin" pattern with a CI gate.
 
 - **Delivered by**: FG-041
 - **Covered by**: `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh`
@@ -229,6 +229,27 @@ Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.
 
 - **Delivered by**: FG-103
 - **Covered by**: `tests/acceptance/test_FG_103_nightly-runner-disk.sh`
+
+### ci.version-audit-pins
+
+`scripts/check-upstream-versions.py` (`make check-versions`) holds one registry (`PINS`) of every hand-maintained version pin: cosign, tools baked into images (hadolint, terraform, node_exporter, gosu, Zig), parasitic upstream apps (hermes-agent), Docker Hub release lines (golang, node, python, postgres, php, nextcloud, ubuntu) and github-runner-noble's pip pins. It reads each current value from the file that owns it, compares it with upstream releases in the pin's track, and queries both OSV and the upstream repo's GitHub security advisories for the pinned version. Statuses: `vulnerable` / `behind` / `error` fail; `major-available` (newer line only) is informational. An unfixable advisory needs an explicit `accepted` reason. `--fixture` makes classification testable offline.
+
+- **Delivered by**: FG-104
+- **Covered by**: `tests/acceptance/test_FG_104_weekly-version-audit.sh`
+
+### ci.scan-published-fleet
+
+`scripts/scan-published.sh` (`make scan-published`) runs the FG-019 scan-regression gate (same baselines, same `absence.os-cves` waivers) against every image `discover-images.sh` publishes, pulled from `ghcr.io/bboortz`. Before FG-104 the gate only ran inside a few acceptance tests against local builds; on 2026-12-18, 29 of 50 published digests were red unnoticed.
+
+- **Delivered by**: FG-104
+- **Covered by**: `tests/acceptance/test_FG_104_weekly-version-audit.sh`
+
+### ci.weekly-version-audit
+
+`.github/workflows/version-audit.yml` runs `make check-versions` and `make scan-published` every Monday 05:00 UTC (and on dispatch). On failure it opens or comments on the single open issue labelled `version-audit`. Triage follows the runbook `docs/specs/version-audit.md`.
+
+- **Delivered by**: FG-104
+- **Covered by**: `tests/acceptance/test_FG_104_weekly-version-audit.sh`
 
 ### image.healthy-sidecar
 
@@ -974,7 +995,7 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 ### image.hermes-app-trixie
 
-**FG-098**: `hermes-app-trixie` — forge-signed Nous Research Hermes agent engine. Direct-FROM-upstream (parasitic-upstream-runtime): `FROM nousresearch/hermes-agent:v2026.8.13` + `apt-get update && apt-get -y --no-install-recommends upgrade` + forge labels. Inherits upstream's s6-overlay supervision + `docker/entrypoint-dispatch.sh` (UID/GID remap, volume-ownership fixes, per-profile gateway slots, config migrations) + `uv`-locked Python 3.14 runtime + prebuilt dashboard verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (third member after `postgres-slim-trixie`, `nextcloud-app-fpm-alpine`). Chain depth: 1 hop. Forge repo publishes `:2026.8.13`; the literal FROM pins the tested point `v2026.8.13` (handoff RK3 state-schema drift — operators build with the tag matching their local `~/.hermes`). The operator sets `command: gateway run` + `API_SERVER_*` in compose; this image doesn't override upstream's ENTRYPOINT/CMD.
+**FG-098**: `hermes-app-trixie` — forge-signed Nous Research Hermes agent engine. Direct-FROM-upstream (parasitic-upstream-runtime): `FROM nousresearch/hermes-agent:v1.0.7` (bumped from v2026.8.13 on 2026-12-18 for GHSA-8hwc-9vw4-p6q9 + GHSA-jhq9-2fj9-wjvq) + `apt-get update && apt-get -y --no-install-recommends upgrade` + forge labels. Inherits upstream's s6-overlay supervision + `docker/entrypoint-dispatch.sh` (UID/GID remap, volume-ownership fixes, per-profile gateway slots, config migrations) + `uv`-locked Python 3.14 runtime + prebuilt dashboard verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (third member after `postgres-slim-trixie`, `nextcloud-app-fpm-alpine`). Chain depth: 1 hop. Forge repo publishes `:2026.8.13`; the literal FROM pins the tested point `v2026.8.13` (handoff RK3 state-schema drift — operators build with the tag matching their local `~/.hermes`). The operator sets `command: gateway run` + `API_SERVER_*` in compose; this image doesn't override upstream's ENTRYPOINT/CMD.
 
 - **Delivered by**: FG-098
 - **Covered by**: `tests/acceptance/test_FG_098a_hermes-app-trixie.sh`, `images/hermes-app-trixie/PROMISES.yaml`

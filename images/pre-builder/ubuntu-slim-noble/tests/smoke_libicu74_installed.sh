@@ -9,7 +9,7 @@ REGISTRY="${REGISTRY:-forge-local}"
 IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
 
 docker run --rm --entrypoint=/usr/bin/dpkg-query "${IMAGE}" \
-  -W -f='${Status}\n' libicu74 2>&1 | grep -q 'install ok installed' \
+  -W -f='${Status}\n' libicu74 2>&1 | grep 'install ok installed' >/dev/null \
   || { echo "  ✗ libicu74 not installed" >&2; exit 1; }
 echo "  ✓ libicu74 installed"
 
@@ -17,6 +17,6 @@ echo "  ✓ libicu74 installed"
 # case where the package is installed-but-missing from the overlay).
 docker run --rm --entrypoint=/bin/sh "${IMAGE}" -c \
   'ls /usr/lib/x86_64-linux-gnu/libicui18n.so.74* 2>/dev/null | head -1' \
-  | grep -q 'libicui18n' \
+  | grep 'libicui18n' >/dev/null \
   || { echo "  ✗ libicui18n.so.74 not found under /usr/lib" >&2; exit 1; }
 echo "  ✓ libicui18n.so.74 present on disk"

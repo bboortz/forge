@@ -11,7 +11,7 @@ IMAGE_REF="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
 echo "→ ${IMAGE_REF}: postgres --version"
 out=$(docker run --rm --user=postgres --entrypoint=/usr/lib/postgresql/18/bin/postgres "${IMAGE_REF}" --version)
 echo "  ${out}"
-echo "${out}" | grep -qE "^postgres \(PostgreSQL\) 18\." || {
+echo "${out}" | grep -E "^postgres \(PostgreSQL\) 18\." >/dev/null || {
   echo "  ✗ expected 'postgres (PostgreSQL) 18.x'" >&2
   exit 1
 }

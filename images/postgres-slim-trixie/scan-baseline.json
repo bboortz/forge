@@ -1,8 +1,10 @@
 {
   "version": 1,
   "critical_cves": [
+    "CVE-2026-151128",
+    "CVE-2026-151129",
     "CVE-2026-6653"
   ],
-  "generated_at": "2026-11-07T17:53:09Z",
-  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
+  "generated_at": "2026-12-18T00:00:00Z",
+  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>. 2026-12-18: accepted Debian-unfixed perl Module::Load / curl / mbedtls CVEs (no trixie fix; see fix/perl-module-load-cve-waiver)."
 }

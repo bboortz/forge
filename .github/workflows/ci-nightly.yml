@@ -67,7 +67,9 @@ jobs:
       - name: Install tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y -qq shellcheck jq python3-yaml
+          sudo apt-get install -y -qq jq python3-yaml
+          # Pin ShellCheck v0.12.0 to match dev hosts (apt ships 0.9.x, no SC2337).
+          sudo bash scripts/install-tool-from-docker.sh koalaman/shellcheck:v0.12.0 /bin/shellcheck /usr/local/bin/shellcheck
           pip install --user yamllint
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           # hadolint is NOT in Ubuntu apt (the 2026-11-09 nightly failure root
@@ -78,8 +80,8 @@ jobs:
           command -v grype >/dev/null || sudo bash scripts/install-tool-from-docker.sh anchore/grype:latest /grype /usr/local/bin/grype
           command -v syft  >/dev/null || sudo bash scripts/install-tool-from-docker.sh anchore/syft:latest  /syft  /usr/local/bin/syft
           # cosign (needed by check-strict's sign-local / verify targets).
-          # Pinned to v2.6.5 as in ci-branch.yml's acceptance-matrix job.
-          sudo bash scripts/install-tool-from-docker.sh gcr.io/projectsigstore/cosign:v2.6.5 /ko-app/cosign /usr/local/bin/cosign
+          # Pinned to v2.6.6 as in ci-branch.yml's acceptance-matrix job.
+          sudo bash scripts/install-tool-from-docker.sh gcr.io/projectsigstore/cosign:v2.6.6 /ko-app/cosign /usr/local/bin/cosign
           sudo chmod +x /usr/local/bin/cosign
           # actionlint via `go install` (ci-branch.yml pattern).
           go install github.com/rhysd/actionlint/cmd/actionlint@latest
@@ -149,7 +151,7 @@ jobs:
 
       - name: Install cosign
         run: |
-          sudo bash scripts/install-tool-from-docker.sh gcr.io/projectsigstore/cosign:v2.6.5 /ko-app/cosign /usr/local/bin/cosign
+          sudo bash scripts/install-tool-from-docker.sh gcr.io/projectsigstore/cosign:v2.6.6 /ko-app/cosign /usr/local/bin/cosign
           sudo chmod +x /usr/local/bin/cosign
 
       - name: cosign verify against documented regex-identity

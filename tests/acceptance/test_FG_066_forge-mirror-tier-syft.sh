@@ -43,7 +43,7 @@ for b in builder/python-trixie builder/go-trixie builder/node-trixie; do
   grep -q 'FROM ${SYFT_REF} AS syft-src' "images/${b}/Dockerfile" \
     || fail "${b} must FROM \${SYFT_REF} AS syft-src"
   # No remaining ACTIVE Docker Hub syft FROM / ARG references (comments OK).
-  if grep -E '^\s*(FROM|ARG)\s' "images/${b}/Dockerfile" | grep -qE 'docker\.io/anchore/syft|anchore/syft:latest'; then
+  if grep -E '^\s*(FROM|ARG)\s' "images/${b}/Dockerfile" | grep -E 'docker\.io/anchore/syft|anchore/syft:latest' >/dev/null; then
     fail "${b} Dockerfile FROM/ARG still references anchore/syft (should be forge-signed via SYFT_REF)"
   fi
 done
@@ -83,14 +83,14 @@ say "6. build.yml publish-mirrors tier runs parallel to publish-pre-builders"
 grep -q 'publish-mirrors:' .github/workflows/build.yml \
   || fail ".github/workflows/build.yml missing publish-mirrors job"
 # publish-mirrors must have no `publish-pre-builders` in its `needs:` (parallel).
-if awk '/^  publish-mirrors:/{found=1} found && /^  publish-[a-z]/{if(NR>FNR+1){exit}} found && /needs:/{print; exit}' .github/workflows/build.yml | grep -q publish-pre-builders; then
+if awk '/^  publish-mirrors:/{found=1} found && /^  publish-[a-z]/{if(NR>FNR+1){exit}} found && /needs:/{print; exit}' .github/workflows/build.yml | grep publish-pre-builders >/dev/null; then
   fail "publish-mirrors must NOT have publish-pre-builders in its needs: (they're parallel siblings)"
 fi
 # publish-builders must have BOTH publish-pre-builders AND publish-mirrors in its needs.
 publish_builders_needs=$(awk '/^  publish-builders:/{found=1} found && /needs:/{print; exit}' .github/workflows/build.yml)
-echo "${publish_builders_needs}" | grep -q publish-mirrors \
+echo "${publish_builders_needs}" | grep publish-mirrors >/dev/null \
   || fail "publish-builders needs: must include publish-mirrors (FG-066)"
-echo "${publish_builders_needs}" | grep -q publish-pre-builders \
+echo "${publish_builders_needs}" | grep publish-pre-builders >/dev/null \
   || fail "publish-builders needs: must still include publish-pre-builders"
 pass "build.yml publish-mirrors is parallel with publish-pre-builders + both block publish-builders"
 
@@ -142,17 +142,17 @@ say "10. Full build + smokes for mirror/syft + 3 flipped builders (skip in fast-
 if [[ "${FORGE_FAST:-0}" == "1" ]]; then
   pass "skipped per FORGE_FAST=1"
 else
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh mirror/syft >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh mirror/syft >/dev/null \
     || fail "mirror/syft build failed"
   for s in images/mirror/syft/tests/smoke_*.sh; do
     IMAGE_NAME=mirror/syft IMAGE_TAG=latest bash "${s}" >/dev/null \
       || fail "mirror/syft smoke failed: ${s}"
   done
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/python-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/python-trixie >/dev/null \
     || fail "builder/python-trixie build failed (mirror/syft consumer)"
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/go-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/go-trixie >/dev/null \
     || fail "builder/go-trixie build failed"
-  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/node-trixie >/dev/null 2>&1 \
+  FORGE_NO_SKIP=1 bash scripts/build-image.sh builder/node-trixie >/dev/null \
     || fail "builder/node-trixie build failed"
   pass "all 4 images built + mirror/syft smokes green"
 fi

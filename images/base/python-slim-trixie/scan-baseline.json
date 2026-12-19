@@ -1,6 +1,9 @@
 {
   "version": 1,
-  "critical_cves": [],
-  "generated_at": "2026-11-21T00:00:00Z",
-  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=base/python-slim-trixie"
+  "critical_cves": [
+    "CVE-2026-151128",
+    "CVE-2026-151129"
+  ],
+  "generated_at": "2026-12-18T00:00:00Z",
+  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>. 2026-12-18: accepted Debian-unfixed perl Module::Load / curl / mbedtls CVEs (no trixie fix; see fix/perl-module-load-cve-waiver)."
 }

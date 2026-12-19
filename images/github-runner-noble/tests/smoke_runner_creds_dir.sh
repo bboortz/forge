@@ -39,7 +39,7 @@ default_rc=$?
 set -e
 [[ ${default_rc} -eq 0 ]] || { echo "  ✗ (a) default-case docker run itself failed (rc=${default_rc}):" >&2; echo "${default_out}" >&2; exit 1; }
 for f in .runner .credentials .credentials_rsaparams; do
-  echo "${default_out}" | grep -q "SENTINEL_islink_${f}=NO" \
+  echo "${default_out}" | grep "SENTINEL_islink_${f}=NO" >/dev/null \
     || { echo "  ✗ (a) default-case: /home/runner/${f} was a symlink — expected NOT to be touched when RUNNER_CREDS_DIR is unset" >&2; echo "${default_out}" >&2; exit 1; }
 done
 echo "  ✓ (a) default RUNNER_CREDS_DIR: no symlinks created in /home/runner"
@@ -69,12 +69,12 @@ fresh_rc=$?
 set -e
 [[ ${fresh_rc} -eq 0 ]] || { echo "  ✗ (b) fresh-volume docker run itself failed (rc=${fresh_rc}):" >&2; echo "${fresh_out}" >&2; exit 1; }
 for f in .runner .credentials .credentials_rsaparams; do
-  echo "${fresh_out}" | grep -q "SENTINEL_islink_${f}=NO" \
+  echo "${fresh_out}" | grep "SENTINEL_islink_${f}=NO" >/dev/null \
     || { echo "  ✗ (b) fresh-volume: /home/runner/${f} was a (dangling) symlink — must not be pre-created on first start" >&2; echo "${fresh_out}" >&2; exit 1; }
 done
 # Entrypoint must still have emitted the GITHUB_ORG error (fell through
 # the symlink block + hit the env check).
-echo "${fresh_out}" | grep -q 'GITHUB_ORG' \
+echo "${fresh_out}" | grep 'GITHUB_ORG' >/dev/null \
   || { echo "  ✗ (b) fresh-volume: entrypoint did not reach the GITHUB_ORG env-missing error" >&2; echo "${fresh_out}" >&2; exit 1; }
 echo "  ✓ (b) RUNNER_CREDS_DIR=/runner-creds + fresh volume: NO dangling symlinks pre-created (regression test)"
 
@@ -106,11 +106,11 @@ pop_rc=$?
 set -e
 [[ ${pop_rc} -eq 0 ]] || { echo "  ✗ (c) populated-volume docker run itself failed (rc=${pop_rc}):" >&2; echo "${pop_out}" >&2; exit 1; }
 for f in .runner .credentials .credentials_rsaparams; do
-  echo "${pop_out}" | grep -q "SENTINEL_${f}=/runner-creds/${f}" \
+  echo "${pop_out}" | grep "SENTINEL_${f}=/runner-creds/${f}" >/dev/null \
     || { echo "  ✗ (c) populated-volume: /home/runner/${f} is not a symlink → /runner-creds/${f}" >&2; echo "${pop_out}" >&2; exit 1; }
 done
 # REG_FILE check should have fired: "Runner already registered ..., skipping config.sh"
-echo "${pop_out}" | grep -q 'Runner already registered' \
+echo "${pop_out}" | grep 'Runner already registered' >/dev/null \
   || { echo "  ✗ (c) populated-volume: entrypoint did not short-circuit config.sh" >&2; echo "${pop_out}" >&2; exit 1; }
 echo "  ✓ (c) RUNNER_CREDS_DIR=/runner-creds + pre-populated: three symlinks created + config.sh short-circuited"
 
@@ -141,10 +141,10 @@ part_out=$(timeout 15 docker run --rm \
 part_rc=$?
 set -e
 [[ ${part_rc} -eq 0 ]] || { echo "  ✗ (d) partial-volume docker run itself failed (rc=${part_rc}):" >&2; echo "${part_out}" >&2; exit 1; }
-echo "${part_out}" | grep -q 'SENTINEL_islink_.runner=YES' \
+echo "${part_out}" | grep 'SENTINEL_islink_.runner=YES' >/dev/null \
   || { echo "  ✗ (d) partial-volume: /home/runner/.runner must be a symlink" >&2; echo "${part_out}" >&2; exit 1; }
-echo "${part_out}" | grep -q 'SENTINEL_islink_.credentials=YES' \
+echo "${part_out}" | grep 'SENTINEL_islink_.credentials=YES' >/dev/null \
   || { echo "  ✗ (d) partial-volume: /home/runner/.credentials must be a symlink" >&2; echo "${part_out}" >&2; exit 1; }
-echo "${part_out}" | grep -q 'SENTINEL_islink_.credentials_rsaparams=NO' \
+echo "${part_out}" | grep 'SENTINEL_islink_.credentials_rsaparams=NO' >/dev/null \
   || { echo "  ✗ (d) partial-volume: /home/runner/.credentials_rsaparams must NOT be a (dangling) symlink" >&2; echo "${part_out}" >&2; exit 1; }
 echo "  ✓ (d) RUNNER_CREDS_DIR=/runner-creds + partial creds: only existing files symlinked (no dangling rsaparams)"

@@ -30,7 +30,7 @@ jobs:
             pull_request)
               n="${{ github.event.pull_request.number }}"
               labels='${{ toJSON(github.event.pull_request.labels.*.name) }}'
-              if echo "$labels" | grep -Fq 'shepherd-agent'; then
+              if echo "$labels" | grep -F 'shepherd-agent' >/dev/null; then
                 echo "pr_number=$n" >> "$GITHUB_OUTPUT"
               else
                 echo "pr_number=0" >> "$GITHUB_OUTPUT"
