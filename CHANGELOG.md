@@ -4,10 +4,15 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Forge follows the fleet's **unreleased-batching** convention (shared with
-shepherd/homelab/kernel-test): notes accrue under `## [Unreleased]` and are
-stamped to `## [vX.Y.Z]` only when `ci-release.yml` promotes `dev` → `main`
-and tags `v$(cat VERSION)`. `./VERSION` is the source of truth for the
-current version.
+shepherd/homelab/kernel-test): every PR adds its notes under
+`## [Unreleased]` and leaves `./VERSION` alone. To cut a release,
+`make release-prep BUMP=patch|minor|major` (FG-105) derives the next version
+from the latest `v*` tag, stamps the `[Unreleased]` body as
+`## [vX.Y.Z] - YYYY-MM-DD`, and writes `./VERSION`. That diff goes to `dev` as a
+`chore/release-prep-X.Y.Z` PR. `ci-release.yml` then refuses to promote
+`dev` → `main` and tag `v$(cat VERSION)` unless that heading exists and
+`[Unreleased]` is empty again. Sections v0.1.20–v0.1.31 were backfilled from
+git history (each entry under the first tag that contained it).
 
 This file is seeded from `docs/stories/FG-*.md` — every FG story with
 `status: shipped` as of 2026-12-01, grouped by theme rather than
@@ -16,6 +21,16 @@ individual story diffs. See `docs/stories/INDEX.md` for the authoritative,
 one-line-per-story status board.
 
 ## [Unreleased]
+
+### Added
+
+- **FG-105 — release notes are stamped per version**: `make release-prep BUMP=patch|minor|major` bumps `VERSION` from the latest `v*` tag and moves `[Unreleased]` under `## [vX.Y.Z] - <date>` (`scripts/changelog-stamp.py`). `ci-release` preflight now refuses to tag unless that heading exists and `[Unreleased]` is empty. v0.1.20–v0.1.31, which all shipped with their notes left in `[Unreleased]`, are backfilled into their own sections.
+
+### Fixed
+
+- **Registry 5xx no longer fails a build outright**: `scripts/build-image.sh`'s SH-019 retry (previously HTTP 429 only) also retries a registry's own 502/503/504 on a manifest/blob request, matched on the registry-response line so other failures still fail fast. ci-branch 50484231977 (FG-095) died on one Docker Hub `502 Bad Gateway`.
+
+## [v0.1.31] - 2026-12-19
 
 ### Security
 
@@ -26,7 +41,6 @@ one-line-per-story status board.
 
 ### Fixed
 
-- **Registry 5xx no longer fails a build outright**: `scripts/build-image.sh`'s SH-019 retry (previously HTTP 429 only) also retries a registry's own 502/503/504 on a manifest/blob request, matched on the registry-response line so other failures still fail fast. ci-branch 50484231977 (FG-095) died on one Docker Hub `502 Bad Gateway`.
 - **Nightly upstream clones retry instead of hanging** (#279): `scripts/build-image.sh` caps each upstream source `git fetch` at 180 s (`GIT_NET_TIMEOUT`) and retries 3× with backoff; `test_FG_013`'s `ls-remote` is bounded + retried too. ci-nightly 50432194882 died on a single 300 s connect stall to github.com.
 - **Acceptance build failures show their cause** (#280): 9 acceptance tests discarded `build-image.sh` stderr (`>/dev/null 2>&1`), swallowing FG-103's build-log tail; they now keep stderr.
 - **ShellCheck SC2337 `grep -q` pipefail races** (#281): 161 `cmd | grep -q` sites (plus one in `shepherd-gates.yml`) rewritten to `grep … >/dev/null`, which drains input so pipefail can't report a SIGPIPE'd producer as a miss. CI now installs ShellCheck v0.12.0 (matching dev hosts) instead of apt's 0.9.x.
@@ -38,9 +52,46 @@ one-line-per-story status board.
 ### Added
 
 - **FG-104**: weekly version audit. `make check-versions` checks every hand-maintained pin against upstream releases in its track plus OSV and GitHub advisories. `make scan-published` runs the FG-019 scan-regression gate over every published digest. `version-audit.yml` runs both every Monday 05:00 UTC and opens a `version-audit` issue on findings. Runbook: `docs/specs/version-audit.md`. NEW CAPs `ci.version-audit-pins`, `ci.scan-published-fleet`, `ci.weekly-version-audit`.
+
+### Changed
+
+- **`github-runner-noble`: hadolint v2.16.1 → v2.17.0** (released 2026-12-18; flagged `behind` by the weekly version audit). Rule fixes only (DL3002 resolves `USER` inherited from a parent stage, DL3028, DL3060). PROMISES 0.4 → 0.5 for the version banner.
+- **Routine upstream pin refresh (2026-12-18)**: `node-exporter-scratch-trixie` v1.12.1 → **v1.13.1** (tag `:1.12` → `:1.13`; v1.13.0 reverts `node_cpu_frequency_hertz` to its pre-#3318 behavior and deprecates `nvme_namespace_capacity_bytes`, no metric removals). `github-runner-noble`: hadolint v2.15.1 → v2.16.1, terraform 1.17.2 → 1.17.3 (rebuilt on Go 1.26.11), pip ansible-lint 26.11.1 / fastapi 0.168.3 / pytest-xdist 3.9.0 / ruff 0.17.8 (OSV clean before and after). `test_FG_085` now asserts version floors instead of exact pins so future routine bumps don't need a test edit.
+
+## [v0.1.29] - 2026-12-07
+
+### Changed
+
+- repin shepherd reusable workflows to v0.13.6-rc10 (cfc330b)
+
+## [v0.1.28] - 2026-12-07
+
+### Added
+
 - **FG-102**: `paperclip-full-trixie` gains the build/scan agent toolchain — `make` (Debian archive), `gitleaks` (8.x secrets scanner, downloaded + SHA256-verified in the builder stage, no third-party apt repo), and `zig` (COPY'd from the forge `builder/zig-trixie` image — first consumer of the reserved `BUILDER_ZIG_REF`, no second ziglang.org pin). Complements FG-100 (git/ssh) + FG-101 (curl/gh/rsync/jq). Full-variant only. NEW CAP `image.paperclip-dev-tools`; EXT `image.paperclip-full`.
+
+## [v0.1.27] - 2026-12-06
+
+### Added
+
 - **FG-101**: `paperclip-full-trixie` completes its agent CLI toolset `git/curl/gh/ssh/rsync/jq` — adds `curl` + `rsync` + `jq` (Debian archive) and `gh` (GitHub CLI 2.x, downloaded + SHA256-verified in the builder stage, no third-party apt repo). git + ssh landed in FG-100. Full-variant only.
+
+## [v0.1.25] - 2026-12-05
+
+### Added
+
 - **FG-099**: Rust language family (`pre-builder/rust-slim-trixie` + `builder/rust-trixie`) and the Paperclip core/full split — `paperclip-slim-trixie` (lean core) + `paperclip-full-trixie` (+ extras); both compile the native Runner on `builder/rust-trixie`.
+
+### Changed
+
+- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
+  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
+  extras); FG-038 range widened to match. (FG-098 follow-up)
+
+## [v0.1.23] - 2026-12-05
+
+### Added
+
 - **FG-098 (Paperclip + Hermes control-plane images)**: two forge-signed L4
   images for the homelab mobile agent control plane — `paperclip-slim-trixie`
   (Paperclip control plane + PWA dashboard, built from `paperclipai/paperclip`
@@ -49,22 +100,19 @@ one-line-per-story status board.
   (parasitic-upstream `FROM nousresearch/hermes-agent:v2026.8.13` + daily
   apt-upgrade). NEW CAPs `image.paperclip-slim`, `image.hermes-app-trixie`;
   EXT `arch.parasitic-upstream-runtime`, `build.from-node-source`.
-- **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
-  wired into `check-docs` as a fifth sibling delegate alongside
-  `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
-  and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
+
+## [v0.1.22] - 2026-12-05
 
 ### Changed
 
-- **`github-runner-noble`: hadolint v2.16.1 → v2.17.0** (released 2026-12-18; flagged `behind` by the weekly version audit). Rule fixes only (DL3002 resolves `USER` inherited from a parent stage, DL3028, DL3060). PROMISES 0.4 → 0.5 for the version banner.
-- **Routine upstream pin refresh (2026-12-18)**: `node-exporter-scratch-trixie` v1.12.1 → **v1.13.1** (tag `:1.12` → `:1.13`; v1.13.0 reverts `node_cpu_frequency_hertz` to its pre-#3318 behavior and deprecates `nvme_namespace_capacity_bytes`, no metric removals). `github-runner-noble`: hadolint v2.15.1 → v2.16.1, terraform 1.17.2 → 1.17.3 (rebuilt on Go 1.26.11), pip ansible-lint 26.11.1 / fastapi 0.168.3 / pytest-xdist 3.9.0 / ruff 0.17.8 (OSV clean before and after). `test_FG_085` now asserts version floors instead of exact pins so future routine bumps don't need a test edit.
-- raise `build.yml` `publish-derivatives` timeout 16 → 40 min for the fleet's
-  heaviest derivative (`paperclip-slim-trixie`, ~6.4 GB with the agent-CLI
-  extras); FG-038 range widened to match. (FG-098 follow-up)
 - widen `debian-slim-sid` size budget to base×2.0 to absorb rolling-tag
   drift on the sid base image, fixing the size-gate false positive (b0addd1)
+
+## [v0.1.21] - 2026-12-01
+
+### Changed
+
 - repin shepherd reusable workflows to v0.13.6-rc8 (a115904)
-- repin shepherd reusable workflows to v0.13.6-rc10 (cfc330b)
 - **SH-065 (hook-tier content alignment)**: converged forge's commit/push hook
   tiers to the fleet contract. `COMMIT_STEPS` is now `lint secret-scan-staged`
   (dropped the whole-repo `verify-sid-pins`/`verify-traceability` doc checks,
@@ -78,6 +126,15 @@ one-line-per-story status board.
   directly, and the `gitleaks-system` framework hook moved to pre-push-only
   (as the `--no-verify` bypass safety net), since staged secret coverage now
   comes from `COMMIT_STEPS`.
+
+## [v0.1.20] - 2026-12-01
+
+### Added
+
+- **FG-097**: Fleet-standard `verify-changelog` target (shepherd SH-063) —
+  wired into `check-docs` as a fifth sibling delegate alongside
+  `verify-traceability`, `verify-sid-pins`, `verify-promises-version-bump`,
+  and `verify-index-status`. This CHANGELOG.md is the gate's first subject.
 
 ## [v0.1.19] - Backfill
 

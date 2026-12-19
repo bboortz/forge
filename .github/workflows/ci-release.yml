@@ -39,7 +39,7 @@ jobs:
           ref: dev
           fetch-depth: 0
 
-      - name: Preflight — on dev, VERSION readable, tag unused
+      - name: Preflight — on dev, VERSION readable, tag unused, CHANGELOG stamped
         id: preflight
         run: |
           set -euo pipefail
@@ -52,10 +52,16 @@ jobs:
           echo "src_sha=${src_sha}"   >> "$GITHUB_OUTPUT"
           git fetch origin --tags >/dev/null
           if git rev-parse --quiet --verify "refs/tags/v${version}" >/dev/null; then
-            echo "::error::v${version} tag already exists. Bump VERSION in a PR first."
+            echo "::error::v${version} tag already exists. Run 'make release-prep BUMP=patch' in a PR first."
             exit 1
           fi
-          echo "✓ preflight: dev @ ${src_sha:0:8}, VERSION=${version}, v${version} tag free"
+          # FG-105: the release notes must be stamped as ## [v<VERSION>] and
+          # nothing may sit in [Unreleased] (it would ship undocumented).
+          if ! python3 scripts/changelog-stamp.py check-release --version "${version}"; then
+            echo "::error::CHANGELOG.md not ready for v${version}. Run 'make release-prep BUMP=patch' (or minor/major) in a chore/release-prep PR, merge it, then re-dispatch."
+            exit 1
+          fi
+          echo "✓ preflight: dev @ ${src_sha:0:8}, VERSION=${version}, v${version} tag free, CHANGELOG stamped"
 
       - name: Assert CI green on dev HEAD
         env:
