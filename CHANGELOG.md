@@ -22,6 +22,8 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.1.33] - 2026-12-19
+
 ### Fixed
 
 - **Docs-only PRs no longer get a red ci-branch run**: when the affected-only discover step finds no tests (e.g. a release-prep PR touching only `CHANGELOG.md` + `VERSION`), `acceptance-matrix` is now skipped. Before, GitHub failed the whole run evaluating an empty matrix ("matrix must define at least one vector", run 50502839183), even though the required aggregate check passed. `dependabot-automerge` also skips release PRs into `main`, which it previously left as expired approval-wait runs, like shepherd-gates did (run 50505702674).
