@@ -46,7 +46,13 @@ pass "org.opencontainers.image.revision = ${revision} (resolved sha)"
 # Section 3 — resolved sha matches current upstream main HEAD
 # -----------------------------------------------------------------------------
 say "3. resolved sha matches upstream main HEAD"
-upstream_head=$(git ls-remote https://github.com/bboortz/beaconry HEAD | awk '{print $1}')
+# Bounded + retried: a stalled connect to github.com must not hang/fail the suite.
+upstream_head=""
+for _attempt in 1 2 3; do
+  upstream_head=$(timeout 60 git ls-remote https://github.com/bboortz/beaconry HEAD | awk '{print $1}') || true
+  [[ -n "${upstream_head}" ]] && break
+  sleep $((_attempt * 10))
+done
 if [[ "${revision}" != "${upstream_head}" ]]; then
   echo "  ✗ image revision ${revision} != upstream HEAD ${upstream_head}" >&2
   exit 1
