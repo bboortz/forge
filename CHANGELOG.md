@@ -22,6 +22,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Release PRs no longer show a red shepherd-gates run**: `ci-release` opens the dev → main PR as `github-actions[bot]`. Runs that bot triggers need manual approval, so shepherd-gates expired as a failure on every release PR since at least 2026-12-05 (e.g. run 50505703083 on v0.1.32's #289). Its `pull_request` trigger now ignores PRs into `main`; release PRs never carry the `shepherd-agent` label, so no gate is skipped. Also corrected `ci-release.yml`'s note on `main`'s classic protection, which no longer requires `resolve-pr`.
+
 ## [v0.1.32] - 2026-12-19
 
 ### Added
