@@ -32,11 +32,11 @@ PY
 )
 rc=$?
 [[ $rc -eq 0 ]] || fail "synthetic classify invocation exited ${rc}"
-echo "${out}" | grep -q '^direct:builder/python-trixie$' \
+echo "${out}" | grep '^direct:builder/python-trixie$' >/dev/null \
   || fail "classify: builder/python-trixie should be direct; got: ${out}"
-echo "${out}" | grep -qE '^fanout:(python|nginx|redis|mosquitto|healthy)-scratch-trixie$' \
+echo "${out}" | grep -E '^fanout:(python|nginx|redis|mosquitto|healthy)-scratch-trixie$' >/dev/null \
   || fail "classify: expected at least one fanout:<scratch-image>; got: ${out}"
-if echo "${out}" | grep -qE '^direct:(python|nginx|redis|mosquitto|healthy)-scratch-trixie$'; then
+if echo "${out}" | grep -E '^direct:(python|nginx|redis|mosquitto|healthy)-scratch-trixie$' >/dev/null; then
   fail "classify: a FROM-graph-derived image was incorrectly tagged direct"
 fi
 pass "classify flag separates direct from fanout correctly"

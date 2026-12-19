@@ -71,13 +71,13 @@ pass "drift guard green at ${_actual} (≥ 7)"
 say "6. dep graph: base/scratch-alpine-3 in L3, nginx-scratch-alpine in L4 with overlay edge"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
 echo "${_graph}" | awk '/subgraph L3_baseline/,/^\s*end\s*$/' \
-  | grep -qE 'base_scratch_alpine_3\["base/scratch-alpine-3"\]:::baseline' \
+  | grep -E 'base_scratch_alpine_3\["base/scratch-alpine-3"\]:::baseline' >/dev/null \
   || fail "L3 subgraph missing base_scratch_alpine_3"
 echo "${_graph}" | awk '/subgraph L4_runtimes/,/^\s*end\s*$/' \
-  | grep -qE 'nginx-scratch-alpine' \
+  | grep -E 'nginx-scratch-alpine' >/dev/null \
   || fail "L4 subgraph missing nginx-scratch-alpine"
 # Overlay edge: nginx-scratch-alpine COPYs from base/scratch-alpine-3 → dashed edge
-echo "${_graph}" | grep -qE 'base_scratch_alpine_3 -\.-> nginx-scratch-alpine' \
+echo "${_graph}" | grep -E 'base_scratch_alpine_3 -\.-> nginx-scratch-alpine' >/dev/null \
   || fail "dep graph missing overlay edge base_scratch_alpine_3 -.-> nginx-scratch-alpine"
 pass "both nodes + overlay edge present"
 

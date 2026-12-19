@@ -67,7 +67,9 @@ jobs:
       - name: Install tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y -qq shellcheck jq python3-yaml
+          sudo apt-get install -y -qq jq python3-yaml
+          # Pin ShellCheck v0.12.0 to match dev hosts (apt ships 0.9.x, no SC2337).
+          sudo bash scripts/install-tool-from-docker.sh koalaman/shellcheck:v0.12.0 /bin/shellcheck /usr/local/bin/shellcheck
           pip install --user yamllint
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           # hadolint is NOT in Ubuntu apt (the 2026-11-09 nightly failure root

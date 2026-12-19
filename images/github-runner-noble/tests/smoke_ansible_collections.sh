@@ -15,9 +15,9 @@ echo "  ✓ ansible --version responds"
 
 # ansible-galaxy collection list → must include both collections.
 collections=$(docker run --rm --entrypoint=/usr/bin/env "${IMAGE}" ansible-galaxy collection list 2>&1)
-echo "${collections}" | grep -q 'ansible.posix' \
+echo "${collections}" | grep 'ansible.posix' >/dev/null \
   || { echo "  ✗ ansible.posix collection not installed" >&2; echo "${collections}" >&2; exit 1; }
-echo "${collections}" | grep -q 'community.general' \
+echo "${collections}" | grep 'community.general' >/dev/null \
   || { echo "  ✗ community.general collection not installed" >&2; echo "${collections}" >&2; exit 1; }
 echo "  ✓ ansible.posix + community.general collections pre-installed"
 

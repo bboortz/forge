@@ -18,6 +18,6 @@ try {
 echo "  SBOM: ${out}"
 [[ "${out}" == *'"format":"CycloneDX"'* ]] \
   || { echo "  ✗ /sbom.json not CycloneDX: ${out}" >&2; exit 1; }
-echo "${out}" | grep -qE '"components":[1-9]' \
+echo "${out}" | grep -E '"components":[1-9]' >/dev/null \
   || { echo "  ✗ /sbom.json has zero components: ${out}" >&2; exit 1; }
 echo "  ✓ CycloneDX SBOM embedded"

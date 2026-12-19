@@ -29,7 +29,7 @@ if [[ ${rc} -eq 0 ]]; then
 fi
 
 # Error message should name GITHUB_ORG.
-echo "${out}" | grep -q 'GITHUB_ORG' \
+echo "${out}" | grep 'GITHUB_ORG' >/dev/null \
   || { echo "  ✗ entrypoint error didn't mention GITHUB_ORG:" >&2; echo "${out}" >&2; exit 1; }
 
 echo "  ✓ entrypoint fails fast (rc=${rc}) with clear GITHUB_ORG error when env unset"

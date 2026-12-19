@@ -54,9 +54,9 @@ pass "drift guard green (self-validates the anchor count)"
 # --- (4) dep graph: hermes upstream node + edge ---
 say "4. dep graph UP_HERMES_AGENT node + edge"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${_graph}" | grep -q 'UP_HERMES_AGENT' \
+echo "${_graph}" | grep 'UP_HERMES_AGENT' >/dev/null \
   || fail "dep graph missing UP_HERMES_AGENT upstream node"
-echo "${_graph}" | grep -qE 'UP_HERMES_AGENT.*hermes-app-trixie' \
+echo "${_graph}" | grep -E 'UP_HERMES_AGENT.*hermes-app-trixie' >/dev/null \
   || fail "dep graph missing UP_HERMES_AGENT → hermes-app-trixie edge"
 pass "dep graph edge present"
 

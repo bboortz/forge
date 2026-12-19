@@ -18,7 +18,7 @@ if [[ ${rc} -ne 0 ]]; then
 fi
 # Upstream syft version output includes a line like:
 #   Version:       1.57.0  (or similar)
-if ! echo "${out}" | grep -qE 'Version:[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+'; then
+if ! echo "${out}" | grep -E 'Version:[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+' >/dev/null; then
   echo "  ✗ syft version output doesn't contain a version line:" >&2
   echo "${out}" >&2
   exit 1

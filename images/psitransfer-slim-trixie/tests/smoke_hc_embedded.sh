@@ -15,6 +15,6 @@ fi
 
 hc=$(docker image inspect --format '{{json .Config.Healthcheck}}' "${IMAGE}")
 [[ "${hc}" != "null" ]] || { echo "  ✗ no HEALTHCHECK baked in" >&2; exit 1; }
-echo "${hc}" | grep -q "/hc" || { echo "  ✗ HEALTHCHECK doesn't invoke /hc: ${hc}" >&2; exit 1; }
+echo "${hc}" | grep "/hc" >/dev/null || { echo "  ✗ HEALTHCHECK doesn't invoke /hc: ${hc}" >&2; exit 1; }
 
 echo "  ✓ /hc executable + HEALTHCHECK baked"

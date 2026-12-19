@@ -19,7 +19,7 @@ echo "  ✓ curl removed"
 
 echo "→ ${IMAGE_REF}: docker history mentions apt-get upgrade"
 # `docker history --format` is more reliable than parsing the tabular output.
-if ! docker history --format '{{.CreatedBy}}' --no-trunc "${IMAGE_REF}" 2>&1 | grep -q "apt-get.*upgrade"; then
+if ! docker history --format '{{.CreatedBy}}' --no-trunc "${IMAGE_REF}" 2>&1 | grep "apt-get.*upgrade" >/dev/null; then
   echo "  ✗ no apt-get upgrade step in layer history — apt.freshly-upgraded unverified" >&2
   exit 1
 fi

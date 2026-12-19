@@ -43,7 +43,7 @@ sleep 6
 
 logs="$(docker logs "${CID}" 2>&1)"
 
-if echo "${logs}" | grep -qE 'ipmimonitoring.*executable file not found'; then
+if echo "${logs}" | grep -E 'ipmimonitoring.*executable file not found' >/dev/null; then
   echo "  ✗ exporter is calling 'ipmimonitoring' (shell wrapper) — config override missing" >&2
   echo "    This image would ship ipmi_up{collector=\"ipmi\"}=0 on real hardware." >&2
   echo "    Fix: ipmi-exporter.yml must set collector_cmd.ipmi: ipmi-sensors + " >&2

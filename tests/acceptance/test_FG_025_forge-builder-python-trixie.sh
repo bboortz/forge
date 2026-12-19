@@ -67,7 +67,7 @@ say "5. build.yml: publish-builders job runs before publish-base"
 grep -q '^  publish-builders:' .github/workflows/build.yml \
   || { echo "  ✗ build.yml missing publish-builders job" >&2; exit 1; }
 # publish-base must declare 'needs: [discover, publish-builders]' or include publish-builders somehow
-grep -A2 '^  publish-base:' .github/workflows/build.yml | grep -q 'publish-builders' \
+grep -A2 '^  publish-base:' .github/workflows/build.yml | grep 'publish-builders' >/dev/null \
   || { echo "  ✗ publish-base doesn't 'needs: publish-builders'" >&2; exit 1; }
 pass "3-tier publish ordering wired"
 

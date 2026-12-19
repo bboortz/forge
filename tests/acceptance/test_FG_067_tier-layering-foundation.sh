@@ -69,7 +69,7 @@ if [[ $rc -eq 0 ]]; then
   echo "${out}" >&2
   fail "Rule 11 did NOT fire on synthetic images/source/dummy (lint exited 0 — expected 1)"
 fi
-echo "${out}" | grep -qE 'Rule 11|retired|source/' \
+echo "${out}" | grep -E 'Rule 11|retired|source/' >/dev/null \
   || { echo "${out}" >&2; fail "Rule 11 fired but error message didn't name the rule or retired-source"; }
 pass "Rule 11 fires on synthetic images/source/dummy"
 
@@ -85,7 +85,7 @@ bash scripts/verify-traceability.sh >/dev/null \
 # The new CAPs must show up in the known-CAP list the script uses.
 # Sanity: grep KNOWN known-CAPs output — accept either path.
 _traced=$(bash scripts/verify-traceability.sh 2>&1 | tail -3)
-echo "${_traced}" | grep -q 'ok' \
+echo "${_traced}" | grep 'ok' >/dev/null \
   || fail "traceability output doesn't contain 'ok' banner"
 pass "traceability green"
 

@@ -21,7 +21,7 @@ pass "ipmi-exporter (slim) stdlib = ${sv}"
 
 say "2. freeipmi-tools + /bin/sh preserved (slim contract)"
 docker run --rm --entrypoint=/bin/sh forge-local/ipmi-exporter-slim-trixie:latest \
-  -c 'test -x /usr/sbin/ipmimonitoring && echo ok' | grep -q "^ok$" \
+  -c 'test -x /usr/sbin/ipmimonitoring && echo ok' | grep "^ok$" >/dev/null \
   || fail "ipmimonitoring missing or /bin/sh broken"
 pass "ipmimonitoring + /bin/sh present"
 

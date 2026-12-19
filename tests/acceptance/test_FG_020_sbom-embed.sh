@@ -95,7 +95,7 @@ pass "SBOM contains only dpkg packages (no go-module, no curl)"
 # -----------------------------------------------------------------------------
 say "3. scan-regression detects + uses the embedded SBOM"
 out=$(python3 scripts/scan-regression.py nginx-scratch-trixie 2>&1 || true)
-echo "${out}" | grep -q 'using embedded SBOM' || {
+echo "${out}" | grep 'using embedded SBOM' >/dev/null || {
   echo "  ✗ expected 'using embedded SBOM' in scan-regression output" >&2
   echo "${out}" >&2
   exit 1
@@ -133,13 +133,13 @@ pass "Debian backports honored via SBOM matcher"
 say "5. externally-sourced image fallback (beaconry-telegram-mock)"
 bash scripts/build-image.sh beaconry-telegram-mock >/dev/null
 out=$(python3 scripts/scan-regression.py beaconry-telegram-mock 2>&1 || true)
-if echo "${out}" | grep -q 'using embedded SBOM'; then
+if echo "${out}" | grep 'using embedded SBOM' >/dev/null; then
   echo "  ✗ beaconry-telegram-mock unexpectedly has an embedded SBOM" >&2
   echo "${out}" >&2
   exit 1
 fi
 # Should still succeed with image-direct scan
-if ! echo "${out}" | grep -qE 'scan-regression:\s+ok|FAIL'; then
+if ! echo "${out}" | grep -E 'scan-regression:\s+ok|FAIL' >/dev/null; then
   echo "  ✗ unexpected scan-regression output" >&2
   echo "${out}" >&2
   exit 1

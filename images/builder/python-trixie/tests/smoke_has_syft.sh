@@ -12,7 +12,7 @@ echo "→ ${IMAGE_REF}: syft --version"
 out=$(docker run --rm --entrypoint=/usr/local/bin/syft "${IMAGE_REF}" version 2>&1)
 echo "${out}" | head -1
 
-echo "${out}" | grep -q "^Application:.*syft" || {
+echo "${out}" | grep "^Application:.*syft" >/dev/null || {
   echo "  ✗ syft version banner not found" >&2
   echo "${out}" >&2
   exit 1

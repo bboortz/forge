@@ -26,7 +26,7 @@ for L in m[0]["Layers"]:
 found=0
 for layer in "${layers[@]}"; do
   tar -xf "${tmp}/image.tar" -C "${tmp}" "${layer}"
-  if tar -tf "${tmp}/${layer}" | grep -qE '^(\./)?hc$'; then
+  if tar -tf "${tmp}/${layer}" | grep -E '^(\./)?hc$' >/dev/null; then
     found=1
     break
   fi

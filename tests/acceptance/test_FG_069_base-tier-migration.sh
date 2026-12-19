@@ -95,7 +95,7 @@ if [[ $rc -eq 0 ]]; then
   echo "${out}" >&2
   fail "Rule 12 did not fire on synthetic base/bad (non-scratch FROM + zero consumers)"
 fi
-echo "${out}" | grep -qE 'Rule 12|base/bad' \
+echo "${out}" | grep -E 'Rule 12|base/bad' >/dev/null \
   || { echo "${out}" >&2; fail "failure message didn't flag Rule 12 / base/bad"; }
 pass "Rule 12 fires on synthetic base/bad; fleet passes"
 
@@ -115,12 +115,12 @@ pass "discover-images classification correct"
 # --- (8) dep graph renders both base/ images at L3 ---
 say "8. dep graph: both base/ images under L3 subgraph with :::baseline styling"
 _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
-echo "${_graph}" | awk '/subgraph L3_baseline/,/^    end$/' | grep -q 'base_scratch_trixie\["base/scratch-trixie"\]:::baseline' \
+echo "${_graph}" | awk '/subgraph L3_baseline/,/^    end$/' | grep 'base_scratch_trixie\["base/scratch-trixie"\]:::baseline' >/dev/null \
   || fail "L3 subgraph missing base_scratch_trixie[\"base/scratch-trixie\"]:::baseline"
-echo "${_graph}" | awk '/subgraph L3_baseline/,/^    end$/' | grep -q 'base_python_scratch_trixie\["base/python-scratch-trixie"\]:::baseline' \
+echo "${_graph}" | awk '/subgraph L3_baseline/,/^    end$/' | grep 'base_python_scratch_trixie\["base/python-scratch-trixie"\]:::baseline' >/dev/null \
   || fail "L3 subgraph missing base_python_scratch_trixie[\"base/python-scratch-trixie\"]:::baseline"
 # Also NOT in L4 as slim.
-echo "${_graph}" | awk '/subgraph L4_runtimes/,/^    end$/' | grep -qE 'base/(scratch|python)-trixie' \
+echo "${_graph}" | awk '/subgraph L4_runtimes/,/^    end$/' | grep -E 'base/(scratch|python)-trixie' >/dev/null \
   && fail "base/ image leaked into L4 subgraph"
 pass "L3 baseline subgraph has both base/ nodes"
 

@@ -39,7 +39,7 @@ pass "base/python-slim-trixie:${tag} built + smokes green"
 # --- (3) Rule 12 reworked — slim L3 doesn't FROM scratch yet still passes ---
 say "3. Rule 12 reworked: slim base/* passes conformance (not FROM scratch)"
 runtime_from=$(awk 'toupper($1)=="FROM"{last=$0} END{print last}' images/base/python-slim-trixie/Dockerfile)
-if echo "$runtime_from" | grep -qE 'FROM scratch'; then
+if echo "$runtime_from" | grep -E 'FROM scratch' >/dev/null; then
   fail "base/python-slim-trixie should NOT FROM scratch — it's the slim variant"
 fi
 python3 scripts/verify-dockerfile-conformance.py >/dev/null \
@@ -79,7 +79,7 @@ pass "drift guard green at _EXPECTED=6"
 say "7. discover-images.sh all lists base/python-{slim,scratch}-trixie + base/scratch-trixie"
 out=$(bash scripts/discover-images.sh all)
 for member in base/scratch-trixie base/python-scratch-trixie base/python-slim-trixie; do
-  echo "${out}" | jq -r '.include[].image_dir' | grep -qx "${member}" \
+  echo "${out}" | jq -r '.include[].image_dir' | grep -x "${member}" >/dev/null \
     || fail "discover-images all missing ${member}"
 done
 pass "all three base/* members discovered"

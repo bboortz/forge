@@ -170,7 +170,7 @@ for cap in sign.cert-identity-regex arch.verify-no-stale-cosign-identity ci.veri
     $0 == cap {flag=1; next}
     /^### / {flag=0}
     flag {print}
-  ' docs/specs/CAPABILITIES.md | grep -Fq 'test_FG_094_cosign-identity-regex.sh' \
+  ' docs/specs/CAPABILITIES.md | grep -F 'test_FG_094_cosign-identity-regex.sh' >/dev/null \
     || fail "CAP ${cap} entry doesn't link back to test_FG_094_cosign-identity-regex.sh"
   pass "${cap} ↔ test_FG_094_cosign-identity-regex.sh"
 done

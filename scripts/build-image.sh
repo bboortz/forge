@@ -757,7 +757,7 @@ fi
 #   - BUILDER_PYTHON_REF for images whose builder stage FROMs forge-builder-python-trixie (FG-025)
 _HAS_LOCAL_DEP=0
 if [[ "${SCRATCH_BASE_REF}" == forge-local/* ]] \
-   && image_yaml_depends "${SRC}/image.yaml" | grep -q .; then
+   && image_yaml_depends "${SRC}/image.yaml" | grep . >/dev/null; then
   _HAS_LOCAL_DEP=1
 fi
 # FG-025: check Dockerfile actually references the forge-builder FROM. Only

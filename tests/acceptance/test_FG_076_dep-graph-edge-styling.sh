@@ -43,12 +43,12 @@ pass "${_pins} pins for ${_edges} edges; max index ${_max_idx:-0} < ${_edges}"
 
 # --- (3) legend subgraph present ---
 say "3. legend subgraph exists in emitted mermaid"
-echo "${_graph}" | grep -qE 'subgraph\s+Legend' \
+echo "${_graph}" | grep -E 'subgraph\s+Legend' >/dev/null \
   || fail "no 'subgraph Legend' block in emitted mermaid"
 # Legend should name each of the 5 edge classes.
 _legend=$(echo "${_graph}" | awk '/subgraph Legend/,/^\s*end\s*$/')
 for class_hint in "FROM-parent" "builder-stage" "overlay" "external image|external upstream" "upstream source|L0\\.1"; do
-  echo "${_legend}" | grep -qE -- "${class_hint}" \
+  echo "${_legend}" | grep -E -- "${class_hint}" >/dev/null \
     || fail "legend missing class marker: ${class_hint}"
 done
 pass "legend present + documents 5 classes"
@@ -74,7 +74,7 @@ while IFS= read -r line; do
 done <<< "${_colors}"
 # Spot-check: at minimum L0 (red), L0.1 (orange), L0.5 (yellow), L2 (blue), L3 (brown) are present.
 for required in '#D81B60' '#E65100' '#FBC02D' '#1E88E5' '#6D4C41'; do
-  echo "${_colors}" | grep -qiE "stroke:${required}" || fail "palette missing required hex ${required}"
+  echo "${_colors}" | grep -iE "stroke:${required}" >/dev/null || fail "palette missing required hex ${required}"
 done
 pass "${_count} distinct hex colors; all are documented palette entries"
 

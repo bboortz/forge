@@ -9,6 +9,6 @@ IMAGE_TAG="${IMAGE_TAG:-latest}"
 REGISTRY="${REGISTRY:-forge-local}"
 IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
 
-docker run --rm --entrypoint=/usr/bin/dpkg "${IMAGE}" -l ca-certificates 2>&1 | grep -q '^ii' \
+docker run --rm --entrypoint=/usr/bin/dpkg "${IMAGE}" -l ca-certificates 2>&1 | grep '^ii' >/dev/null \
   || { echo "  ✗ ca-certificates not installed — apt-upgrade step didn't run?" >&2; exit 1; }
 echo "  ✓ apt-upgrade + ca-certificates install applied"

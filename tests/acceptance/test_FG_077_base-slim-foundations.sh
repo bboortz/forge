@@ -103,7 +103,7 @@ _graph=$(python3 scripts/image_from_graph.py --emit=mermaid)
 for name in "${NEW_FOUNDATIONS[@]}"; do
   node_id="base_${name//-/_}"
   echo "${_graph}" | awk '/subgraph L3_baseline/,/^\s*end\s*$/' \
-    | grep -qE "${node_id}\\[\"base/${name}\"\\]:::baseline" \
+    | grep -E "${node_id}\\[\"base/${name}\"\\]:::baseline" >/dev/null \
     || fail "L3 subgraph missing ${node_id}[\"base/${name}\"]:::baseline"
 done
 pass "all 3 new base/* present in L3 with normalized node ids"

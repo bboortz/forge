@@ -83,7 +83,7 @@ if [[ "${PUBLISHED:-0}" == "1" ]]; then
   docker run --rm --entrypoint=/usr/local/bin/python3 \
     ghcr.io/bboortz/base/python-scratch-trixie:3.14 \
     -c "import ctypes; ctypes.CDLL('librt.so.1'); print('ok')" \
-    | grep -qx ok
+    | grep -x ok >/dev/null
   pass "ghcr.io/bboortz/base/python-scratch-trixie:3.14 dlopens librt.so.1"
 else
   say "6. published-digest check skipped (set PUBLISHED=1 to run)"
