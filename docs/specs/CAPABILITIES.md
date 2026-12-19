@@ -1041,8 +1041,17 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 Originally shipped as `release.yml`; retired by SH-041 (2026-11-22) under the mistaken belief that the 2025 ruleset-only protection would accept direct pushes. Three failed ci-release runs on 2026-11-28 (46133329961 / 46134457137 / 46135343072) proved classic `resolve-pr` protection still applies. Restored under `ci-release.yml` with VERSION-driven tagging layered on top.
 
-- **Delivered by**: FG-087
-- **Covered by**: `tests/acceptance/test_FG_087_release-via-pr.sh`, `.github/workflows/ci-release.yml`
+**FG-105 extension**: the preflight also runs `scripts/changelog-stamp.py check-release --version <VERSION>` and refuses to promote unless CHANGELOG.md has `## [v<VERSION>]` and an empty `[Unreleased]` (see `ci.changelog-stamping`).
+
+- **Delivered by**: FG-087; extended by FG-105
+- **Covered by**: `tests/acceptance/test_FG_087_release-via-pr.sh`, `tests/acceptance/test_FG_105_changelog-stamping.sh`, `.github/workflows/ci-release.yml`
+
+### ci.changelog-stamping
+
+**FG-105**: Release notes are stamped per version. `make release-prep BUMP=patch|minor|major` runs `scripts/changelog-stamp.py next-version` (the next semver after the highest `v*` tag), then `stamp` (moves the `[Unreleased]` body under `## [vX.Y.Z] - <today UTC>`, drops empty subsections, refuses an empty `[Unreleased]` or an existing heading), then writes `VERSION`. The diff ships as a `chore/release-prep-X.Y.Z` PR. `check-release` is the ci-release preflight gate. Stamping can't happen inside ci-release: the `dev`/`main` rulesets need a PR plus "Acceptance aggregate (all green)" on the exact SHA, so a bot stamp commit would need a fresh acceptance run outside SH-014's 15-min budget. v0.1.20–v0.1.31 were backfilled from git history.
+
+- **Delivered by**: FG-105
+- **Covered by**: `tests/acceptance/test_FG_105_changelog-stamping.sh`, `scripts/changelog-stamp.py`, `Makefile` (`release-prep`), `.github/workflows/ci-release.yml`
 
 ### ci.affected-only-matrix
 
