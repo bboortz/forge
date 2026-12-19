@@ -26,6 +26,7 @@ one-line-per-story status board.
 
 ### Fixed
 
+- **Registry 5xx no longer fails a build outright**: `scripts/build-image.sh`'s SH-019 retry (previously HTTP 429 only) also retries a registry's own 502/503/504 on a manifest/blob request, matched on the registry-response line so other failures still fail fast. ci-branch 50484231977 (FG-095) died on one Docker Hub `502 Bad Gateway`.
 - **Nightly upstream clones retry instead of hanging** (#279): `scripts/build-image.sh` caps each upstream source `git fetch` at 180 s (`GIT_NET_TIMEOUT`) and retries 3× with backoff; `test_FG_013`'s `ls-remote` is bounded + retried too. ci-nightly 50432194882 died on a single 300 s connect stall to github.com.
 - **Acceptance build failures show their cause** (#280): 9 acceptance tests discarded `build-image.sh` stderr (`>/dev/null 2>&1`), swallowing FG-103's build-log tail; they now keep stderr.
 - **ShellCheck SC2337 `grep -q` pipefail races** (#281): 161 `cmd | grep -q` sites (plus one in `shepherd-gates.yml`) rewritten to `grep … >/dev/null`, which drains input so pipefail can't report a SIGPIPE'd producer as a miss. CI now installs ShellCheck v0.12.0 (matching dev hosts) instead of apt's 0.9.x.

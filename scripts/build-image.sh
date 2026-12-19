@@ -941,8 +941,11 @@ BUILD_ARGS+=(
 )
 
 # SH-019: retry on Docker Hub HTTP 429 (sustained rate-limit when the full
-# matrix cold-builds 59 images each HEADing the registry). Non-429 failures
-# fail-fast — we never mask bugs behind retries. Attempt 3 drops --pull so
+# matrix cold-builds 59 images each HEADing the registry). Also retry a
+# registry's own 502/503/504 on a manifest/blob request (ci-branch
+# 50484231977: `HEAD .../manifests/3.14-slim-trixie: 502 Bad Gateway`).
+# Matched on the registry-response line only, so every other failure still
+# fails fast — we never mask bugs behind retries. Attempt 3 drops --pull so
 # the daemon cache can serve the FROM image if a prior session pulled it.
 _build_log=$(mktemp)
 trap 'rm -f "${_build_log}"' EXIT
@@ -957,6 +960,8 @@ _fail_tail() {
   echo "--- end docker build log ---" >&2
 }
 
+_REGISTRY_TRANSIENT_RE='429 Too Many Requests|unexpected status from (HEAD|GET) request to https://[^ ]+: (429|50[234]) '
+
 _rc=0
 for _attempt in 1 2 3; do
   if [[ "${_attempt}" -gt 1 ]]; then
@@ -968,14 +973,14 @@ for _attempt in 1 2 3; do
   _rc=${PIPESTATUS[0]}
   set -e
   [[ "${_rc}" -eq 0 ]] && break
-  if ! grep -q '429 Too Many Requests' "${_build_log}"; then
+  if ! grep -qE "${_REGISTRY_TRANSIENT_RE}" "${_build_log}"; then
     _fail_tail
     exit "${_rc}"
   fi
   [[ "${_attempt}" -ge 3 ]] && break
   _sleep=$((15 * _attempt))
   _next=$((_attempt + 1))
-  echo "→ Docker Hub rate-limited (HTTP 429); sleeping ${_sleep}s before retry ${_next}/3..." >&2
+  echo "→ registry transient error (HTTP 429/5xx); sleeping ${_sleep}s before retry ${_next}/3..." >&2
   sleep "${_sleep}"
   if [[ "${_attempt}" -eq 2 ]]; then
     _new_args=()
@@ -992,7 +997,7 @@ for _attempt in 1 2 3; do
 done
 if [[ "${_rc}" -ne 0 ]]; then
   _fail_tail
-  echo "✗ docker build failed after 3 attempts (last rc=${_rc}); Docker Hub rate-limit persisted" >&2
+  echo "✗ docker build failed after 3 attempts (last rc=${_rc}); registry 429/5xx persisted" >&2
   exit "${_rc}"
 fi
 
