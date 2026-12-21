@@ -520,8 +520,10 @@ On push to `dev` or PR targeting `dev`, build the affected image(s) and run gryp
 
 PR fails if grype finds a new CRITICAL CVE in an affected image that isn't in the committed `images/<name>/scan-baseline.json`. Runs per-image inside FG-017's smart-check scoped loop (no full-repo scan overhead). Baseline is CVE-ID-set only (not full grype JSON) so diffs stay readable. `make scan-baseline-update IMAGE_DIR=<name>` regenerates intentionally. Missing baseline auto-bootstraps on first run (Q4). HIGH/MEDIUM/LOW findings are NOT gated (Q1 — avoids waiver thrash on python-slim's ~60 Python-stdlib HIGHs).
 
+**FG-106 extension**: a baseline that accepts a GHSA-aliased CVE must key on the GHSA id grype reports (e.g. `GHSA-ghv9-86vm-4v8m`), never the CVE alias, which would never match and leave the gate red.
+
 - **Delivered by**: FG-019
-- **Covered by**: `tests/acceptance/test_FG_019_scan-regression.sh`
+- **Covered by**: `tests/acceptance/test_FG_019_scan-regression.sh`, `tests/acceptance/test_FG_106_windows-only-npm-cve-triage.sh`
 
 ### scan.cve-waivers
 
@@ -529,6 +531,13 @@ When a CRITICAL CVE must be accepted (no upstream fix, risk assessed), the image
 
 - **Delivered by**: FG-019
 - **Covered by**: `tests/acceptance/test_FG_019_scan-regression.sh`
+
+### scan.windows-only-false-positive-triage
+
+**FG-106**: Windows-only npm CVEs are triaged as accepted false positives in one committed place, `memory/supply-chain.md` § "npm cross-spawn Windows-only CVE triage". First case: `cross-spawn@7.0.6` (CVE-2026-137199 / GHSA-ghv9-86vm-4v8m Critical; CVE-2026-137198 / GHSA-m6qr-m48x-3xhh and CVE-2026-137197 / GHSA-w3gc-668g-rf8f High), whose vulnerable path is `cmd.exe` argument escaping. Forge images are linux/amd64+arm64. The images that ship it at runtime (paperclip slim + full, uptime-kuma) accept the GHSA through `scan.nonzero-accepted` in `scan-baseline.json`, with no PROMISES waiver and no dependency override; the fix waits for upstream. The FG-106 test keeps the note's affected / not-affected lists equal to what the baselines accept.
+
+- **Delivered by**: FG-106
+- **Covered by**: `tests/acceptance/test_FG_106_windows-only-npm-cve-triage.sh`, `memory/supply-chain.md`
 
 ### scan.sbom-embed
 

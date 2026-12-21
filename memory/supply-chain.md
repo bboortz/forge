@@ -53,6 +53,22 @@ For `-slim` variants that use `scan.nonzero-accepted` instead of `absence.os-cve
 
 **Forge's own scan-regression gate currently uses a dpkg-only SBOM** (see `syft dir:/ --override-default-catalogers dpkg-db-cataloger`) so Go stdlib CVEs are invisible to it. External scanners like Beaconry use the full image scan and will flag them. The waiver mechanism serves two purposes: (1) explicit documentation for operator/auditor inspection; (2) future-proofing if we ever extend forge's SBOM to include Go modules.
 
+## npm cross-spawn Windows-only CVE triage (CVE-2026-137199, 2026-12-08)
+
+`cross-spawn@7.0.6` carries three 2026-11 CVEs. grype keys on the **GHSA** (CVE is its alias) — a `scan-baseline.json` entry must use the GHSA id:
+
+- **CVE-2026-137199 / GHSA-ghv9-86vm-4v8m — Critical**, fixed in 7.1.0
+- CVE-2026-137198 / GHSA-m6qr-m48x-3xhh — High, fixed in 7.1.0
+- CVE-2026-137197 / GHSA-w3gc-668g-rf8f — High, fixed in 7.1.1
+
+All three are **Windows-only** (cross-spawn's `cmd.exe` batch-file argument escaping). Forge images are linux/amd64+arm64, so the path never runs → **false positives, accepted not fixed** (same rule as the Go `goos=[windows]` section above).
+
+Affected images (ship cross-spawn 7.0.6 in the runtime prod tree; accept GHSA-ghv9-86vm-4v8m in `scan-baseline.json`): **paperclip-full-trixie** + **paperclip-slim-trixie** via `@modelcontextprotocol/sdk@1.31.0` (a prod dep — survives the FG-099 CORE PRUNE; verified 2026-12-08 by reproducing the prod prune in `builder/node-trixie`), and **uptime-kuma-slim-trixie** via `redbean-node` → `glob` (found by the 2026-12-18 audit, 94e0fb0; `/app/node_modules/cross-spawn` confirmed in the published image 2026-12-21 — the 2026-12-08 "dev-only" reading was wrong).
+
+NOT affected: `psitransfer-slim-trixie` (frontend build stage only; published image has no cross-spawn, checked 2026-12-21), `prometheus-scratch-trixie` (UI build-stage only; its SBOM is runtime-scoped since 94e0fb0 and the runtime ships no `node_modules`).
+
+Unlike the dpkg-only Go case, these images ship a **full** embedded `/sbom.json` (`syft scan dir:/app/`), so grype's npm matcher surfaces GHSA-ghv9-86vm-4v8m as CRITICAL in Forge's own scan-regression gate. Acceptance is via `scan.nonzero-accepted`: the GHSA lands in `scan-baseline.json` `critical_cves` when the real baseline is generated (`make scan-baseline-update IMAGE_DIR=<image>`) — no PROMISES waiver added (these images carry no `absence.os-cves` promise, and a hand-edited baseline note is overwritten on regen). **Do not bump** — cross-spawn is transitive; the fix arrives when upstream paperclip bumps `@modelcontextprotocol/sdk` (or uptime-kuma bumps `redbean-node`/`glob`) to a release pulling cross-spawn ≥7.1.1 and the daily cron re-clones. Re-check if a consumer asks or the dep drops it from the prod tree. `tests/acceptance/test_FG_106_windows-only-npm-cve-triage.sh` fails if these lists drift from the baselines (FG-106).
+
 ## syft SBOM step
 
 ```bash
