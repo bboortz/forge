@@ -1,6 +1,6 @@
 # FG-098 contract for hermes-app-trixie.
 #
-# Direct-FROM-upstream nousresearch/hermes-agent:v1.0.7 + forge daily
+# Direct-FROM-upstream nousresearch/hermes-agent:v1.0.8 + forge daily
 # apt-upgrade overlay. Upstream's s6-overlay entrypoint + gateway CMD inherited
 # verbatim; promises here cover ONLY the forge-side overlay (apt-upgrade
 # consistency) + the upstream contract we rely on (entrypoint present, the

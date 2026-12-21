@@ -22,22 +22,22 @@ say "1. hermes-app-trixie dir + parasitic Dockerfile shape"
 for f in Dockerfile image.yaml PROMISES.yaml scan-baseline.json sid-pins tests; do
   test -e "${HERMES}/${f}" || fail "${HERMES}/${f} missing"
 done
-grep -qE '^FROM nousresearch/hermes-agent:v1\.0\.7\b' "${HERMES}/Dockerfile" \
-  || fail "hermes must FROM nousresearch/hermes-agent:v1.0.7 literally"
+grep -qE '^FROM nousresearch/hermes-agent:v1\.0\.8\b' "${HERMES}/Dockerfile" \
+  || fail "hermes must FROM nousresearch/hermes-agent:v1.0.8 literally"
 grep -qE 'apt-get -y --no-install-recommends upgrade' "${HERMES}/Dockerfile" \
   || fail "hermes must apt-get upgrade"
-grep -qE '^\s*tag:\s*"1\.0\.7"\s*$' "${HERMES}/image.yaml" \
-  || fail "hermes image.yaml must declare tag: \"1.0.7\""
+grep -qE '^\s*tag:\s*"1\.0\.8"\s*$' "${HERMES}/image.yaml" \
+  || fail "hermes image.yaml must declare tag: \"1.0.8\""
 grep -qE '^\s*repo:\s*hermes-app-trixie\s*$' "${HERMES}/image.yaml" \
   || fail "hermes image.yaml must declare repo: hermes-app-trixie"
 pass "layout + Dockerfile + image.yaml shape correct"
 
 # --- (2) runtime-exemption + allowlist edits + conformance ---
 say "2. hermes-app-trixie in _UPSTREAM_FROM_RUNTIME_EXEMPTIONS + _UPSTREAM_ALLOWLIST"
-grep -qE '"hermes-app-trixie"\s*:\s*"nousresearch/hermes-agent:v1\.0\.7"' scripts/verify-dockerfile-conformance.py \
-  || fail "conformance _UPSTREAM_FROM_RUNTIME_EXEMPTIONS must contain hermes-app-trixie → nousresearch/hermes-agent:v1.0.7"
-grep -qE '"nousresearch/hermes-agent:v1\.0\.7"' scripts/verify-dockerfile-conformance.py \
-  || fail "conformance _UPSTREAM_ALLOWLIST must contain nousresearch/hermes-agent:v1.0.7"
+grep -qE '"hermes-app-trixie"\s*:\s*"nousresearch/hermes-agent:v1\.0\.8"' scripts/verify-dockerfile-conformance.py \
+  || fail "conformance _UPSTREAM_FROM_RUNTIME_EXEMPTIONS must contain hermes-app-trixie → nousresearch/hermes-agent:v1.0.8"
+grep -qE '"nousresearch/hermes-agent:v1\.0\.8"' scripts/verify-dockerfile-conformance.py \
+  || fail "conformance _UPSTREAM_ALLOWLIST must contain nousresearch/hermes-agent:v1.0.8"
 python3 scripts/verify-dockerfile-conformance.py >/dev/null \
   || fail "verify-dockerfile-conformance failed"
 pass "exemption + allowlist in place; dockerfile-conformance green"

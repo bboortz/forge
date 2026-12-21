@@ -45,7 +45,7 @@ graph TD
         UP_HC["hc:0.1.0<br/>ghcr.io/bboortz<br/>(static Zig healthcheck)"]:::upstream
         UP_NEXTCLOUD_FPM_ALPINE["nextcloud:35-fpm-alpine<br/>docker.io"]:::upstream
         UP_NODE["node:24-trixie-slim<br/>docker.io"]:::upstream
-        UP_HERMES_AGENT["nousresearch/hermes-agent:v1.0.7<br/>docker.io"]:::upstream
+        UP_HERMES_AGENT["nousresearch/hermes-agent:v1.0.8<br/>docker.io"]:::upstream
         UP_PHP_FPM["php:8.3-fpm-trixie<br/>docker.io"]:::upstream
         UP_POSTGRES["postgres:18<br/>docker.io"]:::upstream
         UP_PYTHON["python:3.14-slim-trixie<br/>docker.io"]:::upstream
