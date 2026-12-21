@@ -133,7 +133,7 @@ _UPSTREAM_ALLOWLIST = {
     "archlinux:latest",          # FG-081 — Arch Linux OS family
     "php:8.3-fpm-trixie",        # FG-095 — PHP runtime-only anchor
     "nextcloud:35-fpm-alpine",   # FG-096 — parasitic-upstream-runtime (second _UPSTREAM_FROM_RUNTIME_EXEMPTIONS member)
-    "nousresearch/hermes-agent:v1.0.7",  # FG-098 — parasitic-upstream-runtime (third member)
+    "nousresearch/hermes-agent:v1.0.8",  # FG-098 — parasitic-upstream-runtime (third member)
     "rust:1-slim-trixie",        # FG-099 — Rust language family
 }
 
@@ -144,7 +144,7 @@ _UPSTREAM_ALLOWLIST = {
 _UPSTREAM_FROM_RUNTIME_EXEMPTIONS = {
     "postgres-slim-trixie": "postgres:18",
     "nextcloud-app-fpm-alpine": "nextcloud:35-fpm-alpine",  # FG-096
-    "hermes-app-trixie": "nousresearch/hermes-agent:v1.0.7",  # FG-098
+    "hermes-app-trixie": "nousresearch/hermes-agent:v1.0.8",  # FG-098
 }
 
 # FG-072 Rule 6 exemption: intra-tier FROM edges inside the pre-builder

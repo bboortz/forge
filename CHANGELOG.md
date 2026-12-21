@@ -22,6 +22,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Changed
+
+- **hermes-app-trixie: `nousresearch/hermes-agent` v1.0.7 → v1.0.8** (tag `:1.0.7` → `:1.0.8`). Routine weekly-audit patch bump, no security reason: the pip package stays `hermes-agent 1.0.6`, outside every published GHSA range. Upstream rolls up 416 PRs (CLI streaming, session search, scheduled-job staggering, webhook queueing); no state migration noted. Back up `~/.hermes` before recreating the container as usual.
+
 ## [v0.1.33] - 2026-12-19
 
 ### Fixed
