@@ -27,6 +27,23 @@ pass "source.ref: latest"
 # Section 2 — build resolves latest → concrete sha
 # -----------------------------------------------------------------------------
 say "2. build resolves latest → concrete upstream sha"
+
+# Bounded + retried: a stalled connect to github.com must not hang/fail the suite.
+upstream_head() {
+  local head="" _attempt
+  for _attempt in 1 2 3; do
+    head=$(timeout 60 git ls-remote https://github.com/bboortz/beaconry HEAD | awk '{print $1}') || true
+    [[ -n "${head}" ]] && break
+    sleep $((_attempt * 10))
+  done
+  echo "${head}"
+}
+
+# Sampled before AND after the build: upstream can merge mid-build (2026-12-21
+# dev ci-branch 50781780525: beaconry merged f37ade6 while the build resolved
+# 046f51e). Matching either sample proves `latest` resolved to the live HEAD;
+# a stale or cached resolution still misses both.
+head_before=$(upstream_head)
 bash scripts/build-image.sh beaconry-scout >/dev/null
 docker image inspect "${IMAGE}" >/dev/null
 pass "${IMAGE} built"
@@ -46,18 +63,17 @@ pass "org.opencontainers.image.revision = ${revision} (resolved sha)"
 # Section 3 — resolved sha matches current upstream main HEAD
 # -----------------------------------------------------------------------------
 say "3. resolved sha matches upstream main HEAD"
-# Bounded + retried: a stalled connect to github.com must not hang/fail the suite.
-upstream_head=""
-for _attempt in 1 2 3; do
-  upstream_head=$(timeout 60 git ls-remote https://github.com/bboortz/beaconry HEAD | awk '{print $1}') || true
-  [[ -n "${upstream_head}" ]] && break
-  sleep $((_attempt * 10))
-done
-if [[ "${revision}" != "${upstream_head}" ]]; then
-  echo "  ✗ image revision ${revision} != upstream HEAD ${upstream_head}" >&2
+head_after=$(upstream_head)
+if [[ -z "${head_before}${head_after}" ]]; then
+  echo "  ✗ could not read upstream HEAD (git ls-remote failed before and after build)" >&2
   exit 1
 fi
-pass "image revision == upstream main HEAD (${upstream_head})"
+if [[ "${revision}" != "${head_before}" && "${revision}" != "${head_after}" ]]; then
+  echo "  ✗ image revision ${revision} != upstream HEAD (before build: ${head_before:-?}, after: ${head_after:-?})" >&2
+  exit 1
+fi
+upstream_head="${revision}"
+pass "image revision == upstream main HEAD during build (${upstream_head})"
 
 # -----------------------------------------------------------------------------
 # Section 4 — all smokes still pass against the latest-resolved build

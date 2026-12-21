@@ -22,6 +22,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Fixed
+
+- **FG-013 no longer races upstream merges**: the test compared the built beaconry-scout's resolved `latest` sha with upstream HEAD read *after* a ~65 s build, so a beaconry merge mid-build failed dev ci-branch 50781780525 (resolved `046f51e`, HEAD moved to `f37ade6` 63 s later). HEAD is now sampled before and after the build and the revision must match one of them; a stale/cached resolution still fails both.
+
 ## [v0.1.34] - 2026-12-21
 
 ### Fixed
