@@ -22,6 +22,8 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.1.35] - 2026-12-21
+
 ### Added
 
 - **FG-106 — Windows-only npm CVE triage committed and checked**: `memory/supply-chain.md` now documents the cross-spawn 7.0.6 CVEs (CVE-2026-137199 / GHSA-ghv9-86vm-4v8m Critical + two Highs) as Windows-only false positives accepted via `scan.nonzero-accepted`, GHSA-keyed, with no waiver or override. The affected list is corrected: uptime-kuma-slim-trixie ships cross-spawn at runtime, so it is affected alongside paperclip slim + full. New `test_FG_106` fails if the note's affected list drifts from the scan baselines, if a baseline uses the CVE alias, or if the acceptance moves into a PROMISES waiver.
