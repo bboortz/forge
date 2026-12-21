@@ -22,6 +22,16 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.1.34] - 2026-12-21
+
+### Fixed
+
+- **CI apt installs survive a broken runner-image apt repo**: GitHub's ubuntu runner preconfigures `packages.microsoft.com`, which answered `403 Forbidden` for 26.04 `resolute` on 2026-12-21 and failed `apt-get update` (exit 100) before any Forge code ran (dev ci-branch 50738963075 FG-046b; PR #295 FG-010 + FG-048b). New `scripts/ci-apt-install.sh` drops the Microsoft source (CI installs only Ubuntu-archive `jq`/`python3-yaml`) and retries `apt-get update` 3× with backoff; all five apt steps in `ci-branch.yml` + `ci-nightly.yml` use it.
+
+### Changed
+
+- **hermes-app-trixie: `nousresearch/hermes-agent` v1.0.7 → v1.0.8** (tag `:1.0.7` → `:1.0.8`). Routine weekly-audit patch bump, no security reason: the pip package stays `hermes-agent 1.0.6`, outside every published GHSA range. Upstream rolls up 416 PRs (CLI streaming, session search, scheduled-job staggering, webhook queueing); no state migration noted. Back up `~/.hermes` before recreating the container as usual.
+
 ## [v0.1.33] - 2026-12-19
 
 ### Fixed

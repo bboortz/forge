@@ -93,7 +93,7 @@ _UPSTREAM_ANCHORS = {
     "archlinux:latest",          # FG-081
     "php:8.3-fpm-trixie",        # FG-095
     "nextcloud:35-fpm-alpine",   # FG-096 — parasitic-upstream-runtime
-    "nousresearch/hermes-agent:v1.0.7",  # FG-098 — parasitic-upstream-runtime
+    "nousresearch/hermes-agent:v1.0.8",  # FG-098 — parasitic-upstream-runtime
     "rust:1-slim-trixie",        # FG-099 — Rust language family
 }
 _HELPER_UPSTREAMS = {
@@ -114,7 +114,7 @@ _UPSTREAM_NODE_IDS = {
     "archlinux:latest":        ("UP_ARCHLINUX",       "archlinux:latest<br/>docker.io"),
     "php:8.3-fpm-trixie":      ("UP_PHP_FPM",         "php:8.3-fpm-trixie<br/>docker.io"),
     "nextcloud:35-fpm-alpine": ("UP_NEXTCLOUD_FPM_ALPINE", "nextcloud:35-fpm-alpine<br/>docker.io"),
-    "nousresearch/hermes-agent:v1.0.7": ("UP_HERMES_AGENT", "nousresearch/hermes-agent:v1.0.7<br/>docker.io"),
+    "nousresearch/hermes-agent:v1.0.8": ("UP_HERMES_AGENT", "nousresearch/hermes-agent:v1.0.8<br/>docker.io"),
     "rust:1-slim-trixie":      ("UP_RUST",            "rust:1-slim-trixie<br/>docker.io"),
     "docker.io/anchore/syft:latest": ("UP_SYFT",      "anchore/syft:latest<br/>docker.io"),
     "anchore/syft:latest":           ("UP_SYFT",      "anchore/syft:latest<br/>docker.io"),
