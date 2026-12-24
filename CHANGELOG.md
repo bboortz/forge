@@ -31,6 +31,15 @@ one-line-per-story status board.
 ### Added
 
 - **FG-107 — cosign v3 migration story and plan (no pipeline change yet)**: the move from cosign v2.6.6 to the v3 line is staged in three phases so no consumer breaks: (1) v3 binary everywhere with the legacy `.sig`/`.att` format, and `make sign-local` rewritten around a tlog-less signing config, because v3 rejects `--tlog-upload=false`; (2) every digest signed in both legacy and Sigstore-bundle format, with the README stating the verifier floor; (3) bundle-only at least 90 days later. A local spike measured the floor: cosign v2.4.3 can't see bundle-format signatures, v2.6.5+ and v3 verify both. `memory/supply-chain.md` is corrected accordingly, and the stale v3 entry in `IDEAS.md` now points at FG-107.
+- **FG-108 — gate against piping remote scripts to a shell**: `make verify-no-pipe-to-shell` (part of `test-fast`) fails with `file:line` when a script, workflow, Dockerfile or Makefile feeds a downloaded script straight to a shell, including pipes split over lines and the `sh -c`, `eval` and process-substitution forms.
+
+### Changed
+
+- **`make tools` installs syft, grype and cosign from the images CI uses** (FG-108), through `scripts/install-tool-from-docker.sh`. It previously piped Anchore's unpinned `main/install.sh` to `sh` and downloaded cosign without a checksum. It now needs docker. FG-041's cosign pin check follows the Makefile's new image reference.
+
+### Removed
+
+- `scripts/install-anchore-tool.sh` (FG-108): a retry wrapper around Anchore's `curl | sh` installer that nothing has called since syft/grype moved to Docker Hub pulls on 2026-11-08 (02a1465).
 
 ## [v0.1.35] - 2026-12-21
 
