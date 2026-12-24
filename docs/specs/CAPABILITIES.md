@@ -1052,6 +1052,20 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 - **Delivered by**: FG-086
 - **Covered by**: `tests/acceptance/test_FG_086_docs-structure.sh`, `scripts/verify-docs-structure.sh`
 
+### docs.claude-context-on-demand
+
+`CLAUDE.md` imports only the core `memory/` files. The rest are listed in its "Read on demand" table and pointed at by path-scoped `.claude/rules/*.md`, which Claude Code loads when it opens a matching file. Launch context is about 20 KB instead of 80 KB.
+
+- **Delivered by**: FG-109
+- **Covered by**: `tests/acceptance/test_FG_109_claude-context-on-demand.sh`
+
+### docs.verify-claude-context
+
+`scripts/verify-claude-context.py` (wired into `make test-fast`) fails when `CLAUDE.md` plus imports exceed 24,000 bytes, an import is missing, a `memory/` file has neither an import nor both pointers, or a rule has no `paths:`, a glob matching no tracked file, or a dangling pointer. `--for PATH` prints the notes a path leads to.
+
+- **Delivered by**: FG-109
+- **Covered by**: `tests/acceptance/test_FG_109_claude-context-on-demand.sh`
+
 ### docs.no-stale-refs-gate
 
 **FG-086**: No active (non-historical) file in the repo may reference the pre-FG-086 doc paths (`docs/CAPABILITIES.md`, `docs/LAYERING.md`, `docs/baseline-contract.md`, `docs/differentiators.md`, `docs/image-dependency-graph.{md,svg}`, `docs/plan/tier-layering-model.md`). Historical `docs/plan/FG-*-plan.md` + `docs/stories/FG-*.md` are frozen-in-time records and are explicitly excluded — their refs describe the state at FG shipping time and must not be rewritten. Enforced by `scripts/verify-docs-structure.sh` Rule 4; wired into `make test-fast`.
