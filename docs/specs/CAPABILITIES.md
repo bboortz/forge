@@ -74,6 +74,7 @@ For out-of-CI development, `make sign-local` uses a local cosign key pair under 
 `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh` enforces three invariants on the cosign pin: (1) every workflow + `Makefile` + `scripts/` reference to a cosign version cites the same version (`EXPECTED_PIN`, currently `v2.6.6`); (2) the review date in `memory/supply-chain.md` is strictly in the future; (3) **fails the build 7 days before the review date** so the operator ships a renew/upgrade/migrate decision before silent drift. Testable via `FG_041_TODAY=YYYY-MM-DD` env override. Replaces the "operator remembers to re-check the cosign pin" pattern with a CI gate.
 
 - **Delivered by**: FG-041
+- **Extended by**: FG-108 (reads the Makefile's pin in image-reference form)
 - **Covered by**: `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh`
 
 ### verify.consumer-cmd
@@ -90,6 +91,13 @@ For out-of-CI development, `make sign-local` uses a local cosign key pair under 
 
 - **Delivered by**: FG-094
 - **Covered by**: `tests/acceptance/test_FG_094_cosign-identity-regex.sh`
+
+### arch.verify-no-pipe-to-shell
+
+`scripts/verify-no-pipe-to-shell.py` (wired into `make test-fast`) fails with `file:line` when any non-Markdown file downloads a script and feeds it straight to a shell: a pipe (also split over lines), `sh -c "$(curl …)"`, `eval "$(curl …)"` or `bash <(curl …)`. No allowlist, zero network cost. Not detected: a script saved to disk and run in a second step, or piped to another interpreter.
+
+- **Delivered by**: FG-108
+- **Covered by**: `tests/acceptance/test_FG_108_no-remote-script-installs.sh`
 
 ### ci.verify-published-nightly
 
@@ -500,6 +508,13 @@ Scope-aware pre-push gate (`make check-smart-strict`, implemented by `scripts/sm
 - **Delivered by**: FG-017
 - **Extended by**: FG-059 (Dockerfile FROM-graph fan-out + finer scripts/ triage); FG-060 (parallel fan-out builds via xargs -P)
 - **Covered by**: `tests/acceptance/test_FG_017_smart-pre-push.sh`, `tests/acceptance/test_FG_059_smart-check-dep-graph.sh`, `tests/acceptance/test_FG_060_parallel-downstream-builds.sh`
+
+### tooling.make-tools-ci-parity
+
+`make tools` installs missing syft / grype / cosign into `~/.local/bin` with `scripts/install-tool-from-docker.sh`, using the same image references as `build.yml`. Needs docker; tools already on PATH are left alone. syft and grype follow `:latest`, as in CI.
+
+- **Delivered by**: FG-108
+- **Covered by**: `tests/acceptance/test_FG_108_no-remote-script-installs.sh`
 
 ### tooling.unscoped-lint
 
