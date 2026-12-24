@@ -37,6 +37,10 @@ one-line-per-story status board.
 
 - `scripts/install-anchore-tool.sh` (FG-108): a retry wrapper around Anchore's `curl | sh` installer that nothing has called since syft/grype moved to Docker Hub pulls on 2026-11-08 (02a1465).
 
+### Fixed
+
+- **CI no longer needs a Docker Hub login to start BuildKit**: every `setup-buildx-action` step pulls BuildKit from `mirror.gcr.io`. On 2026-12-24 `auth.docker.io` refused tokens with 403 and failed FG-063 on `dev` and FG-035 on PR #303 before their tests started. FG-021's test checks that every buildx step uses the mirror.
+
 ## [v0.1.35] - 2026-12-21
 
 ### Added

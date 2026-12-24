@@ -172,7 +172,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # BuildKit via Google's Docker Hub mirror: auth.docker.io refused tokens
+      # with 403 on 2026-12-24 and this action pulls once, without a retry.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
       - name: Login to GHCR for cache pull/push
         if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name == 'push'
