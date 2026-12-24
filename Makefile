@@ -43,7 +43,7 @@ ACCEPTANCE_TESTS := $(wildcard tests/acceptance/test_FG_*.sh)
         check-smart check-smart-strict check-docs \
         hook-commit hook-push secret-scan-staged \
         scan-regression scan-baseline-update check-versions scan-published \
-        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-changelog release-prep verify-no-stale-cosign-identity verify-no-pipe-to-shell clean-local-images \
+        verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-no-upstream-drift verify-index-status verify-changelog release-prep verify-no-stale-cosign-identity verify-no-pipe-to-shell verify-claude-context clean-local-images \
         _local-registry _local-registry-stop
 
 help:
@@ -64,7 +64,7 @@ help:
 	@echo "  verify               cosign verify (local key)"
 	@echo "  test-images          scripts/test-images.sh [\$$IMAGE_DIR]"
 	@echo "  test-acceptance      bash tests/acceptance/test_FG_*.sh"
-	@echo "  test-fast            lint + verify-sid-pins + verify-traceability + verify-contracts + verify-docs-structure + verify-no-stale-cosign-identity + verify-no-pipe-to-shell"
+	@echo "  test-fast            lint + verify-sid-pins + verify-traceability + verify-contracts + verify-docs-structure + verify-no-stale-cosign-identity + verify-no-pipe-to-shell + verify-claude-context"
 	@echo "  check                test-fast + test-acceptance + test-images"
 	@echo "  check-strict         clean-local-images + check (nightly / release gate)"
 	@echo "  check-smart          FG-017: scope-aware gate (test-fast + affected images only)"
@@ -211,6 +211,11 @@ verify-no-stale-cosign-identity:
 verify-no-pipe-to-shell:
 	@python3 scripts/verify-no-pipe-to-shell.py
 
+# FG-109: CLAUDE.md + imports stay within the launch budget, and every other
+# memory/ file is reachable through CLAUDE.md and a .claude/rules/ pointer.
+verify-claude-context:
+	@python3 scripts/verify-claude-context.py
+
 # ---------------------------------------------------------------------------
 # FG-092 / SH-055 — fleet-wide `check-docs` wrapper. Each fleet repo exposes
 # a `check-docs` target under the SAME NAME but with a repo-specific body.
@@ -305,7 +310,7 @@ test-acceptance:
 test-images:
 	@bash scripts/test-images.sh
 
-test-fast: lint verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-source-inventory verify-no-upstream-drift verify-dockerfile-conformance verify-no-orphan-smokes verify-promises-version-bump verify-docs-structure verify-no-stale-cosign-identity verify-no-pipe-to-shell verify-dep-graph-fresh
+test-fast: lint verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-source-inventory verify-no-upstream-drift verify-dockerfile-conformance verify-no-orphan-smokes verify-promises-version-bump verify-docs-structure verify-no-stale-cosign-identity verify-no-pipe-to-shell verify-claude-context verify-dep-graph-fresh
 
 check: test-fast test-acceptance test-images
 

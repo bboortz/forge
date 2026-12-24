@@ -62,4 +62,6 @@ PR title: under 70 chars, no trailing period. PR body: Claude writes from branch
 ## Memory file size limit
 
 `memory/*.md` files ≤ 150 lines. Keep them focused and scannable.
-`CLAUDE.md` ≤ 150 lines — @-includes are loaded separately.
+`CLAUDE.md` ≤ 150 lines. Its `@imports` load in full at launch, so `CLAUDE.md` plus imports stay under 24 KB
+(`make verify-claude-context`, FG-109). A new `memory/` file gets a row in CLAUDE.md § Read on demand and a
+`.claude/rules/` pointer rather than an import.
