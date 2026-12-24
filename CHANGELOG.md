@@ -33,6 +33,8 @@ one-line-per-story status board.
 - repin shepherd reusable workflows to v0.13.6-rc11 (8c6cbd9).
 - repin shepherd reusable workflows to v0.13.6-rc12 (7d8db30).
   From this version on, the pin also selects shepherd's scripts.
+- repin shepherd reusable workflows to v0.13.6-rc13 (0c524c4).
+  Closes ways for a crafted fix diff to run code after the sandbox or get past the file and size limits (bboortz/shepherd#96).
 - **`make tools` installs syft, grype and cosign from the images CI uses** (FG-108), through `scripts/install-tool-from-docker.sh`. It previously piped Anchore's unpinned `main/install.sh` to `sh` and downloaded cosign without a checksum. It now needs docker. FG-041's cosign pin check follows the Makefile's new image reference.
 - **Claude Code reads most `memory/` files on demand** (FG-109): `CLAUDE.md` imports only `code-quality.md` and `workflow.md`; the rest are reached through a table and path-scoped `.claude/rules/`. Project context at launch drops from about 80 KB to 20 KB.
 
