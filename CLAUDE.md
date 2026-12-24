@@ -4,12 +4,21 @@ Forge builds minimal, continuously patched container base images. Every image is
 
 Full product description: `README.md`
 
-@memory/design-decisions.md
-@memory/docker-standard.md
-@memory/supply-chain.md
 @memory/code-quality.md
 @memory/workflow.md
-@memory/scratch-closures.md
+
+## Read on demand
+
+The files below are **not** loaded at launch (`@imports` are, and cost context in every
+session). Read the matching one first; `.claude/rules/` repeats the pointer when you open
+a matching path.
+
+| Read | Before you |
+|---|---|
+| `memory/design-decisions.md` | choose a base, tier, tag or publishing policy |
+| `memory/docker-standard.md` | edit anything under `images/` |
+| `memory/scratch-closures.md` | build or debug a `FROM scratch` runtime |
+| `memory/supply-chain.md` | touch scan, SBOM, signing, sid pins or the publish workflows |
 
 ---
 
