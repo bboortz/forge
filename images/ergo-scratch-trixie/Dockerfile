@@ -46,7 +46,7 @@ RUN set -eux; \
     CGO_ENABLED=0 go build -trimpath -tags "i18n mysql postgresql sqlite" \
       -ldflags "-s -w -X main.version=${ERGO_VERSION} -X main.commit=$(git rev-parse HEAD)" \
       -o /out/ircd-bin/ergo .; \
-    cp -r languages /out/ircd-bin/languages; \
+    cp -R languages /out/ircd-bin/languages; \
     sed 's|^    path: languages$|    path: /ircd-bin/languages|' default.yaml \
       > /out/ircd-bin/default.yaml; \
     grep -q '^    path: /ircd-bin/languages$' /out/ircd-bin/default.yaml; \
