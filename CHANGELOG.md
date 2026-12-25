@@ -22,6 +22,8 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.2.1] - 2026-12-25
+
 ### Security
 
 - repin shepherd reusable workflows to v0.13.6-rc14 (af454e3).
