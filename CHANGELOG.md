@@ -22,22 +22,20 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-25
+
 ### Added
 
-- **FG-110 — new image `ergo-scratch-trixie:2.19`**: the Ergo IRC server v2.19.1, built from source onto a scratch runtime (uid 65532, no shell, ~35 MB). Paths match `ghcr.io/ergochat/ergo`, so existing configs and data keep working. Differences from upstream's image: `/ircd/ircd.yaml` must be supplied, and health checks use `/hc tcp://127.0.0.1:6667` instead of `nc`. The version is pinned and tracked by `make check-versions`.
+- **FG-110 — new image `ergo-scratch-trixie:2.19`**: the Ergo IRC server v2.19.1, built from source onto a scratch runtime (uid 65532, no shell, ~35 MB). Paths match `ghcr.io/ergochat/ergo`, so existing configs and data keep working. Differences from upstream's image: `/ircd/ircd.yaml` must be supplied, and health checks use `/hc tcp://127.0.0.1:6667` instead of `nc`. The version is pinned and tracked by `make check-versions`. Known at release: two High findings in upstream's vendored `golang.org/x/text` (GO-2026-5970, GO-2026-6629), no Critical in the binary.
 - **FG-107 — cosign v3 migration story and plan (no pipeline change yet)**: the move from cosign v2.6.6 to the v3 line is staged in three phases so no consumer breaks: (1) v3 binary everywhere with the legacy `.sig`/`.att` format, and `make sign-local` rewritten around a tlog-less signing config, because v3 rejects `--tlog-upload=false`; (2) every digest signed in both legacy and Sigstore-bundle format, with the README stating the verifier floor; (3) bundle-only at least 90 days later. A local spike measured the floor: cosign v2.4.3 can't see bundle-format signatures, v2.6.5+ and v3 verify both. `memory/supply-chain.md` is corrected accordingly, and the stale v3 entry in `IDEAS.md` now points at FG-107.
 - **FG-108 — gate against piping remote scripts to a shell**: `make verify-no-pipe-to-shell` (part of `test-fast`) fails with `file:line` when a script, workflow, Dockerfile or Makefile feeds a downloaded script straight to a shell, including pipes split over lines and the `sh -c`, `eval` and process-substitution forms.
 - **FG-109 — gate on Claude's launch context**: `make verify-claude-context` (part of `test-fast`) fails when `CLAUDE.md` plus its imports exceed 24,000 bytes, or when a `memory/` file or `.claude/rules/` pointer goes dead.
 
 ### Changed
 
-- repin shepherd reusable workflows to v0.13.6-rc11 (8c6cbd9).
-- repin shepherd reusable workflows to v0.13.6-rc12 (7d8db30).
-  From this version on, the pin also selects shepherd's scripts.
-- repin shepherd reusable workflows to v0.13.6-rc13 (0c524c4).
-  Closes ways for a crafted fix diff to run code after the sandbox or get past the file and size limits (bboortz/shepherd#96).
 - **`make tools` installs syft, grype and cosign from the images CI uses** (FG-108), through `scripts/install-tool-from-docker.sh`. It previously piped Anchore's unpinned `main/install.sh` to `sh` and downloaded cosign without a checksum. It now needs docker. FG-041's cosign pin check follows the Makefile's new image reference.
 - **Claude Code reads most `memory/` files on demand** (FG-109): `CLAUDE.md` imports only `code-quality.md` and `workflow.md`; the rest are reached through a table and path-scoped `.claude/rules/`. Project context at launch drops from about 80 KB to 20 KB.
+- **Shepherd reusable workflows repinned to v0.13.6-rc13** (0c524c4), via rc11 and rc12. Since rc12 the pin also selects shepherd's scripts. rc13 closes ways for a crafted fix diff to run code after the sandbox or get past the file and size limits (bboortz/shepherd#96).
 
 ### Removed
 
