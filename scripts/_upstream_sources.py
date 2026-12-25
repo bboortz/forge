@@ -43,6 +43,7 @@ _UPSTREAM_SOURCES: dict[str, list[str]] = {
         "ipmi-exporter-slim-trixie",
     ],
     "github.com/tianon/gosu": ["postgres-slim-trixie"],
+    "github.com/ergochat/ergo": ["ergo-scratch-trixie"],
 
     # From-Node-source in builder stage.
     "github.com/louislam/uptime-kuma": ["uptime-kuma-slim-trixie"],
