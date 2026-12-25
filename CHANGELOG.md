@@ -46,6 +46,15 @@ one-line-per-story status board.
 
 - **CI no longer needs a Docker Hub login to start BuildKit**: every `setup-buildx-action` step pulls BuildKit from `mirror.gcr.io`. On 2026-12-24 `auth.docker.io` refused tokens with 403 and failed FG-063 on `dev` and FG-035 on PR #303 before their tests started. FG-021's test checks that every buildx step uses the mirror.
 
+### Security
+
+- `shepherd-gates.yml` `resolve-pr`: PR label names and event fields now reach the
+  script through `env:` instead of `${{ }}` pasted into `run:`, so a label name
+  containing a quote can no longer inject shell into a job that holds the workflow
+  token. The label check is now an exact match (a `not-shepherd-agent` label no
+  longer counts), and the job runs with `pull-requests: read` only. Synced from
+  bboortz/shepherd#98.
+
 ## [v0.1.35] - 2026-12-21
 
 ### Added
