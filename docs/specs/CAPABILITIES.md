@@ -278,6 +278,7 @@ Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.
 The service scratch images that need an HTTP/TCP healthcheck probe carry `/hc` (static Zig binary, ~400 KB, from `ghcr.io/bboortz/hc`) so docker-native `HEALTHCHECK` works in-container — no FG-030 sidecar companion needed. `nginx-scratch-trixie` additionally bakes a `HEALTHCHECK` pointing at a `/healthz` location shipped in its default config. `python-scratch-trixie` carries `/hc` but does NOT bake a HEALTHCHECK (consumer apps vary too much in port + path). The DB/broker trio (redis / postgres / mosquitto) deliberately does not embed `hc` — they ship native CLI tools (`redis-cli PING`, `pg_isready`, `mosquitto_sub -C 1`) that are better-suited. `healthy-scratch-trixie:2` remains published for consumers who prefer the sidecar-netns pattern.
 
 - **Delivered by**: FG-031
+- **Extended by**: FG-110 (ergo-scratch-trixie bakes a TCP probe)
 - **Covered by**: `tests/acceptance/test_FG_031_hc-in-service-images.sh`, `images/nginx-scratch-trixie/tests/smoke_hc_healthcheck.sh`, `images/python-scratch-trixie/tests/smoke_hc_present.sh`
 
 ### image.mosquitto-serves-mqtt
@@ -286,6 +287,13 @@ The service scratch images that need an HTTP/TCP healthcheck probe carry `/hc` (
 
 - **Delivered by**: FG-028
 - **Covered by**: `tests/acceptance/test_FG_028_mosquitto-scratch-trixie.sh`, `images/mosquitto-scratch-trixie/tests/smoke_server_accepts.sh`, `images/mosquitto-scratch-trixie/tests/smoke_password_auth.sh`
+
+### image.ergo-serves-irc
+
+`ergo-scratch-trixie:2.19` runs the Ergo IRC server, built from the pinned upstream release. Paths match `ghcr.io/ergochat/ergo` (`/ircd-bin/ergo`, state in `/ircd`), so existing configs and databases keep working, also under another uid. The operator supplies `/ircd/ircd.yaml`; none is baked in and there is no first-start script. Serves plaintext on 6667 and TLS on 6697 as configured, enforces the server password, keeps accounts across container replacement, and reloads config and certificates on SIGHUP without dropping clients. Runs as uid 65532. No shell, zero OS CVEs.
+
+- **Delivered by**: FG-110
+- **Covered by**: `tests/acceptance/test_FG_110_ergo-scratch-trixie.sh`, `images/ergo-scratch-trixie/tests/smoke_chat_roundtrip.sh`, `images/ergo-scratch-trixie/tests/smoke_accounts_persist.sh`, `images/ergo-scratch-trixie/tests/smoke_tls_rehash.sh`
 
 ### image.node-exporter-serves-metrics
 
@@ -605,7 +613,7 @@ Forge owns the Debian + Python + Ubuntu + Node + Go + Zig slim bases consumed by
 Build pattern for Forge images where we either (a) can't use Debian's packaged binary because it isn't in trixie, or (b) choose not to use it because the Debian-shipped Go stdlib carries CVEs we want to fix faster than Debian backports can land. Shape: multi-stage Dockerfile with a dedicated builder stage that `git clone`s the upstream tagged commit, builds with `CGO_ENABLED=0 -tags netgo` + upstream-mirrored ldflags for a static Go binary, and emits a `/sbom.json` via syft against the source tree. Runtime stage overlays the single `COPY --from=builder` of the binary. FG-044 introduced the pattern (FROM golang:X-trixie direct); FG-046 extracted the shared base `forge-builder-go-trixie` (see `build.shared-go-builder`) and migrated 5 images onto it. Consumers: cadvisor-slim-trixie (FG-044), node-exporter-scratch-trixie, alertmanager-scratch-trixie, ipmi-exporter-scratch-trixie, ipmi-exporter-slim-trixie (FG-046). The last two use a **dual-builder** variant: forge-builder-go-trixie for the Go exporter + forge-builder-python-trixie for Debian's freeipmi-tools C binaries. Prometheus-scratch-trixie deferred (requires React UI npm build pipeline — see IDEAS.md).
 
 - **Delivered by**: FG-044 (cadvisor first consumer)
-- **Extended by**: FG-046 (shared base + 4 additional consumers; dual-builder pattern for ipmi-exporter)
+- **Extended by**: FG-046 (shared base + 4 additional consumers; dual-builder pattern for ipmi-exporter); FG-110 (ergo-scratch-trixie; SBOM from the compiled binary)
 - **Covered by**: `tests/acceptance/test_FG_044_cadvisor-slim-trixie.sh`, `tests/acceptance/test_FG_046a_forge-builder-go-trixie.sh`, `images/cadvisor-slim-trixie/tests/smoke_static_binary.sh`
 
 ### build.from-node-source

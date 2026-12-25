@@ -1,0 +1,80 @@
+# Authoritative contract for ergo-scratch-trixie (FG-110).
+
+spec_version: 1
+image: ergo-scratch-trixie
+version: "0.1"
+
+promises:
+  - id: runtime.ergo-binary
+    description: "/ircd-bin/ergo runs without a shell and reports the ERGO_VERSION pinned in the Dockerfile."
+    caps: [build.from-go-source]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_binary_runs.sh
+
+  - id: files.upstream-layout
+    description: "Same paths as ghcr.io/ergochat/ergo: /ircd-bin/{ergo,default.yaml,languages} and /ircd (owned by 65532). No active /ircd/ircd.yaml is baked in."
+    caps: [image.ergo-serves-irc]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_contents.sh
+
+  - id: files.sbom-embed
+    description: "/sbom.json lists the Go modules and stdlib compiled into the binary."
+    caps: [scan.sbom-embed]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_contents.sh
+
+  - id: runtime.ssl-cert-env
+    description: "SSL_CERT_FILE and SSL_CERT_DIR are set and the CA bundle is present."
+    caps: [image.ssl-cert-env]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_contents.sh
+
+  - id: runtime.serves-irc
+    description: "Clients that send the server password can join a channel and exchange messages; a wrong password is refused. Works under an arbitrary uid with a bind-mounted /ircd."
+    caps: [image.ergo-serves-irc]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_chat_roundtrip.sh
+
+  - id: runtime.accounts-persist
+    description: "NickServ accounts live in /ircd/ircd.db and survive container replacement; SIGTERM exits 0."
+    caps: [image.ergo-serves-irc]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_accounts_persist.sh
+
+  - id: runtime.tls-rehash
+    description: "Serves TLS on 6697; SIGHUP loads a renewed certificate without dropping connected clients."
+    caps: [image.ergo-serves-irc]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_tls_rehash.sh
+
+  - id: runtime.hc-binary
+    description: "/hc is present; the baked HEALTHCHECK probes tcp://127.0.0.1:6667."
+    caps: [image.hc-embedded]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_hc_healthcheck.sh
+
+  - id: runtime.user-nonroot
+    description: "Runs as uid 65532:65532 by default."
+    caps: [image.ergo-serves-irc]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_user_nonroot.sh
+
+  - id: absence.shell
+    description: "No /bin/sh, /bin/bash, or any shell binary."
+    caps: [image.no-shell]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_no_shell.sh
+    inverse: true
+
+  - id: absence.os-cves
+    description: "grype finds zero Debian-source matches (scratch, no dpkg DB)."
+    caps: [image.zero-os-cves]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_zero_os_cves.sh
+    inverse: true
+
+  - id: shape.size-budget
+    description: "Image size ≤ 60 MB hard ceiling."
+    caps: [test.size-budget]
+    tests:
+      - images/ergo-scratch-trixie/tests/smoke_size.sh

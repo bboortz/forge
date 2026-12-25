@@ -57,6 +57,7 @@ graph TD
         SRC_GH_ACTIONS_RUNNER["github.com/actions/runner"]:::upstream_source
         SRC_GH_BBOORTZ_BEACONRY["github.com/bboortz/beaconry"]:::upstream_source
         SRC_GH_CLI_CLI["github.com/cli/cli"]:::upstream_source
+        SRC_GH_ERGOCHAT_ERGO["github.com/ergochat/ergo"]:::upstream_source
         SRC_GH_GITLEAKS_GITLEAKS["github.com/gitleaks/gitleaks"]:::upstream_source
         SRC_GH_GOOGLE_CADVISOR["github.com/google/cadvisor"]:::upstream_source
         SRC_GH_LOUISLAM_UPTIME_KUMA["github.com/louislam/uptime-kuma"]:::upstream_source
@@ -109,6 +110,7 @@ graph TD
         beaconry-scout:::external
         beaconry-telegram-mock:::external
         cadvisor-slim-trixie:::slim
+        ergo-scratch-trixie:::scratch
         github-runner-noble:::slim
         healthy-scratch-trixie:::scratch
         hermes-app-trixie:::slim
@@ -186,6 +188,7 @@ graph TD
     pre-builder_zig_slim_trixie ==> builder_zig_trixie
     base_debian_slim_trixie ==> cadvisor-slim-trixie
     builder_go_trixie --> cadvisor-slim-trixie
+    builder_go_trixie --> ergo-scratch-trixie
     base_ubuntu_slim_noble ==> github-runner-noble
     builder_python_trixie --> healthy-scratch-trixie
     builder_go_trixie --> ipmi-exporter-scratch-trixie
@@ -214,6 +217,7 @@ graph TD
     base_scratch_alpine_3 -.-> nginx-scratch-alpine
     base_scratch_trixie -.-> alertmanager-scratch-trixie
     base_scratch_trixie -.-> base_python_scratch_trixie
+    base_scratch_trixie -.-> ergo-scratch-trixie
     base_scratch_trixie -.-> ipmi-exporter-scratch-trixie
     base_scratch_trixie -.-> mosquitto-scratch-trixie
     base_scratch_trixie -.-> nginx-scratch-trixie
@@ -238,6 +242,7 @@ graph TD
     UP_HC -.-> base_python_slim_trixie
     UP_HC -.-> base_ubuntu_slim_noble
     UP_HC -.-> cadvisor-slim-trixie
+    UP_HC -.-> ergo-scratch-trixie
     UP_HC -.-> healthy-scratch-trixie
     UP_HC -.-> ipmi-exporter-scratch-trixie
     UP_HC -.-> ipmi-exporter-slim-trixie
@@ -255,6 +260,7 @@ graph TD
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-scout
     SRC_GH_BBOORTZ_BEACONRY -.-> beaconry-telegram-mock
     SRC_GH_CLI_CLI -.-> paperclip-full-trixie
+    SRC_GH_ERGOCHAT_ERGO -.-> ergo-scratch-trixie
     SRC_GH_GITLEAKS_GITLEAKS -.-> paperclip-full-trixie
     SRC_GH_GOOGLE_CADVISOR -.-> cadvisor-slim-trixie
     SRC_GH_LOUISLAM_UPTIME_KUMA -.-> uptime-kuma-slim-trixie
@@ -310,32 +316,32 @@ graph TD
     linkStyle 37 stroke:#43A047,stroke-width:5px;
     linkStyle 38 stroke:#6D4C41,stroke-width:5px;
     linkStyle 39 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 40 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 41 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 40 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 41 stroke:#6D4C41,stroke-width:5px;
     linkStyle 42 stroke:#1E88E5,stroke-width:4px;
     linkStyle 43 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 44 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 45 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 44 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 45 stroke:#6D4C41,stroke-width:5px;
     linkStyle 46 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 47 stroke:#43A047,stroke-width:5px;
-    linkStyle 48 stroke:#6D4C41,stroke-width:4px;
-    linkStyle 49 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 47 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 48 stroke:#43A047,stroke-width:5px;
+    linkStyle 49 stroke:#6D4C41,stroke-width:4px;
     linkStyle 50 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 51 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 52 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 53 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 54 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 51 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 52 stroke:#6D4C41,stroke-width:5px;
+    linkStyle 53 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 54 stroke:#6D4C41,stroke-width:5px;
     linkStyle 55 stroke:#1E88E5,stroke-width:4px;
     linkStyle 56 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 57 stroke:#43A047,stroke-width:5px;
-    linkStyle 58 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 57 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 58 stroke:#43A047,stroke-width:5px;
     linkStyle 59 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 60 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 61 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 60 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 61 stroke:#6D4C41,stroke-width:5px;
     linkStyle 62 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 63 stroke:#6D4C41,stroke-width:5px;
-    linkStyle 64 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 65 stroke:#6D4C41,stroke-width:4px;
+    linkStyle 63 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 64 stroke:#6D4C41,stroke-width:5px;
+    linkStyle 65 stroke:#1E88E5,stroke-width:4px;
     linkStyle 66 stroke:#6D4C41,stroke-width:4px;
     linkStyle 67 stroke:#6D4C41,stroke-width:4px;
     linkStyle 68 stroke:#6D4C41,stroke-width:4px;
@@ -345,16 +351,16 @@ graph TD
     linkStyle 72 stroke:#6D4C41,stroke-width:4px;
     linkStyle 73 stroke:#6D4C41,stroke-width:4px;
     linkStyle 74 stroke:#6D4C41,stroke-width:4px;
-    linkStyle 75 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 76 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 75 stroke:#6D4C41,stroke-width:4px;
+    linkStyle 76 stroke:#6D4C41,stroke-width:4px;
     linkStyle 77 stroke:#1E88E5,stroke-width:4px;
-    linkStyle 78 stroke:#FBC02D,stroke-width:4px;
-    linkStyle 79 stroke:#FBC02D,stroke-width:4px;
+    linkStyle 78 stroke:#1E88E5,stroke-width:4px;
+    linkStyle 79 stroke:#1E88E5,stroke-width:4px;
     linkStyle 80 stroke:#FBC02D,stroke-width:4px;
     linkStyle 81 stroke:#FBC02D,stroke-width:4px;
     linkStyle 82 stroke:#FBC02D,stroke-width:4px;
-    linkStyle 83 stroke:#D81B60,stroke-width:4px;
-    linkStyle 84 stroke:#D81B60,stroke-width:4px;
+    linkStyle 83 stroke:#FBC02D,stroke-width:4px;
+    linkStyle 84 stroke:#FBC02D,stroke-width:4px;
     linkStyle 85 stroke:#D81B60,stroke-width:4px;
     linkStyle 86 stroke:#D81B60,stroke-width:4px;
     linkStyle 87 stroke:#D81B60,stroke-width:4px;
@@ -373,9 +379,9 @@ graph TD
     linkStyle 100 stroke:#D81B60,stroke-width:4px;
     linkStyle 101 stroke:#D81B60,stroke-width:4px;
     linkStyle 102 stroke:#D81B60,stroke-width:4px;
-    linkStyle 103 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
-    linkStyle 104 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
-    linkStyle 105 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 103 stroke:#D81B60,stroke-width:4px;
+    linkStyle 104 stroke:#D81B60,stroke-width:4px;
+    linkStyle 105 stroke:#D81B60,stroke-width:4px;
     linkStyle 106 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 107 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 108 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
@@ -392,6 +398,10 @@ graph TD
     linkStyle 119 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 120 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
     linkStyle 121 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 122 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 123 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 124 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
+    linkStyle 125 stroke:#E65100,stroke-width:3px,stroke-dasharray: 1,3;
 
     %% Node styling
     classDef upstream   fill:#eeeeee,stroke:#999,stroke-width:1px,color:#333;
