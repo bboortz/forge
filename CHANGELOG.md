@@ -22,6 +22,12 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Security
+
+- repin shepherd reusable workflows to v0.13.6-rc14 (af454e3).
+  The auto-merge gates now judge an agent PR from trusted data: only version changes of npm packages
+  already in use can merge on their own, everything else needs a human (bboortz/shepherd#99).
+
 ## [v0.2.0] - 2026-12-25
 
 ### Added
