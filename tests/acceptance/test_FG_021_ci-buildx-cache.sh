@@ -55,6 +55,26 @@ grep -qE 'image_yaml_depends.*\| *grep ' scripts/build-image.sh || {
 pass "forge-local baseline triggers classic docker build for derivatives"
 
 # -----------------------------------------------------------------------------
+# Section 2c — every buildx setup pulls BuildKit from the mirror
+# -----------------------------------------------------------------------------
+say "2c. setup-buildx-action never depends on a Docker Hub login"
+# auth.docker.io answered 403 on 2026-12-24 (runs 51546329929, 51549069680);
+# the action pulls BuildKit once, so one refusal failed the whole run.
+missing=$(awk '
+  function flush() { if (at && !ok) print at; at = "" }
+  FNR == 1 || /^ *- /    { flush() }
+  /uses: docker\/setup-buildx-action@/ { at = FILENAME ":" FNR; ok = 0 }
+  /^ *driver-opts: image=mirror\.gcr\.io\/moby\/buildkit:/ { ok = 1 }
+  END { flush() }
+' .github/workflows/*.yml)
+if [[ -n "${missing}" ]]; then
+  echo "  ✗ setup-buildx-action without the mirror.gcr.io BuildKit image:" >&2
+  echo "${missing}" >&2
+  exit 1
+fi
+pass "every setup-buildx-action step uses mirror.gcr.io/moby/buildkit"
+
+# -----------------------------------------------------------------------------
 # Section 3 — FORGE_CACHE_FROM_PREFIX resolves per-image buildcache ref
 # -----------------------------------------------------------------------------
 say "3. FORGE_CACHE_FROM_PREFIX derives per-image :buildcache tag"

@@ -76,7 +76,7 @@ Every tier has a **🔑 semantic test** — a single question that disambiguates
 | **Pinning mechanism** | `source.ref:` in `image.yaml` (FG-012); build-time `curl` against GitHub Releases API with jq (FG-013 `build.ref-latest-release`); committed SHA256 for tarballs (FG-072) |
 | **Consumed by** | L2 builders (as compile input); L4 externally-sourced runtimes (FG-012 pattern) |
 | **Inventory** | Registered in `scripts/_upstream_sources.py:_UPSTREAM_SOURCES`; two-way sync enforced by `verify-source-inventory.py` |
-| **Current members (10)** | `github.com/bboortz/beaconry`, `github.com/google/cadvisor`, `github.com/prometheus/{prometheus,alertmanager,node_exporter}`, `github.com/prometheus-community/ipmi_exporter`, `github.com/louislam/uptime-kuma`, `github.com/actions/runner`, `github.com/tianon/gosu`, `ziglang.org/download` |
+| **Current members (11)** | `github.com/bboortz/beaconry`, `github.com/google/cadvisor`, `github.com/prometheus/{prometheus,alertmanager,node_exporter}`, `github.com/prometheus-community/ipmi_exporter`, `github.com/louislam/uptime-kuma`, `github.com/actions/runner`, `github.com/tianon/gosu`, `github.com/ergochat/ergo`, `ziglang.org/download` |
 | **🔑 Semantic test** | *"Is this a source repository or tarball URL that a Forge build clones/fetches, rather than an image pulled by `docker pull`?"* → L0.1 |
 
 ### L0.5 — Mirrors (`mirror/` prefix)
@@ -170,7 +170,7 @@ L4 is the widest tier; four sub-shapes exist but all share the "consumer-facing,
 |---|---|---|
 | **(a) Debian apt-slim** | `FROM pre-builder/debian-slim-trixie` (or `ubuntu-slim-noble`) + apt-install the app | cadvisor-slim-trixie, github-runner-noble, uptime-kuma-slim-trixie, ipmi-exporter-slim-trixie, postgres-slim-trixie (upstream-exempt variant) |
 | **(b) Debian apt-scratch** | Multi-stage: `FROM builder/python-trixie` → `FROM scratch` + overlay `base/scratch-trixie` + COPY curated apt binaries | nginx-scratch-trixie, redis-scratch-trixie, mosquitto-scratch-trixie, postgres-scratch-trixie, ipmi-exporter-scratch-trixie |
-| **(c) From-source scratch** | Multi-stage: `FROM builder/<lang>-trixie` + clone L0.1 source + compile → `FROM scratch` + overlay + COPY artifact | prometheus-scratch-trixie, alertmanager-scratch-trixie, node-exporter-scratch-trixie, healthy-scratch-trixie (currently COPYs pre-built `/hc`; from-source migration pending) |
+| **(c) From-source scratch** | Multi-stage: `FROM builder/<lang>-trixie` + clone L0.1 source + compile → `FROM scratch` + overlay + COPY artifact | prometheus-scratch-trixie, alertmanager-scratch-trixie, node-exporter-scratch-trixie, ergo-scratch-trixie, healthy-scratch-trixie (currently COPYs pre-built `/hc`; from-source migration pending) |
 | **(d) Externally-sourced** (FG-012) | `image.yaml source:` block — Forge clones the git repo + builds via the upstream's own Dockerfile | beaconry-hub, beaconry-scout, beaconry-telegram-mock |
 
 ---

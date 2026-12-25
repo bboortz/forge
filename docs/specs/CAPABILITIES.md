@@ -74,6 +74,7 @@ For out-of-CI development, `make sign-local` uses a local cosign key pair under 
 `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh` enforces three invariants on the cosign pin: (1) every workflow + `Makefile` + `scripts/` reference to a cosign version cites the same version (`EXPECTED_PIN`, currently `v2.6.6`); (2) the review date in `memory/supply-chain.md` is strictly in the future; (3) **fails the build 7 days before the review date** so the operator ships a renew/upgrade/migrate decision before silent drift. Testable via `FG_041_TODAY=YYYY-MM-DD` env override. Replaces the "operator remembers to re-check the cosign pin" pattern with a CI gate.
 
 - **Delivered by**: FG-041
+- **Extended by**: FG-108 (reads the Makefile's pin in image-reference form)
 - **Covered by**: `tests/acceptance/test_FG_041_cosign-v2.6.5-pin.sh`
 
 ### verify.consumer-cmd
@@ -90,6 +91,13 @@ For out-of-CI development, `make sign-local` uses a local cosign key pair under 
 
 - **Delivered by**: FG-094
 - **Covered by**: `tests/acceptance/test_FG_094_cosign-identity-regex.sh`
+
+### arch.verify-no-pipe-to-shell
+
+`scripts/verify-no-pipe-to-shell.py` (wired into `make test-fast`) fails with `file:line` when any non-Markdown file downloads a script and feeds it straight to a shell: a pipe (also split over lines), `sh -c "$(curl …)"`, `eval "$(curl …)"` or `bash <(curl …)`. No allowlist, zero network cost. Not detected: a script saved to disk and run in a second step, or piped to another interpreter.
+
+- **Delivered by**: FG-108
+- **Covered by**: `tests/acceptance/test_FG_108_no-remote-script-installs.sh`
 
 ### ci.verify-published-nightly
 
@@ -270,6 +278,7 @@ Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.
 The service scratch images that need an HTTP/TCP healthcheck probe carry `/hc` (static Zig binary, ~400 KB, from `ghcr.io/bboortz/hc`) so docker-native `HEALTHCHECK` works in-container — no FG-030 sidecar companion needed. `nginx-scratch-trixie` additionally bakes a `HEALTHCHECK` pointing at a `/healthz` location shipped in its default config. `python-scratch-trixie` carries `/hc` but does NOT bake a HEALTHCHECK (consumer apps vary too much in port + path). The DB/broker trio (redis / postgres / mosquitto) deliberately does not embed `hc` — they ship native CLI tools (`redis-cli PING`, `pg_isready`, `mosquitto_sub -C 1`) that are better-suited. `healthy-scratch-trixie:2` remains published for consumers who prefer the sidecar-netns pattern.
 
 - **Delivered by**: FG-031
+- **Extended by**: FG-110 (ergo-scratch-trixie bakes a TCP probe)
 - **Covered by**: `tests/acceptance/test_FG_031_hc-in-service-images.sh`, `images/nginx-scratch-trixie/tests/smoke_hc_healthcheck.sh`, `images/python-scratch-trixie/tests/smoke_hc_present.sh`
 
 ### image.mosquitto-serves-mqtt
@@ -278,6 +287,13 @@ The service scratch images that need an HTTP/TCP healthcheck probe carry `/hc` (
 
 - **Delivered by**: FG-028
 - **Covered by**: `tests/acceptance/test_FG_028_mosquitto-scratch-trixie.sh`, `images/mosquitto-scratch-trixie/tests/smoke_server_accepts.sh`, `images/mosquitto-scratch-trixie/tests/smoke_password_auth.sh`
+
+### image.ergo-serves-irc
+
+`ergo-scratch-trixie:2.19` runs the Ergo IRC server, built from the pinned upstream release. Paths match `ghcr.io/ergochat/ergo` (`/ircd-bin/ergo`, state in `/ircd`), so existing configs and databases keep working, also under another uid. The operator supplies `/ircd/ircd.yaml`; none is baked in and there is no first-start script. Serves plaintext on 6667 and TLS on 6697 as configured, enforces the server password, keeps accounts across container replacement, and reloads config and certificates on SIGHUP without dropping clients. Runs as uid 65532. No shell, zero OS CVEs.
+
+- **Delivered by**: FG-110
+- **Covered by**: `tests/acceptance/test_FG_110_ergo-scratch-trixie.sh`, `images/ergo-scratch-trixie/tests/smoke_chat_roundtrip.sh`, `images/ergo-scratch-trixie/tests/smoke_accounts_persist.sh`, `images/ergo-scratch-trixie/tests/smoke_tls_rehash.sh`
 
 ### image.node-exporter-serves-metrics
 
@@ -501,6 +517,13 @@ Scope-aware pre-push gate (`make check-smart-strict`, implemented by `scripts/sm
 - **Extended by**: FG-059 (Dockerfile FROM-graph fan-out + finer scripts/ triage); FG-060 (parallel fan-out builds via xargs -P)
 - **Covered by**: `tests/acceptance/test_FG_017_smart-pre-push.sh`, `tests/acceptance/test_FG_059_smart-check-dep-graph.sh`, `tests/acceptance/test_FG_060_parallel-downstream-builds.sh`
 
+### tooling.make-tools-ci-parity
+
+`make tools` installs missing syft / grype / cosign into `~/.local/bin` with `scripts/install-tool-from-docker.sh`, using the same image references as `build.yml`. Needs docker; tools already on PATH are left alone. syft and grype follow `:latest`, as in CI.
+
+- **Delivered by**: FG-108
+- **Covered by**: `tests/acceptance/test_FG_108_no-remote-script-installs.sh`
+
 ### tooling.unscoped-lint
 
 `make lint` resolves every input via `git ls-files` (not working-tree globs) so pre-push lints exactly the file set CI sees after push. Includes an exec-bit check that rejects any git-tracked `*.sh` without `+x` — closes the "shellcheck silently skips non-executable scripts" hole. Pre-push and CI call the same `make test-fast` target; no scoping, no drift (direct response to homelab's "CI fails lint after local passes" class of bug).
@@ -590,7 +613,7 @@ Forge owns the Debian + Python + Ubuntu + Node + Go + Zig slim bases consumed by
 Build pattern for Forge images where we either (a) can't use Debian's packaged binary because it isn't in trixie, or (b) choose not to use it because the Debian-shipped Go stdlib carries CVEs we want to fix faster than Debian backports can land. Shape: multi-stage Dockerfile with a dedicated builder stage that `git clone`s the upstream tagged commit, builds with `CGO_ENABLED=0 -tags netgo` + upstream-mirrored ldflags for a static Go binary, and emits a `/sbom.json` via syft against the source tree. Runtime stage overlays the single `COPY --from=builder` of the binary. FG-044 introduced the pattern (FROM golang:X-trixie direct); FG-046 extracted the shared base `forge-builder-go-trixie` (see `build.shared-go-builder`) and migrated 5 images onto it. Consumers: cadvisor-slim-trixie (FG-044), node-exporter-scratch-trixie, alertmanager-scratch-trixie, ipmi-exporter-scratch-trixie, ipmi-exporter-slim-trixie (FG-046). The last two use a **dual-builder** variant: forge-builder-go-trixie for the Go exporter + forge-builder-python-trixie for Debian's freeipmi-tools C binaries. Prometheus-scratch-trixie deferred (requires React UI npm build pipeline — see IDEAS.md).
 
 - **Delivered by**: FG-044 (cadvisor first consumer)
-- **Extended by**: FG-046 (shared base + 4 additional consumers; dual-builder pattern for ipmi-exporter)
+- **Extended by**: FG-046 (shared base + 4 additional consumers; dual-builder pattern for ipmi-exporter); FG-110 (ergo-scratch-trixie; SBOM from the compiled binary)
 - **Covered by**: `tests/acceptance/test_FG_044_cadvisor-slim-trixie.sh`, `tests/acceptance/test_FG_046a_forge-builder-go-trixie.sh`, `images/cadvisor-slim-trixie/tests/smoke_static_binary.sh`
 
 ### build.from-node-source
@@ -1036,6 +1059,20 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 - **Delivered by**: FG-086
 - **Covered by**: `tests/acceptance/test_FG_086_docs-structure.sh`, `scripts/verify-docs-structure.sh`
+
+### docs.claude-context-on-demand
+
+`CLAUDE.md` imports only the core `memory/` files. The rest are listed in its "Read on demand" table and pointed at by path-scoped `.claude/rules/*.md`, which Claude Code loads when it opens a matching file. Launch context is about 20 KB instead of 80 KB.
+
+- **Delivered by**: FG-109
+- **Covered by**: `tests/acceptance/test_FG_109_claude-context-on-demand.sh`
+
+### docs.verify-claude-context
+
+`scripts/verify-claude-context.py` (wired into `make test-fast`) fails when `CLAUDE.md` plus imports exceed 24,000 bytes, an import is missing, a `memory/` file has neither an import nor both pointers, or a rule has no `paths:`, a glob matching no tracked file, or a dangling pointer. `--for PATH` prints the notes a path leads to.
+
+- **Delivered by**: FG-109
+- **Covered by**: `tests/acceptance/test_FG_109_claude-context-on-demand.sh`
 
 ### docs.no-stale-refs-gate
 

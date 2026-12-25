@@ -4,12 +4,22 @@ Forge builds minimal, continuously patched container base images. Every image is
 
 Full product description: `README.md`
 
-@memory/design-decisions.md
-@memory/docker-standard.md
-@memory/supply-chain.md
 @memory/code-quality.md
 @memory/workflow.md
-@memory/scratch-closures.md
+
+## Read on demand
+
+The files below are **not** loaded at launch (`@imports` are, and cost context in every
+session). Read the matching one first; `.claude/rules/` repeats the pointer when you open
+a matching path, but not when a shell command edits it. `make verify-claude-context` checks
+the launch budget and that every `memory/` file has both pointers.
+
+| Read | Before you |
+|---|---|
+| `memory/design-decisions.md` | add an image, or choose a base, tier, tag or publishing policy |
+| `memory/docker-standard.md` | edit anything under `images/` |
+| `memory/scratch-closures.md` | build or debug a `FROM scratch` runtime |
+| `memory/supply-chain.md` | touch scan, SBOM, signing, sid pins or the publish workflows, or accept a CVE |
 
 ---
 
@@ -34,6 +44,7 @@ docs/                    — design notes, image rationale, consumer playbooks (
   specs/                 — canonical specs: CAPABILITIES.md, LAYERING.md, baseline-contract.md, differentiators.md, tier-layering-model.md, image-dependency-graph.{md,svg}, docs-structure.md
   stories/               — FG-NNN-<slug>.md + INDEX + _template + _9-questions
   plan/                  — per-change plan docs (FG-NNN-<slug>-plan.md) + _template + IDEAS
+.claude/rules/           — path-scoped pointers into memory/ (FG-109)
 memory/                  — persistent context for Claude sessions
 ```
 

@@ -32,12 +32,13 @@ say "1. every cosign version reference pins ${EXPECTED_PIN}"
 # References we know about:
 #   - .github/workflows/build.yml       (3 publish jobs × cosign:vX.Y.Z)
 #   - .github/workflows/ci-nightly.yml     (cosign:vX.Y.Z)
-#   - Makefile                          (cosign/releases/download/vX.Y.Z/)
+#   - Makefile                          (cosign:vX.Y.Z, since FG-108)
 #
 # Grep every possible reference shape and assert each matches the pin.
 mapfile -t refs < <(
   grep -hoE 'cosign:v[0-9]+\.[0-9]+\.[0-9]+' \
     .github/workflows/*.yml \
+    Makefile \
     scripts/*.sh 2>/dev/null \
     | sort -u
   grep -hoE 'cosign/releases/download/v[0-9]+\.[0-9]+\.[0-9]+' \

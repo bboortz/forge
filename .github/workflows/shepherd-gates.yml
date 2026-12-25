@@ -2,7 +2,7 @@
 # Shepherd gates caller (SH-009). Acts on shepherd-agent-labelled PRs.
 # Re-fires via workflow_run when the shepherd agent workflow completes
 # (resolves the PR number by SHA lookup, defers cleanly if no PR found).
-# Pin @cfc330b2711a7df7c5e854efbef2255dc80ce55c to a tagged SHA from R1 onward.
+# Pin @0c524c4c0d7402ca1693632a9b88c579af6c915a to a tagged SHA from R1 onward.
 name: shepherd-gates
 "on":
   pull_request:
@@ -24,6 +24,8 @@ permissions:
 jobs:
   resolve-pr:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
     outputs:
       pr_number: ${{ steps.pick.outputs.pr_number }}
     steps:
@@ -31,22 +33,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HAS_AGENT_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'shepherd-agent') }}
         run: |
           set -euo pipefail
-          case "${{ github.event_name }}" in
+          case "$EVENT" in
             pull_request)
-              n="${{ github.event.pull_request.number }}"
-              labels='${{ toJSON(github.event.pull_request.labels.*.name) }}'
-              if echo "$labels" | grep -F 'shepherd-agent' >/dev/null; then
-                echo "pr_number=$n" >> "$GITHUB_OUTPUT"
+              if [ "$HAS_AGENT_LABEL" = "true" ]; then
+                echo "pr_number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
               else
                 echo "pr_number=0" >> "$GITHUB_OUTPUT"
               fi
               ;;
             workflow_run)
-              sha="${{ github.event.workflow_run.head_sha }}"
-              n=$(gh pr list -R "$REPO" --search "sha:$sha" --state open \
-                --json number,labels --jq '[.[] | select(.labels[].name | contains("shepherd-agent"))][0].number // 0')
+              n=$(gh pr list -R "$REPO" --search "sha:$HEAD_SHA" --state open \
+                --json number,labels --jq '[.[] | select(any(.labels[]; .name == "shepherd-agent"))][0].number // 0')
               echo "pr_number=${n:-0}" >> "$GITHUB_OUTPUT"
               ;;
             *)
@@ -56,6 +59,6 @@ jobs:
   gates:
     needs: resolve-pr
     if: needs.resolve-pr.outputs.pr_number != '0'
-    uses: bboortz/shepherd/.github/workflows/reusable-shepherd-gates.yml@cfc330b2711a7df7c5e854efbef2255dc80ce55c
+    uses: bboortz/shepherd/.github/workflows/reusable-shepherd-gates.yml@0c524c4c0d7402ca1693632a9b88c579af6c915a
     with:
       pr_number: ${{ fromJSON(needs.resolve-pr.outputs.pr_number) }}

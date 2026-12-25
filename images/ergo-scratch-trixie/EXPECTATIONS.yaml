@@ -1,0 +1,24 @@
+# What ergo-scratch-trixie requires from its dependencies. The binary is static,
+# so nothing here depends on glibc.
+
+spec_version: 1
+image: ergo-scratch-trixie
+
+dependencies:
+  - image: base/scratch-trixie
+    version: ">=0.2"
+    expectations:
+      - promise: files.tls-stack
+        reason: CA bundle for Ergo's outbound TLS (web push, email verification).
+        preflight:
+          - images/ergo-scratch-trixie/tests/smoke_contents.sh
+
+      - promise: identity.nonroot
+        reason: uid 65532 is the runtime USER.
+        preflight:
+          - images/ergo-scratch-trixie/tests/smoke_user_nonroot.sh
+
+      - promise: absence.shell
+        reason: scratch-image contract.
+        preflight:
+          - images/ergo-scratch-trixie/tests/smoke_no_shell.sh
