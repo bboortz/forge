@@ -30,7 +30,7 @@ one-line-per-story status board.
 
 ### Fixed
 
-- **`make test-images` / `make check` now run the smoke tests of nested images.** `scripts/test-images.sh` only looked one level under `images/`, so the 26 images in `base/`, `builder/`, `pre-builder/` and `mirror/` were skipped in the full run: 177 of 320 smoke scripts ran, and nightly `check-strict` still reported `0 failure(s)`. It now finds image dirs the same way `discover-images.sh` does, and prints the path relative to `images/`, so `base/python-slim-trixie` and `pre-builder/python-slim-trixie` can be told apart.
+- **`make test-images` / `make check` now run the smoke tests of nested images.** `scripts/test-images.sh` only looked one level under `images/`, so the 26 images in `base/`, `builder/`, `pre-builder/` and `mirror/` were skipped in the full run: 177 of 320 smoke scripts ran, and nightly `check-strict` still reported `0 failure(s)`. It now finds image dirs the same way `discover-images.sh` does, and prints the path relative to `images/`, so `base/python-slim-trixie` and `pre-builder/python-slim-trixie` can be told apart. A run that finds no smoke scripts now fails, and FG-002 checks in PR CI that every smoke script on disk is discovered (`test-images.sh --list`).
 
 ### Security
 

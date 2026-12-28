@@ -62,7 +62,7 @@ help:
 	@echo "  scan                 syft SBOM + grype scan → $(OUT_DIR)/"
 	@echo "  sign-local           push $(IMAGE) to localhost:$(LOCAL_REGISTRY_PORT) and cosign-sign"
 	@echo "  verify               cosign verify (local key)"
-	@echo "  test-images          scripts/test-images.sh [\$$IMAGE_DIR]"
+	@echo "  test-images          scripts/test-images.sh (all images)"
 	@echo "  test-acceptance      bash tests/acceptance/test_FG_*.sh"
 	@echo "  test-fast            lint + verify-sid-pins + verify-traceability + verify-contracts + verify-docs-structure + verify-no-stale-cosign-identity + verify-no-pipe-to-shell + verify-claude-context"
 	@echo "  check                test-fast + test-acceptance + test-images"
