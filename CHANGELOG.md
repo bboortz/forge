@@ -22,6 +22,11 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Security
+
+- **ergo-scratch-trixie: Ergo v2.19.1 → v2.19.2** (tag stays `:2.19`). Upstream security release fixing four denial-of-service advisories: [GHSA-jv5f-9pg4-2wrv](https://github.com/ergochat/ergo/security/advisories/GHSA-jv5f-9pg4-2wrv) (High, multiline batches bypass fakelag), [GHSA-mwxq-2j23-9h35](https://github.com/ergochat/ergo/security/advisories/GHSA-mwxq-2j23-9h35) (High, metadata crash), [GHSA-j4wf-v9vg-932p](https://github.com/ergochat/ergo/security/advisories/GHSA-j4wf-v9vg-932p) (High, SQLite history backend) and [GHSA-x98v-99j6-r6pm](https://github.com/ergochat/ergo/security/advisories/GHSA-x98v-99j6-r6pm) (Medium, soft-banned IP connections). Upstream says there are no config or database format changes, so no state migration is needed.
+- **`make check-versions` now matches repo-level GitHub advisories.** Ergo's advisories have no package name and use a hyphen range (`v2.0.0-v2.19.1`); the checker skipped both, so the release above showed up as `behind` instead of `vulnerable`. FG-104's acceptance test covers both forms.
+
 ## [v0.2.1] - 2026-12-25
 
 ### Security
