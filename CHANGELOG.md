@@ -25,6 +25,7 @@ one-line-per-story status board.
 ### Changed
 
 - **github-runner-noble: hadolint v2.17.0 → v2.18.0.** Routine weekly-audit bump, no security reason. Upstream notes that some rules now catch cases they missed before (DL3008/DL3013/DL3018/DL3041 packages after a flag with an attached value, DL3028 gems after valueless options, ShellCheck on `RUN` after non-identifier `ENV`/`ARG` names), so CI jobs on this runner may see new warnings on existing Dockerfiles.
+- **github-runner-noble: pip `fastapi` 0.168.3 → 0.168.5** (`requirements-dev.txt`). Routine weekly-audit bump: route-cache fixes and faster routing for apps with many routes. Dependency constraints are unchanged.
 
 ## [v0.2.1] - 2026-12-25
 
