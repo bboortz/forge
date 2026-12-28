@@ -199,8 +199,14 @@ def osv_version(pin: Pin) -> str:
 
 
 def in_range(version: str, rng: str) -> bool:
-    """GitHub advisory range, e.g. '>= 0.21.6, < 0.23.2' or '<= 1.0.0'."""
+    """GitHub advisory range, e.g. '>= 0.21.6, < 0.23.2' or '<= 1.0.0'.
+    Repo-level advisories (no package ecosystem) use free text instead; ergo's
+    2026-12-27 GHSAs wrote 'v2.0.0-v2.19.1' (inclusive). A bare 'v2.18.0' is
+    read literally as '= 2.18.0'."""
     v = vtuple(version)
+    m = re.match(r"\s*v?([\d.]+)\s*-\s*v?([\d.]+)\s*$", rng)
+    if m:
+        return vtuple(m.group(1)) <= v <= vtuple(m.group(2))
     for clause in rng.split(","):
         m = re.match(r"\s*(>=|<=|>|<|=)?\s*v?([\d.]+)\s*$", clause)
         if not m:
@@ -231,8 +237,10 @@ def advisories(pin: Pin) -> list[str]:
             if a.get("state") not in (None, "published"):
                 continue
             for vul in a.get("vulnerabilities") or []:
-                name = (vul.get("package") or {}).get("name", "")
-                if name in (pkg, base) and vul.get("vulnerable_version_range") \
+                # An empty package name is a repo-level advisory: it is about
+                # the repo itself (ergo, 2026-12-27), so it applies to the pin.
+                name = (vul.get("package") or {}).get("name") or ""
+                if name in (pkg, base, "") and vul.get("vulnerable_version_range") \
                         and in_range(ver, vul["vulnerable_version_range"]):
                     ids.append(a["ghsa_id"])
     return sorted(set(ids))
