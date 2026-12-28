@@ -23,7 +23,9 @@ if [[ -n "${SCOPE}" ]]; then
   image_dirs=("${ROOT}/images/${SCOPE}")
   [[ -d "${image_dirs[0]}" ]] || { echo "no such image dir: ${image_dirs[0]}" >&2; exit 1; }
 else
-  mapfile -t image_dirs < <(find "${ROOT}/images" -mindepth 1 -maxdepth 1 -type d | sort)
+  # Same walk as discover-images.sh: image dirs sit at images/<name>/ or
+  # images/<tier>/<name>/ (base/, builder/, pre-builder/, mirror/).
+  mapfile -t image_dirs < <(find "${ROOT}/images" -mindepth 2 -maxdepth 3 -name image.yaml -printf '%h\n' | sort)
 fi
 
 shopt -s nullglob
@@ -36,9 +38,10 @@ for dir in "${image_dirs[@]}"; do
   tag=$(image_yaml_get   "${dir}/image.yaml" tag)
 
   tests=("${dir}/tests/"smoke_*.sh)
-  [[ ${#tests[@]} -eq 0 ]] && { echo "→ ${dir##*/}: no smoke scripts, skipping"; continue; }
+  name="${dir#"${ROOT}/images/"}"
+  [[ ${#tests[@]} -eq 0 ]] && { echo "→ ${name}: no smoke scripts, skipping"; continue; }
 
-  echo "→ ${dir##*/} (${repo}:${tag}): ${#tests[@]} script(s)"
+  echo "→ ${name} (${repo}:${tag}): ${#tests[@]} script(s)"
   for t in "${tests[@]}"; do
     total=$((total+1))
     echo "  • $(basename "${t}")"
