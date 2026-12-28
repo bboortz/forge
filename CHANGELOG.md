@@ -26,6 +26,7 @@ one-line-per-story status board.
 
 - **github-runner-noble: hadolint v2.17.0 → v2.18.0.** Routine weekly-audit bump, no security reason. Upstream notes that some rules now catch cases they missed before (DL3008/DL3013/DL3018/DL3041 packages after a flag with an attached value, DL3028 gems after valueless options, ShellCheck on `RUN` after non-identifier `ENV`/`ARG` names), so CI jobs on this runner may see new warnings on existing Dockerfiles.
 - **github-runner-noble: pip `fastapi` 0.168.3 → 0.168.5** (`requirements-dev.txt`). Routine weekly-audit bump: route-cache fixes and faster routing for apps with many routes. Dependency constraints are unchanged.
+- **hermes-app-trixie: `nousresearch/hermes-agent` v1.0.8 → v1.1.2** (tag `:1.0.8` → `:1.1.2`). Routine weekly-audit bump, no security reason: the pip package stays `hermes-agent 1.0.6`, outside every published GHSA range. v1.1.0 is upstream's curated release over v1.0.1–v1.0.8 (video generation, the `hermes_sdk` plugin SDK beta, multi-step computer use). v1.1.1 fixes mobile sign-in against v1.1.0 gateways, and v1.1.2 rolls up 343 PRs. Things operators may notice: NeMo Relay plugins and Guardrails/response-cache settings need migrating to Relay 1.x (`hermes doctor` reports them), retired xAI main models need `hermes migrate xai --apply`, and `hermes gateway migrate` drops `--address`/`--keep-webapp-address`. Back up `~/.hermes` before recreating the container, as usual.
 
 ## [v0.2.1] - 2026-12-25
 
