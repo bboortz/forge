@@ -20,10 +20,10 @@
 # adds: the signed identity + a daily apt-upgrade overlay on top.
 #
 # Version pin (handoff RK3 — state-schema drift): the literal tag pins the
-# the v1.0.8 semver release at a tested point. Bumping = edit this one FROM
+# the v1.1.2 semver release at a tested point. Bumping = edit this one FROM
 # line. Operators who run a different local ~/.hermes schema should build
 # with the upstream tag matching their install before trusting it against
-# the original data dir. The forge repo publishes `:1.0.8`;
+# the original data dir. The forge repo publishes `:1.1.2`;
 # daily cron re-pulls the pinned upstream tag's digest.
 #
 # 2026-12-18 security bump v2026.8.13 (hermes-agent 0.20.1) → v1.0.7
@@ -37,18 +37,24 @@
 # reason; hermes-agent pip version stays 1.0.6). Upstream rolls up 416 PRs;
 # full notes ship with v1.1.0.
 #
+# 2026-12-28 routine bump v1.0.8 → v1.1.2 (weekly audit, no security
+# reason; pip hermes-agent stays 1.0.6, outside every published GHSA range).
+# v1.1.0 notes: Hermes' own Docker sandbox no longer mounts the home folder
+# as workspace; NeMo Relay plugins move to 1.x (`hermes doctor` flags them);
+# retired xAI models need `hermes migrate xai --apply`.
+#
 # Upstream's ENTRYPOINT (docker/entrypoint-dispatch.sh → s6 /init) + CMD
 # are inherited verbatim. The operator sets `command: gateway run` +
 # API_SERVER_* env in compose (handoff §5.1); this image does not override.
 
-FROM nousresearch/hermes-agent:v1.0.8
+FROM nousresearch/hermes-agent:v1.1.2
 
 ARG GIT_SHA=unknown
 ARG BUILD_TIMESTAMP=unknown
 
 LABEL org.opencontainers.image.source="https://github.com/bboortz/forge"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
-LABEL org.opencontainers.image.description="Nous Research Hermes agent engine (Debian trixie) with forge daily apt-upgrade overlay. Direct-FROM-upstream nousresearch/hermes-agent:v1.0.8 (v1.0.8 semver release); forge-signed. Inherits upstream s6-overlay entrypoint + gateway CMD verbatim."
+LABEL org.opencontainers.image.description="Nous Research Hermes agent engine (Debian trixie) with forge daily apt-upgrade overlay. Direct-FROM-upstream nousresearch/hermes-agent:v1.1.2 (v1.1.2 semver release); forge-signed. Inherits upstream s6-overlay entrypoint + gateway CMD verbatim."
 LABEL org.opencontainers.image.revision="${GIT_SHA}"
 LABEL org.opencontainers.image.created="${BUILD_TIMESTAMP}"
 

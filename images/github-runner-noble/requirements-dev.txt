@@ -11,9 +11,12 @@
 # 2026-12-18 (chore/upstream-pins-2026-12-18): ansible-lint, fastapi,
 # pytest-xdist, ruff to PyPI latest. OSV clean at old and new pins.
 #
-# Snapshot date: 2026-12-18.
+# 2026-12-28 (chore/weekly-bumps-2026-53): fastapi 0.168.3 -> 0.168.5.
+# OSV clean at old and new pins; dependency constraints unchanged.
+#
+# Snapshot date: 2026-12-28.
 ansible-lint==26.11.1
-fastapi==0.168.3
+fastapi==0.168.5
 PyJWT==2.15.1
 pytest==9.2.0
 pytest-xdist==3.9.0
