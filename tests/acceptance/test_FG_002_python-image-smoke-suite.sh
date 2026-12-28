@@ -63,5 +63,20 @@ if ! grep -qE '^check(-strict)?:.*test-images' Makefile; then
 fi
 pass "make check (or check-strict) depends on test-images"
 
+# -----------------------------------------------------------------------------
+# Section 5 — the no-argument run reaches every smoke script on disk
+# -----------------------------------------------------------------------------
+# PR CI only runs scoped `test-images.sh <dir>`, so check the full discovery
+# without running it. The `find` is deliberately depth-unlimited: a new nesting
+# level that test-images.sh doesn't walk must fail here.
+say "5. scripts/test-images.sh discovers every images/**/tests/smoke_*.sh"
+on_disk=$(find images -path '*/tests/smoke_*.sh' | LC_ALL=C sort)
+listed=$(bash scripts/test-images.sh --list | LC_ALL=C sort)
+if ! diff <(echo "${on_disk}") <(echo "${listed}") >&2; then
+  echo "  ✗ test-images.sh discovery differs from the smoke scripts on disk" >&2
+  exit 1
+fi
+pass "all $(wc -l <<<"${listed}") smoke scripts discovered"
+
 echo
 echo "FG-002 acceptance: all sections passed."

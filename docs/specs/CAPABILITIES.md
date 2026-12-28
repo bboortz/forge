@@ -122,7 +122,7 @@ Per-image contract tests live co-located with the recipe under `images/<name>/te
 
 ### test.makefile-glob
 
-`make test-images` (optionally scoped by `IMAGE_NAME=<name>`) discovers and runs every `images/*/tests/*.sh` against the just-built local image. Aggregated into `make check`.
+`make test-images` discovers and runs every `smoke_*.sh` under `images/<name>/tests/` and `images/<tier>/<name>/tests/` against the just-built local images. Use `scripts/test-images.sh <image-dir>` for a single image. Aggregated into `make check`.
 
 - **Delivered by**: FG-002
 - **Covered by**: `tests/acceptance/test_FG_002_python-image-smoke-suite.sh`
@@ -165,7 +165,7 @@ Single `scripts/build-image.sh <image-dir>` drives every image build. Reads `ima
 
 ### test.central-script
 
-Single `scripts/test-images.sh [image-dir]` discovers every `images/*/tests/smoke_*.sh` and runs it with the correct `IMAGE_NAME`/`IMAGE_TAG`/`REGISTRY` env from the image's `image.yaml`.
+Single `scripts/test-images.sh [image-dir]` discovers every `smoke_*.sh` under `images/<name>/tests/` and `images/<tier>/<name>/tests/` and runs it with the correct `IMAGE_NAME`/`IMAGE_TAG`/`REGISTRY` env from the image's `image.yaml`. `--list` prints the discovered scripts without running them; a run that finds no scripts fails.
 
 - **Delivered by**: FG-003
 - **Covered by**: `tests/acceptance/test_FG_003_python-scratch-runtime.sh`

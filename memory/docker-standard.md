@@ -163,7 +163,7 @@ Convention:
 - Each script is `images/<name>/tests/smoke_<thing>.sh`, executable, `set -euo pipefail`, shellcheck-clean.
 - Each reads `${IMAGE_NAME}`, `${IMAGE_TAG}`, `${REGISTRY}` from env (defaults are fine for local invocation).
 - Scripts are independently runnable (`bash images/<name>/tests/smoke_<thing>.sh`) AND discoverable (`make test-images` globs them).
-- The Makefile `test-images` target scopes with `IMAGE_NAME=<name>` or runs every image's suite.
+- `make test-images` runs every image's suite; `scripts/test-images.sh <image-dir>` runs one (e.g. `base/alpine-3`).
 
 Baseline every new image provides (minimum):
 
