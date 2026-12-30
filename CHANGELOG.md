@@ -27,6 +27,7 @@ one-line-per-story status board.
 - Secret gate from shepherd SH-075 (`scripts/secret-scan.sh`). The old pre-push hook ran `gitleaks --staged`, and nothing is
   staged at push time, so a committed secret passed. Now every pushed commit and every commit of a PR is scanned, and the
   nightly scans the full history. `make tools` reports a missing `gitleaks`, which the hooks need. Shepherd is repinned to `v0.13.6-rc17`, whose fix agent may not edit the gate's files.
+- **uptime-kuma-slim-trixie: mongodb driver 4.17.2 → 7.10.1.** Fixes CVE-2026-126837 (GHSA-qmhq-mh7j-xr7c, critical): SRV validation could send database traffic to a host outside the expected domain. Upstream still pins `~4.17.2` on every release and on master, so the build replaces it until upstream catches up. Only MongoDB monitors use the driver. If you have one: driver 7.x needs MongoDB server 4.2 or newer, no longer supports `MONGODB-CR` logins, and `MONGODB-AWS` logins need `@aws-sdk/credential-providers`, which the image does not ship. (#267)
 
 ### Changed
 
