@@ -325,10 +325,10 @@ The service scratch images that need an HTTP/TCP healthcheck probe carry `/hc` (
 
 ### image.uptime-kuma-serves-monitoring
 
-`uptime-kuma-slim-trixie` runs Uptime Kuma (built from Node source on `node:22-trixie-slim`; upstream only ships a 1664 MB Alpine/Chromium-bundled image). Tracks upstream's latest GitHub release at build time (FG-013 ref:latest pattern). Serves the Vue SPA + REST API on `:3001`; first-run boot lands on a `/setup-database` wizard then transitions to the full dashboard. Supports HTTP/TCP/DNS/Push/Ping monitors (browser-based Playwright monitors deliberately excluded — see `image.uptime-kuma-no-chromium`). SQLite state persists under `/app/data` (named volume expected). HEALTHCHECK polls `/api/entry-page` which stays 200 whether setup is complete or pending. Runs as uid 1000 (`node` user, upstream convention). Shell + apt kept at runtime.
+`uptime-kuma-slim-trixie` runs Uptime Kuma (built from Node source on `node:22-trixie-slim`; upstream only ships a 1664 MB Alpine/Chromium-bundled image). Tracks upstream's latest GitHub release at build time (FG-013 ref:latest pattern). Serves the Vue SPA + REST API on `:3001`; first-run boot lands on a `/setup-database` wizard then transitions to the full dashboard. Supports HTTP/TCP/DNS/Push/Ping monitors (browser-based Playwright monitors deliberately excluded — see `image.uptime-kuma-no-chromium`). SQLite state persists under `/app/data` (named volume expected). HEALTHCHECK polls `/api/entry-page` which stays 200 whether setup is complete or pending. Runs as uid 1000 (`node` user, upstream convention). Shell + apt kept at runtime. The MongoDB monitor runs on driver >= 7.8.0 instead of upstream's ~4.17.2 (CVE-2026-126837).
 
 - **Delivered by**: FG-045
-- **Covered by**: `tests/acceptance/test_FG_045_uptime-kuma-slim-trixie.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_serves_200.sh`
+- **Covered by**: `tests/acceptance/test_FG_045_uptime-kuma-slim-trixie.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_serves_200.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_mongodb_monitor.sh`
 
 ### image.uptime-kuma-no-chromium
 

@@ -92,6 +92,8 @@ PINS: list[Pin] = [
         "zig", note="bump ZIG_SHA256 together with ZIG_VERSION"),
     Pin("hermes-agent", "images/hermes-app-trixie/Dockerfile", r"^FROM nousresearch/hermes-agent:v(\S+)",
         r"dockerhub:nousresearch/hermes-agent:^v(\d+\.\d+\.\d+)$", osv=("PyPI", "hermes-agent"), gh_advisories="NousResearch/hermes-agent",
+        accepted={"GHSA-2x44-5wj9-476c": "false positive: range <= 1.0.8 counts release tags, but the pip version stays "
+                  "1.0.6 at v1.1.2; fix c8e789e7 ships since v1.1.0. Remove once pyproject.toml is > 1.0.8"},
         note="docker tag != pip version; OSV checked against pyproject.toml at the tag"),
     # --- Docker Hub anchors pinned to a release LINE (tag floats inside it) --
     Pin("golang", "images/pre-builder/go-slim-trixie/Dockerfile", r"^FROM golang:(\d+\.\d+)-trixie",
