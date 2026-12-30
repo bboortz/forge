@@ -37,6 +37,7 @@ one-line-per-story status board.
 ### Fixed
 
 - **`make test-images` / `make check` now run the smoke tests of nested images.** `scripts/test-images.sh` only looked one level under `images/`, so the 26 images in `base/`, `builder/`, `pre-builder/` and `mirror/` were skipped in the full run: 177 of 320 smoke scripts ran, and nightly `check-strict` still reported `0 failure(s)`. It now finds image dirs the same way `discover-images.sh` does, and prints the path relative to `images/`, so `base/python-slim-trixie` and `pre-builder/python-slim-trixie` can be told apart. A run that finds no smoke scripts now fails, and FG-002 checks in PR CI that every smoke script on disk is discovered (`test-images.sh --list`).
+- **Nightly `check-strict` no longer runs at the edge of its 120-minute cap.** It took 99 to 114 minutes on most nights and was cancelled on 2026-12-14. The paperclip images, a third of that time, now run in a parallel job (`make check-strict SHARD=paperclip`, the other half is `SHARD=rest`). Without `SHARD`, `make check-strict` still runs everything. (#265)
 
 ### Security
 

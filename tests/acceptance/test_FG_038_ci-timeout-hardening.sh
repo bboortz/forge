@@ -142,5 +142,37 @@ grep -q '^### ci\.timeout-hardened' docs/specs/CAPABILITIES.md \
   || fail "docs/specs/CAPABILITIES.md: missing CAP ci.timeout-hardened"
 pass "ci.timeout-hardened entry present"
 
+# -----------------------------------------------------------------------------
+# Section 4 — nightly shards cover every test and smoke exactly once (#265)
+# -----------------------------------------------------------------------------
+say "4. ci-nightly check-strict shards: complete, disjoint, both non-empty"
+shards=$(python3 - <<'PY'
+import yaml
+job = yaml.safe_load(open(".github/workflows/ci-nightly.yml"))["jobs"]["check-strict"]
+step = next(s for s in job["steps"] if s.get("name") == "make check-strict")
+assert step["env"].get("SHARD") == "${{ matrix.shard }}", "make check-strict must get SHARD from the matrix"
+assert job["strategy"].get("fail-fast") is False, "one red shard must not cancel the other"
+print("\n".join(sorted(job["strategy"]["matrix"]["shard"])))
+PY
+) || fail "ci-nightly.yml check-strict is not sharded correctly"
+[[ "${shards}" == $'paperclip\nrest' ]] || fail "unexpected shards: ${shards}"
+
+for kind in acceptance images; do
+  union=""
+  for s in "" paperclip rest; do
+    if [[ "${kind}" == acceptance ]]; then
+      out=$(env -u SHARD -u MAKEFLAGS -u MAKELEVEL make --no-print-directory -s list-acceptance SHARD="${s}")
+    else
+      out=$(bash scripts/test-images.sh --list ${s:+--shard "${s}"})
+    fi
+    [[ -n "${out}" ]] || fail "${kind} shard '${s:-all}' is empty"
+    if [[ -z "${s}" ]]; then all=$(LC_ALL=C sort <<<"${out}"); else union+="${out}"$'\n'; fi
+  done
+  # No -u: a test in both shards shows up twice and fails the diff too.
+  diff <(echo "${all}") <(printf '%s' "${union}" | LC_ALL=C sort) >&2 \
+    || fail "${kind}: shards do not add up to the full set"
+  pass "${kind}: paperclip + rest = all $(wc -l <<<"${all}") entries, no overlap"
+done
+
 echo
 echo "FG-038 acceptance: all sections passed."

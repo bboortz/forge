@@ -8,6 +8,8 @@
 #   scripts/test-images.sh                 # all images
 #   scripts/test-images.sh base/python-scratch-trixie  # one image
 #   scripts/test-images.sh --list          # print all smoke scripts, run nothing
+#   scripts/test-images.sh --shard paperclip|rest [--list]
+#                                          # paperclip-* images only / all others
 #
 # Exits non-zero if a script fails or if no script was found.
 #
@@ -18,9 +20,18 @@ set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
 REGISTRY="${REGISTRY:-forge-local}"
-SCOPE="${1:-}"
+SCOPE=""
 LIST=0
-[[ "${SCOPE}" == "--list" ]] && { LIST=1; SCOPE=""; }
+SHARD=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --list)  LIST=1; shift ;;
+    --shard) SHARD="${2:-}"; shift 2 || true
+             [[ "${SHARD}" == paperclip || "${SHARD}" == rest ]] \
+               || { echo "--shard needs 'paperclip' or 'rest'" >&2; exit 2; } ;;
+    *)       SCOPE="$1"; shift ;;
+  esac
+done
 
 # shellcheck source=scripts/_image_yaml.sh disable=SC1091
 . "${ROOT}/scripts/_image_yaml.sh"
@@ -39,6 +50,11 @@ total=0
 fail=0
 
 for dir in "${image_dirs[@]}"; do
+  case "${SHARD}:$(basename "${dir}")" in
+    rest:paperclip-*) continue ;;
+    paperclip:paperclip-*) ;;
+    paperclip:*) continue ;;
+  esac
   tests=("${dir}/tests/"smoke_*.sh)
   if [[ ${LIST} -eq 1 ]]; then
     for t in "${tests[@]}"; do echo "${t#"${ROOT}/"}"; done
