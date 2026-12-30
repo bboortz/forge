@@ -62,7 +62,7 @@ help:
 	@echo "  scan                 syft SBOM + grype scan → $(OUT_DIR)/"
 	@echo "  sign-local           push $(IMAGE) to localhost:$(LOCAL_REGISTRY_PORT) and cosign-sign"
 	@echo "  verify               cosign verify (local key)"
-	@echo "  test-images          scripts/test-images.sh [\$$IMAGE_DIR]"
+	@echo "  test-images          scripts/test-images.sh (all images)"
 	@echo "  test-acceptance      bash tests/acceptance/test_FG_*.sh"
 	@echo "  test-fast            lint + verify-sid-pins + verify-traceability + verify-contracts + verify-docs-structure + verify-no-stale-cosign-identity + verify-no-pipe-to-shell + verify-claude-context"
 	@echo "  check                test-fast + test-acceptance + test-images"
@@ -86,7 +86,7 @@ tools:
 	@command -v grype  >/dev/null || bash scripts/install-tool-from-docker.sh anchore/grype:latest /grype $$HOME/.local/bin/grype
 	@command -v cosign >/dev/null || bash scripts/install-tool-from-docker.sh gcr.io/projectsigstore/cosign:v2.6.6 /ko-app/cosign $$HOME/.local/bin/cosign
 	@command -v pre-commit >/dev/null || { echo "  pre-commit missing — install with: pipx install pre-commit"; false; }
-	@for t in hadolint shellcheck yamllint actionlint jq; do \
+	@for t in hadolint shellcheck yamllint actionlint jq gitleaks; do \
 	  command -v $$t >/dev/null || echo "  $$t missing (install via your package manager)"; \
 	done
 
@@ -104,7 +104,8 @@ lint:
 	@# full lint-tool installs, etc.). ci-branch installs the full set and
 	@# remains the authoritative lint gate (mirrors homelab SH-054 pattern).
 	@if command -v hadolint >/dev/null 2>&1; then echo "→ hadolint"; git ls-files 'images/*/Dockerfile' | xargs -r hadolint; else echo "  hadolint missing — skipping"; fi
-	@if command -v shellcheck >/dev/null 2>&1; then echo "→ shellcheck"; git ls-files 'tests/acceptance/*.sh' 'images/*/tests/*.sh' 'scripts/*.sh' | xargs -r shellcheck; else echo "  shellcheck missing — skipping"; fi
+	@# scripts/secret-scan.sh is an unchanged copy from shepherd, which lints it (SH-075).
+	@if command -v shellcheck >/dev/null 2>&1; then echo "→ shellcheck"; git ls-files 'tests/acceptance/*.sh' 'images/*/tests/*.sh' 'scripts/*.sh' ':!scripts/secret-scan.sh' | xargs -r shellcheck; else echo "  shellcheck missing — skipping"; fi
 	@if command -v yamllint >/dev/null 2>&1; then echo "→ yamllint"; git ls-files '.github/*.yaml' '.github/**/*.yaml' '.github/*.yml' '.github/**/*.yml' 'images/*/image.yaml' 'images/*/PROMISES.yaml' 'images/*/EXPECTATIONS.yaml' \
 	  | xargs -r yamllint -d "{extends: default, rules: {line-length: disable, document-start: disable, truthy: {check-keys: false}}}"; else echo "  yamllint missing — skipping"; fi
 	@if command -v actionlint >/dev/null; then echo "→ actionlint"; git ls-files '.github/workflows/*.yml' | xargs -r actionlint; else echo "  actionlint missing — skipping"; fi
@@ -116,11 +117,15 @@ lint:
 
 # SH-065 — fleet-standard staged secret scan, the commit-tier analogue of
 # check-docs membership on push. Distinct from the full-repo `secret-scan`
-# (manual/CI/nightly, too slow for a 15s commit gate): bounded to the staged
+# (manual/nightly, grows with the history): bounded to the staged
 # diff so it fits the budget. Fails closed if gitleaks is absent.
 secret-scan-staged:
-	@command -v gitleaks >/dev/null 2>&1 || { echo "secret-scan-staged: gitleaks not installed — https://github.com/gitleaks/gitleaks#installing"; exit 1; }
-	@gitleaks git . --staged --redact --no-banner
+	@scripts/secret-scan.sh staged
+
+.PHONY: secret-scan
+# secret-scan (SH-075): gitleaks scan of the full history, for the nightly.
+secret-scan:
+	@scripts/secret-scan.sh full
 
 verify-sid-pins:
 	@bash scripts/verify-sid-pins.sh

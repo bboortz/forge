@@ -99,6 +99,24 @@ grep -E '^\| hermes-agent .*\| vulnerable .*GHSA-test-0000-0000' "${TMP}/out6.tx
   || { cat "${TMP}/out6.txt" >&2; fail "output must flag hermes-agent vulnerable with the advisory id"; }
 pass "hermes-agent vulnerable → exit 1, advisory named"
 
+# 6b. repo-level GitHub advisories (ergo, 2026-12-27): empty package name and
+# a hyphen range 'v2.0.0-v2.19.1'. Both were silently skipped, so a HIGH DoS
+# fix showed up as plain `behind`.
+python3 - "${CHK}" <<'EOF' || fail "in_range / repo-level advisory handling regressed"
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("chk", sys.argv[1])
+m = importlib.util.module_from_spec(spec)
+sys.modules["chk"] = m  # dataclasses look the module up while loading
+spec.loader.exec_module(m)
+assert m.in_range("2.19.1", "v2.0.0-v2.19.1")
+assert m.in_range("2.0.0", "v2.0.0 - v2.19.1")
+assert not m.in_range("2.19.2", "v2.0.0-v2.19.1")
+assert m.in_range("1.0.0", ">= 0.21.6, < 1.0.1") and not m.in_range("1.0.1", ">= 0.21.6, < 1.0.1")
+src = open(sys.argv[1]).read()
+assert 'name in (pkg, base, "")' in src, "empty package name must match the pin's own repo"
+EOF
+pass "hyphen ranges + repo-level (no package) advisories are matched"
+
 # --- (7) scan-published covers the whole published fleet ---
 say "7. scan-published --dry-run covers every discover-images entry"
 bash scripts/scan-published.sh --dry-run > "${TMP}/dry.txt" || fail "scan-published --dry-run failed"

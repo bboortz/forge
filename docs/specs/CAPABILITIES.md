@@ -122,7 +122,7 @@ Per-image contract tests live co-located with the recipe under `images/<name>/te
 
 ### test.makefile-glob
 
-`make test-images` (optionally scoped by `IMAGE_NAME=<name>`) discovers and runs every `images/*/tests/*.sh` against the just-built local image. Aggregated into `make check`.
+`make test-images` discovers and runs every `smoke_*.sh` under `images/<name>/tests/` and `images/<tier>/<name>/tests/` against the just-built local images. Use `scripts/test-images.sh <image-dir>` for a single image. Aggregated into `make check`.
 
 - **Delivered by**: FG-002
 - **Covered by**: `tests/acceptance/test_FG_002_python-image-smoke-suite.sh`
@@ -165,7 +165,7 @@ Single `scripts/build-image.sh <image-dir>` drives every image build. Reads `ima
 
 ### test.central-script
 
-Single `scripts/test-images.sh [image-dir]` discovers every `images/*/tests/smoke_*.sh` and runs it with the correct `IMAGE_NAME`/`IMAGE_TAG`/`REGISTRY` env from the image's `image.yaml`.
+Single `scripts/test-images.sh [image-dir]` discovers every `smoke_*.sh` under `images/<name>/tests/` and `images/<tier>/<name>/tests/` and runs it with the correct `IMAGE_NAME`/`IMAGE_TAG`/`REGISTRY` env from the image's `image.yaml`. `--list` prints the discovered scripts without running them; a run that finds no scripts fails.
 
 - **Delivered by**: FG-003
 - **Covered by**: `tests/acceptance/test_FG_003_python-scratch-runtime.sh`
@@ -325,10 +325,10 @@ The service scratch images that need an HTTP/TCP healthcheck probe carry `/hc` (
 
 ### image.uptime-kuma-serves-monitoring
 
-`uptime-kuma-slim-trixie` runs Uptime Kuma (built from Node source on `node:22-trixie-slim`; upstream only ships a 1664 MB Alpine/Chromium-bundled image). Tracks upstream's latest GitHub release at build time (FG-013 ref:latest pattern). Serves the Vue SPA + REST API on `:3001`; first-run boot lands on a `/setup-database` wizard then transitions to the full dashboard. Supports HTTP/TCP/DNS/Push/Ping monitors (browser-based Playwright monitors deliberately excluded — see `image.uptime-kuma-no-chromium`). SQLite state persists under `/app/data` (named volume expected). HEALTHCHECK polls `/api/entry-page` which stays 200 whether setup is complete or pending. Runs as uid 1000 (`node` user, upstream convention). Shell + apt kept at runtime.
+`uptime-kuma-slim-trixie` runs Uptime Kuma (built from Node source on `node:22-trixie-slim`; upstream only ships a 1664 MB Alpine/Chromium-bundled image). Tracks upstream's latest GitHub release at build time (FG-013 ref:latest pattern). Serves the Vue SPA + REST API on `:3001`; first-run boot lands on a `/setup-database` wizard then transitions to the full dashboard. Supports HTTP/TCP/DNS/Push/Ping monitors (browser-based Playwright monitors deliberately excluded — see `image.uptime-kuma-no-chromium`). SQLite state persists under `/app/data` (named volume expected). HEALTHCHECK polls `/api/entry-page` which stays 200 whether setup is complete or pending. Runs as uid 1000 (`node` user, upstream convention). Shell + apt kept at runtime. The MongoDB monitor runs on driver >= 7.8.0 instead of upstream's ~4.17.2 (CVE-2026-126837).
 
 - **Delivered by**: FG-045
-- **Covered by**: `tests/acceptance/test_FG_045_uptime-kuma-slim-trixie.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_serves_200.sh`
+- **Covered by**: `tests/acceptance/test_FG_045_uptime-kuma-slim-trixie.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_serves_200.sh`, `images/uptime-kuma-slim-trixie/tests/smoke_mongodb_monitor.sh`
 
 ### image.uptime-kuma-no-chromium
 
@@ -1027,7 +1027,7 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 ### image.hermes-app-trixie
 
-**FG-098**: `hermes-app-trixie` — forge-signed Nous Research Hermes agent engine. Direct-FROM-upstream (parasitic-upstream-runtime): `FROM nousresearch/hermes-agent:v1.0.8` (bumped from v2026.8.13 to v1.0.7 on 2026-12-18 for GHSA-8hwc-9vw4-p6q9 + GHSA-jhq9-2fj9-wjvq; routine v1.0.8 bump 2026-12-21) + `apt-get update && apt-get -y --no-install-recommends upgrade` + forge labels. Inherits upstream's s6-overlay supervision + `docker/entrypoint-dispatch.sh` (UID/GID remap, volume-ownership fixes, per-profile gateway slots, config migrations) + `uv`-locked Python 3.14 runtime + prebuilt dashboard verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (third member after `postgres-slim-trixie`, `nextcloud-app-fpm-alpine`). Chain depth: 1 hop. Forge repo publishes `:2026.8.13`; the literal FROM pins the tested point `v2026.8.13` (handoff RK3 state-schema drift — operators build with the tag matching their local `~/.hermes`). The operator sets `command: gateway run` + `API_SERVER_*` in compose; this image doesn't override upstream's ENTRYPOINT/CMD.
+**FG-098**: `hermes-app-trixie` — forge-signed Nous Research Hermes agent engine. Direct-FROM-upstream (parasitic-upstream-runtime): `FROM nousresearch/hermes-agent:v1.1.2` (bumped from v2026.8.13 to v1.0.7 on 2026-12-18 for GHSA-8hwc-9vw4-p6q9 + GHSA-jhq9-2fj9-wjvq; routine v1.0.8 bump 2026-12-21; routine v1.1.2 bump 2026-12-28) + `apt-get update && apt-get -y --no-install-recommends upgrade` + forge labels. Inherits upstream's s6-overlay supervision + `docker/entrypoint-dispatch.sh` (UID/GID remap, volume-ownership fixes, per-profile gateway slots, config migrations) + `uv`-locked Python 3.14 runtime + prebuilt dashboard verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (third member after `postgres-slim-trixie`, `nextcloud-app-fpm-alpine`). Chain depth: 1 hop. Forge repo publishes `:2026.8.13`; the literal FROM pins the tested point `v2026.8.13` (handoff RK3 state-schema drift — operators build with the tag matching their local `~/.hermes`). The operator sets `command: gateway run` + `API_SERVER_*` in compose; this image doesn't override upstream's ENTRYPOINT/CMD.
 
 - **Delivered by**: FG-098
 - **Covered by**: `tests/acceptance/test_FG_098a_hermes-app-trixie.sh`, `images/hermes-app-trixie/PROMISES.yaml`
@@ -1108,7 +1108,9 @@ Originally shipped as `release.yml`; retired by SH-041 (2026-11-22) under the mi
 
 ### tier.hook-commit
 
-**FG-091 / SH-042**: Canonical fleet-tier Makefile target `hook-commit` wraps forge's commit-time step bundle (`COMMIT_STEPS = lint verify-sid-pins verify-traceability`) with a ~15 s budget. Same tier name across every fleet repo; step content stays repo-native. No workflow edits, no step renames. Shepherd-side umbrella CAP is `dev-cycle.tier.hook-commit`; forge drops the `dev-cycle.` prefix to fit its one-dot CAP-id regex. See shepherd `docs/stories/SH-042-hook-tiers.md` for the fleet umbrella.
+**FG-091 / SH-042**: Canonical fleet-tier Makefile target `hook-commit` wraps forge's commit-time step bundle (`COMMIT_STEPS = lint secret-scan-staged`) with a ~15 s budget. Same tier name across every fleet repo; step content stays repo-native. No workflow edits, no step renames. Shepherd-side umbrella CAP is `dev-cycle.tier.hook-commit`; forge drops the `dev-cycle.` prefix to fit its one-dot CAP-id regex. See shepherd `docs/stories/SH-042-hook-tiers.md` for the fleet umbrella.
+
+**SH-075**: the secret gate goes beyond the commit tier. `scripts/secret-scan.sh` (unchanged copy from shepherd) scans staged content at commit, the pushed commits at push, every commit of a PR in `ci-branch.yml` (required, decides) and the full history nightly.
 
 - **Delivered by**: FG-091
 - **Covered by**: `tests/acceptance/test_FG_091_hook-tiers.sh`

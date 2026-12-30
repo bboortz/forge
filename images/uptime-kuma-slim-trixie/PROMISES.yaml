@@ -8,7 +8,7 @@
 
 spec_version: 1
 image: uptime-kuma-slim-trixie
-version: "0.1"
+version: "0.2"
 
 promises:
   - id: runtime.uptime-kuma-app
@@ -16,6 +16,12 @@ promises:
     caps: [image.uptime-kuma-serves-monitoring, test.smoke-server-helper]
     tests:
       - images/uptime-kuma-slim-trixie/tests/smoke_serves_200.sh
+
+  - id: runtime.mongodb-monitor
+    description: The MongoDB monitor type reports UP against a live MongoDB server, with mongodb driver >= 7.8.0 (CVE-2026-126837; Forge replaces upstream's ~4.17.2). Driver 7.x needs MongoDB server 4.2 or newer.
+    caps: [image.uptime-kuma-serves-monitoring]
+    tests:
+      - images/uptime-kuma-slim-trixie/tests/smoke_mongodb_monitor.sh
 
   - id: runtime.node-runtime
     description: /usr/local/bin/node is Node.js v22.x (matches upstream Dockerfile's declared engine range >= 20.4.0).

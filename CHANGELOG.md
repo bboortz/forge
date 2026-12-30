@@ -22,6 +22,29 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.2.2] - 2026-12-30
+
+### Security
+
+- **ergo-scratch-trixie: Ergo v2.19.2 → v2.19.3.** Fixes GHSA-gj74-f57v-5w48 (critical): with the PostgreSQL history backend enabled, anyone who can join the server could read and insert messages in any channel or direct conversation. v2.18.0 to v2.19.2 are affected; the in-memory, MySQL and SQLite backends are not. No config or database format changes, and the image tag stays `:2.19`. The upgrade does not remove messages an attacker already inserted.
+- Secret gate from shepherd SH-075 (`scripts/secret-scan.sh`). The old pre-push hook ran `gitleaks --staged`, and nothing is
+  staged at push time, so a committed secret passed. Now every pushed commit and every commit of a PR is scanned, and the
+  nightly scans the full history. `make tools` reports a missing `gitleaks`, which the hooks need. Shepherd is repinned to `v0.13.6-rc17`, whose fix agent may not edit the gate's files.
+- **uptime-kuma-slim-trixie: mongodb driver 4.17.2 → 7.10.1.** Fixes CVE-2026-126837 (GHSA-qmhq-mh7j-xr7c, critical): SRV validation could send database traffic to a host outside the expected domain. Upstream still pins `~4.17.2` on every release and on master, so the build replaces it until upstream catches up. Only MongoDB monitors use the driver. If you have one: driver 7.x needs MongoDB server 4.2 or newer, no longer supports `MONGODB-CR` logins, and `MONGODB-AWS` logins need `@aws-sdk/credential-providers`, which the image does not ship. (#267)
+- **ergo-scratch-trixie: Ergo v2.19.1 → v2.19.2** (tag stays `:2.19`). Upstream security release fixing four denial-of-service advisories: [GHSA-jv5f-9pg4-2wrv](https://github.com/ergochat/ergo/security/advisories/GHSA-jv5f-9pg4-2wrv) (High, multiline batches bypass fakelag), [GHSA-mwxq-2j23-9h35](https://github.com/ergochat/ergo/security/advisories/GHSA-mwxq-2j23-9h35) (High, metadata crash), [GHSA-j4wf-v9vg-932p](https://github.com/ergochat/ergo/security/advisories/GHSA-j4wf-v9vg-932p) (High, SQLite history backend) and [GHSA-x98v-99j6-r6pm](https://github.com/ergochat/ergo/security/advisories/GHSA-x98v-99j6-r6pm) (Medium, soft-banned IP connections). Upstream says there are no config or database format changes, so no state migration is needed.
+- **`make check-versions` now matches repo-level GitHub advisories.** Ergo's advisories have no package name and use a hyphen range (`v2.0.0-v2.19.1`); the checker skipped both, so the release above showed up as `behind` instead of `vulnerable`. FG-104's acceptance test covers both forms.
+
+### Changed
+
+- **github-runner-noble: hadolint v2.17.0 → v2.19.0.** Routine weekly-audit bump, no security reason. CI jobs on this runner may see new warnings on existing Dockerfiles: v2.18.0 catches cases some rules missed before (DL3008/DL3013/DL3018/DL3041 packages after a flag with an attached value, DL3028 gems after valueless options, ShellCheck on `RUN` after non-identifier `ENV`/`ARG` names), and v2.19.0 reports every ShellCheck finding of a `RUN` instead of only the first and checks `dnf5` commands.
+- **github-runner-noble: pip `fastapi` 0.168.3 → 0.168.5** (`requirements-dev.txt`). Routine weekly-audit bump: route-cache fixes and faster routing for apps with many routes. Dependency constraints are unchanged.
+- **hermes-app-trixie: `nousresearch/hermes-agent` v1.0.8 → v1.1.2** (tag `:1.0.8` → `:1.1.2`). Also fixes [GHSA-2x44-5wj9-476c](https://github.com/NousResearch/hermes-agent/security/advisories/GHSA-2x44-5wj9-476c) (High, published after the bump): `hermes sessions recover --allow-partial` on a crafted database file could run arbitrary commands. The pip package stays `hermes-agent 1.0.6`. v1.1.0 is upstream's curated release over v1.0.1–v1.0.8 (video generation, the `hermes_sdk` plugin SDK beta, multi-step computer use). v1.1.1 fixes mobile sign-in against v1.1.0 gateways, and v1.1.2 rolls up 343 PRs. Things operators may notice: NeMo Relay plugins and Guardrails/response-cache settings need migrating to Relay 1.x (`hermes doctor` reports them), retired xAI main models need `hermes migrate xai --apply`, and `hermes gateway migrate` drops `--address`/`--keep-webapp-address`. Back up `~/.hermes` before recreating the container, as usual.
+
+### Fixed
+
+- **`make check-versions` no longer reports hermes-agent v1.1.2 as vulnerable to GHSA-2x44-5wj9-476c.** The advisory's range (`<= 1.0.8`) counts release tags, while the audit compares the pip version, which is still 1.0.6 at v1.1.2. The fix has shipped since v1.1.0, so the advisory is recorded as accepted with that reason.
+- **`make test-images` / `make check` now run the smoke tests of nested images.** `scripts/test-images.sh` only looked one level under `images/`, so the 26 images in `base/`, `builder/`, `pre-builder/` and `mirror/` were skipped in the full run: 177 of 320 smoke scripts ran, and nightly `check-strict` still reported `0 failure(s)`. It now finds image dirs the same way `discover-images.sh` does, and prints the path relative to `images/`, so `base/python-slim-trixie` and `pre-builder/python-slim-trixie` can be told apart. A run that finds no smoke scripts now fails, and FG-002 checks in PR CI that every smoke script on disk is discovered (`test-images.sh --list`).
+
 ## [v0.2.1] - 2026-12-25
 
 ### Security

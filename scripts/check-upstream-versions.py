@@ -92,6 +92,8 @@ PINS: list[Pin] = [
         "zig", note="bump ZIG_SHA256 together with ZIG_VERSION"),
     Pin("hermes-agent", "images/hermes-app-trixie/Dockerfile", r"^FROM nousresearch/hermes-agent:v(\S+)",
         r"dockerhub:nousresearch/hermes-agent:^v(\d+\.\d+\.\d+)$", osv=("PyPI", "hermes-agent"), gh_advisories="NousResearch/hermes-agent",
+        accepted={"GHSA-2x44-5wj9-476c": "false positive: range <= 1.0.8 counts release tags, but the pip version stays "
+                  "1.0.6 at v1.1.2; fix c8e789e7 ships since v1.1.0. Remove once pyproject.toml is > 1.0.8"},
         note="docker tag != pip version; OSV checked against pyproject.toml at the tag"),
     # --- Docker Hub anchors pinned to a release LINE (tag floats inside it) --
     Pin("golang", "images/pre-builder/go-slim-trixie/Dockerfile", r"^FROM golang:(\d+\.\d+)-trixie",
@@ -199,8 +201,14 @@ def osv_version(pin: Pin) -> str:
 
 
 def in_range(version: str, rng: str) -> bool:
-    """GitHub advisory range, e.g. '>= 0.21.6, < 0.23.2' or '<= 1.0.0'."""
+    """GitHub advisory range, e.g. '>= 0.21.6, < 0.23.2' or '<= 1.0.0'.
+    Repo-level advisories (no package ecosystem) use free text instead; ergo's
+    2026-12-27 GHSAs wrote 'v2.0.0-v2.19.1' (inclusive). A bare 'v2.18.0' is
+    read literally as '= 2.18.0'."""
     v = vtuple(version)
+    m = re.match(r"\s*v?([\d.]+)\s*-\s*v?([\d.]+)\s*$", rng)
+    if m:
+        return vtuple(m.group(1)) <= v <= vtuple(m.group(2))
     for clause in rng.split(","):
         m = re.match(r"\s*(>=|<=|>|<|=)?\s*v?([\d.]+)\s*$", clause)
         if not m:
@@ -231,8 +239,10 @@ def advisories(pin: Pin) -> list[str]:
             if a.get("state") not in (None, "published"):
                 continue
             for vul in a.get("vulnerabilities") or []:
-                name = (vul.get("package") or {}).get("name", "")
-                if name in (pkg, base) and vul.get("vulnerable_version_range") \
+                # An empty package name is a repo-level advisory: it is about
+                # the repo itself (ergo, 2026-12-27), so it applies to the pin.
+                name = (vul.get("package") or {}).get("name") or ""
+                if name in (pkg, base, "") and vul.get("vulnerable_version_range") \
                         and in_range(ver, vul["vulnerable_version_range"]):
                     ids.append(a["ghsa_id"])
     return sorted(set(ids))

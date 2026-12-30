@@ -126,15 +126,15 @@ Mocking rule: cosign / grype / syft run for real against local test images — n
 - Claude auto-merges to `dev` on green CI per step 8. Human intervenes only when the PR needs discussion.
 - `main` is CI-promoted only. Release = `make release-prep BUMP=patch|minor|major` (FG-105: VERSION from latest tag + stamp CHANGELOG `[Unreleased]` → `[vX.Y.Z]`) as a `chore/release-prep-X.Y.Z` PR to dev, then manual `ci-release.yml` (asserts dev CI green + notes stamped, promotes dev → main via PR, tags `v<VERSION>`). PRs add `[Unreleased]` notes, never touch VERSION.
 - Daily publish (`build.yml`) runs off `main`. New recipes don't reach consumers until `main` moves.
-- CI tiers (`.github/workflows/ci.yml`): feat/fix/docs/chore/refactor push → fast (lint + verify-*). `dev` push + PRs to `dev` → full (`make check` = fast + acceptance). `main` push → release-check (minimal in V1).
+- CI tiers (`.github/workflows/ci-branch.yml`): feat/fix/docs/chore/refactor push → fast (lint + verify-*). `dev` push + PRs to `dev` → full (secret scan + `make check` = fast + acceptance). `main` push → release-check (minimal in V1).
 
 ## Dev-loop ergonomics
 
 - **Local env**: Docker + hadolint + shellcheck + cosign (v2.x) + grype + syft + bats + yamllint + actionlint. `make tools` installs missing syft / grype / cosign from the images CI uses (FG-108; needs docker); the rest come from the host package manager.
 - **Makefile targets**: `make lint`, `make build`, `make scan`, `make sign-local`, `make verify`, `make test-acceptance`, `make test-fast`, `make check`, `make check-strict`, `make clean-local-images`, `make verify-traceability`, `make verify-sid-pins`.
 - **Pre-commit hooks** (`.pre-commit-config.yaml`) — install with `make install-hooks`:
-  - On `commit` (fast, staged files): hadolint + shellcheck + yamllint; verify-sid-pins when `sid-pins/` changed; verify-traceability when story / plan / test / CAP paths touched.
-  - On `push` (full repo): `make check-strict` = `clean-local-images` + `check`. Wiping every `forge-local/*` image first catches stale image refs in tests that would otherwise hide behind the workstation's docker cache (hard-learned via PR #7 CI failure). Bypass with `--no-verify` only in emergencies.
+  - On `commit`: `make hook-commit` = lint + secret scan of the staged content.
+  - On `push`: `make hook-push` = lint + `check-docs`, then a secret scan of the pushed commits (SH-075, `code-quality.md`). Bypass with `--no-verify` only in emergencies; the PR check still scans.
 
 ## When adding a new image — checklist
 

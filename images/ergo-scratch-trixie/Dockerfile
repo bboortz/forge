@@ -15,7 +15,7 @@ ARG HC_REF=ghcr.io/bboortz/hc:0.1.0
 # Pinned, not latest: a new release may upgrade the /ircd/ircd.db schema, which
 # can't be undone by going back to an older image. Tracked by
 # `make check-versions` (FG-104); bump `tag:` in image.yaml with the minor.
-ARG ERGO_VERSION=v2.19.1
+ARG ERGO_VERSION=v2.19.3
 
 # --- Stage 0: baseline reference ---------------------------------------------
 FROM ${SCRATCH_BASE_REF} AS scratch_base

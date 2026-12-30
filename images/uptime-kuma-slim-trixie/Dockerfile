@@ -81,6 +81,17 @@ ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1 \
 RUN set -eux; \
     npm ci
 
+# CVE-2026-126837 (GHSA-qmhq-mh7j-xr7c, CRITICAL): every upstream release and
+# master pin mongodb ~4.17.2; the fix exists only in >= 7.8.0. Only the MongoDB
+# monitor type uses the driver; smoke_mongodb_monitor.sh runs it against a real
+# server. The step does nothing once upstream ships >= 7.8.0: remove it then.
+ARG MONGODB_DRIVER_VERSION=7.10.1
+RUN set -eux; \
+    have="$(node -p 'require("mongodb/package.json").version')"; \
+    if [ "$(printf '%s\n' 7.8.0 "${have}" | sort -V | head -1)" != "7.8.0" ]; then \
+      npm install --save-exact "mongodb@${MONGODB_DRIVER_VERSION}"; \
+    fi
+
 # Build the Vue SPA into /src/dist/. The server serves dist/index.html at
 # :3001/ once the compile is complete.
 RUN set -eux; \
