@@ -26,7 +26,7 @@ one-line-per-story status board.
 
 - Secret gate from shepherd SH-075 (`scripts/secret-scan.sh`). The old pre-push hook ran `gitleaks --staged`, and nothing is
   staged at push time, so a committed secret passed. Now every pushed commit and every commit of a PR is scanned, and the
-  nightly scans the full history. `make tools` reports a missing `gitleaks`, which the hooks need. Shepherd is repinned to `v0.13.6-rc16`, whose fix agent may not edit the gate's files.
+  nightly scans the full history. `make tools` reports a missing `gitleaks`, which the hooks need. Shepherd is repinned to `v0.13.6-rc17`, whose fix agent may not edit the gate's files.
 
 ### Changed
 

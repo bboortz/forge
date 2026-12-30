@@ -198,7 +198,7 @@ else
 
   # The PR brings its own script, config and allow comment, and removes the secret again.
   printf '#!/bin/sh\nexit 0\n' > scripts/secret-scan.sh
-  printf '[allowlist]\nregexes = ["ghp_.*"]\n' > .gitleaks.toml
+  printf '[extend]\nuseDefault = true\n[allowlist]\nregexes = ["ghp_.*"]\n' > .gitleaks.toml
   { fake_token; echo ' # gitleaks:allow'; } > b.txt
   commit leak
   git rm -q b.txt; commit "remove it"
