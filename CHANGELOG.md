@@ -24,6 +24,7 @@ one-line-per-story status board.
 
 ### Security
 
+- **ergo-scratch-trixie: Ergo v2.19.2 → v2.19.3.** Fixes GHSA-gj74-f57v-5w48 (critical): with the PostgreSQL history backend enabled, anyone who can join the server could read and insert messages in any channel or direct conversation. v2.18.0 to v2.19.2 are affected; the in-memory, MySQL and SQLite backends are not. No config or database format changes, and the image tag stays `:2.19`. The upgrade does not remove messages an attacker already inserted.
 - Secret gate from shepherd SH-075 (`scripts/secret-scan.sh`). The old pre-push hook ran `gitleaks --staged`, and nothing is
   staged at push time, so a committed secret passed. Now every pushed commit and every commit of a PR is scanned, and the
   nightly scans the full history. `make tools` reports a missing `gitleaks`, which the hooks need. Shepherd is repinned to `v0.13.6-rc17`, whose fix agent may not edit the gate's files.
