@@ -49,7 +49,7 @@ Standard gates (`memory/workflow.md § Blocking gates`). None waived.
 
 | Item | Pointer | Status |
 |------|---------|--------|
-| Scenario: build tools are gone | `smoke_no_dev_packages.sh` | ✅ |
+| Scenario: build tools are gone | `smoke_no_dev_packages.sh`: slim in test § 2, full in FG-099c, FG-100, FG-101, FG-102 | ✅ |
 | Scenario: a prune that leaves files behind fails the build | test § 1 + Dockerfile guard, which stopped a real build on 2026-12-30 | ✅ |
 | Scenario: the image names its release | `smoke_release_version.sh` + test § 3 (server says 2026.1221.0) | ✅ |
 | CAP `image.paperclip-slim` (EXT) | test + `docs/specs/CAPABILITIES.md` | ✅ |
