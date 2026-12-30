@@ -86,7 +86,7 @@ tools:
 	@command -v grype  >/dev/null || bash scripts/install-tool-from-docker.sh anchore/grype:latest /grype $$HOME/.local/bin/grype
 	@command -v cosign >/dev/null || bash scripts/install-tool-from-docker.sh gcr.io/projectsigstore/cosign:v2.6.6 /ko-app/cosign $$HOME/.local/bin/cosign
 	@command -v pre-commit >/dev/null || { echo "  pre-commit missing — install with: pipx install pre-commit"; false; }
-	@for t in hadolint shellcheck yamllint actionlint jq; do \
+	@for t in hadolint shellcheck yamllint actionlint jq gitleaks; do \
 	  command -v $$t >/dev/null || echo "  $$t missing (install via your package manager)"; \
 	done
 
@@ -117,7 +117,7 @@ lint:
 
 # SH-065 — fleet-standard staged secret scan, the commit-tier analogue of
 # check-docs membership on push. Distinct from the full-repo `secret-scan`
-# (manual/CI/nightly, too slow for a 15s commit gate): bounded to the staged
+# (manual/nightly, grows with the history): bounded to the staged
 # diff so it fits the budget. Fails closed if gitleaks is absent.
 secret-scan-staged:
 	@scripts/secret-scan.sh staged
