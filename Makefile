@@ -104,7 +104,8 @@ lint:
 	@# full lint-tool installs, etc.). ci-branch installs the full set and
 	@# remains the authoritative lint gate (mirrors homelab SH-054 pattern).
 	@if command -v hadolint >/dev/null 2>&1; then echo "→ hadolint"; git ls-files 'images/*/Dockerfile' | xargs -r hadolint; else echo "  hadolint missing — skipping"; fi
-	@if command -v shellcheck >/dev/null 2>&1; then echo "→ shellcheck"; git ls-files 'tests/acceptance/*.sh' 'images/*/tests/*.sh' 'scripts/*.sh' | xargs -r shellcheck; else echo "  shellcheck missing — skipping"; fi
+	@# scripts/secret-scan.sh is an unchanged copy from shepherd, which lints it (SH-075).
+	@if command -v shellcheck >/dev/null 2>&1; then echo "→ shellcheck"; git ls-files 'tests/acceptance/*.sh' 'images/*/tests/*.sh' 'scripts/*.sh' ':!scripts/secret-scan.sh' | xargs -r shellcheck; else echo "  shellcheck missing — skipping"; fi
 	@if command -v yamllint >/dev/null 2>&1; then echo "→ yamllint"; git ls-files '.github/*.yaml' '.github/**/*.yaml' '.github/*.yml' '.github/**/*.yml' 'images/*/image.yaml' 'images/*/PROMISES.yaml' 'images/*/EXPECTATIONS.yaml' \
 	  | xargs -r yamllint -d "{extends: default, rules: {line-length: disable, document-start: disable, truthy: {check-keys: false}}}"; else echo "  yamllint missing — skipping"; fi
 	@if command -v actionlint >/dev/null; then echo "→ actionlint"; git ls-files '.github/workflows/*.yml' | xargs -r actionlint; else echo "  actionlint missing — skipping"; fi
@@ -119,8 +120,12 @@ lint:
 # (manual/CI/nightly, too slow for a 15s commit gate): bounded to the staged
 # diff so it fits the budget. Fails closed if gitleaks is absent.
 secret-scan-staged:
-	@command -v gitleaks >/dev/null 2>&1 || { echo "secret-scan-staged: gitleaks not installed — https://github.com/gitleaks/gitleaks#installing"; exit 1; }
-	@gitleaks git . --staged --redact --no-banner
+	@scripts/secret-scan.sh staged
+
+.PHONY: secret-scan
+# secret-scan (SH-075): gitleaks scan of the full history, for the nightly.
+secret-scan:
+	@scripts/secret-scan.sh full
 
 verify-sid-pins:
 	@bash scripts/verify-sid-pins.sh
