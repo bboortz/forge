@@ -38,14 +38,16 @@ LOCAL_IMAGE         := localhost:$(LOCAL_REGISTRY_PORT)/$(_REPO):$(_TAG)
 
 # SHARD splits test-acceptance + test-images for ci-nightly (#265): `paperclip`
 # = the tests that build a paperclip image + those images' smokes, `rest` =
-# everything else, empty = all. Both halves are derived from one grep, so a new
+# everything else, empty = all. Both halves are derived from one list, so a new
 # test always lands in exactly one shard (FG-038 checks this).
 SHARD ?=
 ifneq ($(filter-out paperclip rest,$(SHARD)),)
 $(error SHARD must be empty, 'paperclip' or 'rest', got '$(SHARD)')
 endif
 _ALL_ACCEPTANCE  := $(wildcard tests/acceptance/test_FG_*.sh)
-_PAPERCLIP_TESTS  = $(shell grep -lE 'build-image\.sh paperclip-' $(_ALL_ACCEPTANCE))
+# By name too: a test can build the image through a variable, and grep misses that.
+_PAPERCLIP_TESTS  = $(sort $(wildcard tests/acceptance/test_FG_*paperclip*.sh) \
+                      $(shell grep -lE 'build-image\.sh paperclip-' $(_ALL_ACCEPTANCE)))
 ifeq ($(SHARD),paperclip)
 ACCEPTANCE_TESTS := $(filter $(_PAPERCLIP_TESTS),$(_ALL_ACCEPTANCE))
 else ifeq ($(SHARD),rest)

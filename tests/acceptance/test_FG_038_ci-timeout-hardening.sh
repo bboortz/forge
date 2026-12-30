@@ -171,6 +171,10 @@ for kind in acceptance images; do
   # No -u: a test in both shards shows up twice and fails the diff too.
   diff <(echo "${all}") <(printf '%s' "${union}" | LC_ALL=C sort) >&2 \
     || fail "${kind}: shards do not add up to the full set"
+  # The slow cold builds must not creep back into `rest`.
+  if [[ "${kind}" == acceptance ]] && grep paperclip <<<"${out}" >&2; then
+    fail "acceptance: a paperclip test runs in shard 'rest'"
+  fi
   pass "${kind}: paperclip + rest = all $(wc -l <<<"${all}") entries, no overlap"
 done
 
