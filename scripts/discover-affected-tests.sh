@@ -42,6 +42,7 @@ emit_matrix_from_test_list() {
     to=15
     [[ "$fg_id" == "FG-098b" ]] && to=30
   [[ "$fg_id" == "FG-099b" ]] && to=30
+  [[ "$fg_id" == "FG-111" ]] && to=30
   [[ "$fg_id" == "FG-099c" ]] && to=30
     [[ "$fg_id" == "FG-100" ]] && to=30
     [[ "$fg_id" == "FG-101" ]] && to=30

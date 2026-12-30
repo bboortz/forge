@@ -10,7 +10,7 @@
 
 spec_version: 1
 image: paperclip-slim-trixie
-version: "0.2"
+version: "0.3"
 
 promises:
   - id: runtime.node-runtime
@@ -43,6 +43,18 @@ promises:
     caps: [image.paperclip-slim]
     tests:
       - images/paperclip-slim-trixie/tests/smoke_server_artifact.sh
+
+  - id: absence.dev-packages
+    description: "No build tools (storybook, turbo, playwright) on disk or in the SBOM. FG-111."
+    caps: [image.paperclip-slim]
+    tests:
+      - images/paperclip-slim-trixie/tests/smoke_no_dev_packages.sh
+
+  - id: files.release-version
+    description: "server, cli and .paperclip-build-version name the real release. FG-111."
+    caps: [image.paperclip-slim]
+    tests:
+      - images/paperclip-slim-trixie/tests/smoke_release_version.sh
 
   - id: runtime.hc-binary
     description: "/hc is present and executable; baked HEALTHCHECK polls :3100."
