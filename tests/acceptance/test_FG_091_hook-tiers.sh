@@ -55,9 +55,9 @@ grep -Fq 'hadolint'                         <<<"${out_commit}" \
   || fail "hook-commit dry-run missing lint marker (hadolint)"
 pass "hook-commit → lint (hadolint marker present)"
 
-grep -Fq 'gitleaks git . --staged'          <<<"${out_commit}" \
-  || fail "hook-commit dry-run missing secret-scan-staged (gitleaks --staged)"
-pass "hook-commit → secret-scan-staged (gitleaks --staged)"
+grep -Fq 'scripts/secret-scan.sh staged'      <<<"${out_commit}" \
+  || fail "hook-commit dry-run missing secret-scan-staged (secret-scan.sh staged)"
+pass "hook-commit → secret-scan-staged (secret-scan.sh staged)"
 
 # SH-065: whole-repo verify-* doc chains must NOT run at commit — they reach
 # push only through check-docs (or ci-branch).
