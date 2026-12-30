@@ -53,6 +53,14 @@ PR title: under 70 chars, no trailing period. PR body: Claude writes from branch
 - All shell under `images/<name>/build.sh`, `.github/workflows/*.sh`, and `Makefile` recipes: `shellcheck` clean, `set -euo pipefail` at the top of every script.
 - Prefer `make` targets over inline multi-line shell in GHA — easier to run locally, easier to shellcheck.
 
+## Secret gate (SH-075)
+
+- `scripts/secret-scan.sh` is an unchanged copy from shepherd: never edit it here. The hooks need `gitleaks` and warn early; the
+  PR check decides, with script and exceptions from `dev`.
+- Real secret: rotate it. Removing the commit is not enough.
+- False alarm: merge the exception first, in its own PR, as `regexes` in `.gitleaks.toml` (`paths` do not cover the second pass).
+  That file needs `[extend]` with `useDefault = true`; without it gitleaks has no rules and finds nothing.
+
 ## Dockerfile style
 
 - `hadolint` must pass. Fix with `hadolint images/<name>/Dockerfile` locally.

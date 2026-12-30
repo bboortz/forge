@@ -22,6 +22,12 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Security
+
+- Secret gate from shepherd SH-075 (`scripts/secret-scan.sh`). The old pre-push hook ran `gitleaks --staged`, and nothing is
+  staged at push time, so a committed secret passed. Now every pushed commit and every commit of a PR is scanned, and the
+  nightly scans the full history. `make tools` reports a missing `gitleaks`, which the hooks need. Shepherd is repinned to `v0.13.6-rc17`, whose fix agent may not edit the gate's files.
+
 ### Changed
 
 - **github-runner-noble: hadolint v2.17.0 → v2.18.0.** Routine weekly-audit bump, no security reason. Upstream notes that some rules now catch cases they missed before (DL3008/DL3013/DL3018/DL3041 packages after a flag with an attached value, DL3028 gems after valueless options, ShellCheck on `RUN` after non-identifier `ENV`/`ARG` names), so CI jobs on this runner may see new warnings on existing Dockerfiles.

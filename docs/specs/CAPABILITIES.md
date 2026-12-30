@@ -1108,7 +1108,9 @@ Originally shipped as `release.yml`; retired by SH-041 (2026-11-22) under the mi
 
 ### tier.hook-commit
 
-**FG-091 / SH-042**: Canonical fleet-tier Makefile target `hook-commit` wraps forge's commit-time step bundle (`COMMIT_STEPS = lint verify-sid-pins verify-traceability`) with a ~15 s budget. Same tier name across every fleet repo; step content stays repo-native. No workflow edits, no step renames. Shepherd-side umbrella CAP is `dev-cycle.tier.hook-commit`; forge drops the `dev-cycle.` prefix to fit its one-dot CAP-id regex. See shepherd `docs/stories/SH-042-hook-tiers.md` for the fleet umbrella.
+**FG-091 / SH-042**: Canonical fleet-tier Makefile target `hook-commit` wraps forge's commit-time step bundle (`COMMIT_STEPS = lint secret-scan-staged`) with a ~15 s budget. Same tier name across every fleet repo; step content stays repo-native. No workflow edits, no step renames. Shepherd-side umbrella CAP is `dev-cycle.tier.hook-commit`; forge drops the `dev-cycle.` prefix to fit its one-dot CAP-id regex. See shepherd `docs/stories/SH-042-hook-tiers.md` for the fleet umbrella.
+
+**SH-075**: the secret gate goes beyond the commit tier. `scripts/secret-scan.sh` (unchanged copy from shepherd) scans staged content at commit, the pushed commits at push, every commit of a PR in `ci-branch.yml` (required, decides) and the full history nightly.
 
 - **Delivered by**: FG-091
 - **Covered by**: `tests/acceptance/test_FG_091_hook-tiers.sh`
