@@ -37,6 +37,8 @@ one-line-per-story status board.
 
 ### Fixed
 
+- `scripts/secret-scan.sh` no longer prints `tr: write error: Broken pipe` in CI and some hooks. The scan results were
+  right. Shepherd is repinned to `v0.13.6-rc18`.
 - **`make test-images` / `make check` now run the smoke tests of nested images.** `scripts/test-images.sh` only looked one level under `images/`, so the 26 images in `base/`, `builder/`, `pre-builder/` and `mirror/` were skipped in the full run: 177 of 320 smoke scripts ran, and nightly `check-strict` still reported `0 failure(s)`. It now finds image dirs the same way `discover-images.sh` does, and prints the path relative to `images/`, so `base/python-slim-trixie` and `pre-builder/python-slim-trixie` can be told apart. A run that finds no smoke scripts now fails, and FG-002 checks in PR CI that every smoke script on disk is discovered (`test-images.sh --list`).
 
 ### Security
