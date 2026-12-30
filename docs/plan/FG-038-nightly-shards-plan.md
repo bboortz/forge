@@ -54,4 +54,4 @@ Active with the first 02:30 UTC nightly after the merge to `dev`. No release nee
 |------|---------|--------|
 | Shards cover everything exactly once | `tests/acceptance/test_FG_038_ci-timeout-hardening.sh` section 4 | ✅ |
 | CAP `ci.timeout-hardened` | same test + `docs/specs/CAPABILITIES.md` | ✅ |
-| Both shards finish well below 120 min | `ci-nightly` dispatch on the branch, linked in the PR | pending |
+| Both shards finish well below 120 min | [run 52850308873](https://github.com/bboortz/forge/actions/runs/52850308873): rest 73 min, paperclip 28 min | ✅ |
