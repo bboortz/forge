@@ -24,6 +24,8 @@ one-line-per-story status board.
 
 ### Fixed
 
+- `scripts/secret-scan.sh` no longer prints `tr: write error: Broken pipe` in CI and some hooks. The scan results were
+  right. Shepherd is repinned to `v0.13.6-rc18`.
 - **paperclip-slim/full-trixie: no build tools, and the real version (FG-111).** The prune step kept
   storybook, turbo, playwright and an old vite on disk, and the image called itself 0.3.1, so
   scanners reported CVEs that do not apply. 7 of 17 critical findings are gone from the full image,
