@@ -1,7 +1,7 @@
 # FG-111 — Plan: Paperclip images without build tools and with their real version
 
 **Story**: [`docs/stories/FG-111-paperclip-prune-and-version.md`](../stories/FG-111-paperclip-prune-and-version.md)
-**Status**: in-progress
+**Status**: shipped
 **Branch**: `feat/FG-111-paperclip-prune-and-version`
 
 ## Design delta
