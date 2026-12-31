@@ -36,10 +36,28 @@ LOCAL_REGISTRY_PORT ?= 5555
 LOCAL_REGISTRY_NAME := forge-local-registry
 LOCAL_IMAGE         := localhost:$(LOCAL_REGISTRY_PORT)/$(_REPO):$(_TAG)
 
-ACCEPTANCE_TESTS := $(wildcard tests/acceptance/test_FG_*.sh)
+# SHARD splits test-acceptance + test-images for ci-nightly (#265): `paperclip`
+# = the tests that build a paperclip image + those images' smokes, `rest` =
+# everything else, empty = all. Both halves are derived from one list, so a new
+# test always lands in exactly one shard (FG-038 checks this).
+SHARD ?=
+ifneq ($(filter-out paperclip rest,$(SHARD)),)
+$(error SHARD must be empty, 'paperclip' or 'rest', got '$(SHARD)')
+endif
+_ALL_ACCEPTANCE  := $(wildcard tests/acceptance/test_FG_*.sh)
+# By name too: a test can build the image through a variable, and grep misses that.
+_PAPERCLIP_TESTS  = $(sort $(wildcard tests/acceptance/test_FG_*paperclip*.sh) \
+                      $(shell grep -lE 'build-image\.sh paperclip-' $(_ALL_ACCEPTANCE)))
+ifeq ($(SHARD),paperclip)
+ACCEPTANCE_TESTS := $(filter $(_PAPERCLIP_TESTS),$(_ALL_ACCEPTANCE))
+else ifeq ($(SHARD),rest)
+ACCEPTANCE_TESTS := $(filter-out $(_PAPERCLIP_TESTS),$(_ALL_ACCEPTANCE))
+else
+ACCEPTANCE_TESTS := $(_ALL_ACCEPTANCE)
+endif
 
 .PHONY: help tools install-hooks lint build scan sign-local verify \
-        test-images test-acceptance test-fast check check-strict \
+        test-images test-acceptance list-acceptance test-fast check check-strict \
         check-smart check-smart-strict check-docs \
         hook-commit hook-push secret-scan-staged \
         scan-regression scan-baseline-update check-versions scan-published \
@@ -66,7 +84,7 @@ help:
 	@echo "  test-acceptance      bash tests/acceptance/test_FG_*.sh"
 	@echo "  test-fast            lint + verify-sid-pins + verify-traceability + verify-contracts + verify-docs-structure + verify-no-stale-cosign-identity + verify-no-pipe-to-shell + verify-claude-context"
 	@echo "  check                test-fast + test-acceptance + test-images"
-	@echo "  check-strict         clean-local-images + check (nightly / release gate)"
+	@echo "  check-strict         clean-local-images + check (nightly / release gate); SHARD=paperclip|rest runs one half"
 	@echo "  check-smart          FG-017: scope-aware gate (test-fast + affected images only)"
 	@echo "  check-smart-strict   check-smart with per-image wipe (pre-push gate)"
 	@echo "  scan-regression      FG-019: new-CRITICAL diff for \$$IMAGE_DIR vs baseline"
@@ -309,11 +327,14 @@ verify: $(COSIGN_PUB) _local-registry
 test-acceptance:
 	@for t in $(ACCEPTANCE_TESTS); do \
 	  echo "→ $$t"; \
-	  _FORGE_IN_CHECK=1 bash $$t || exit 1; \
+	  env -u SHARD _FORGE_IN_CHECK=1 bash $$t || exit 1; \
 	done
 
+list-acceptance:
+	@printf '%s\n' $(ACCEPTANCE_TESTS)
+
 test-images:
-	@bash scripts/test-images.sh
+	@bash scripts/test-images.sh $(if $(SHARD),--shard $(SHARD))
 
 test-fast: lint verify-sid-pins verify-traceability verify-contracts verify-image-dirs verify-source-inventory verify-no-upstream-drift verify-dockerfile-conformance verify-no-orphan-smokes verify-promises-version-bump verify-docs-structure verify-no-stale-cosign-identity verify-no-pipe-to-shell verify-claude-context verify-dep-graph-fresh
 

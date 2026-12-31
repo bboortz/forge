@@ -22,6 +22,10 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Nightly `check-strict` no longer runs at the edge of its 120-minute cap.** It took 99 to 114 minutes on most nights and was cancelled on 2026-12-14. The paperclip images, a third of that time, now run in a parallel job (`make check-strict SHARD=paperclip`, the other half is `SHARD=rest`). Without `SHARD`, `make check-strict` still runs everything. (#265)
+
 ## [v0.2.2] - 2026-12-30
 
 ### Security
