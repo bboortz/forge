@@ -212,7 +212,7 @@ Manual `workflow_dispatch` on `build.yml` accepts an `images` input (default `al
 
 ### ci.timeout-hardened
 
-Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.yml`) carries an explicit `timeout-minutes` ceiling sized at ~2-3× typical runtime (ci.yml:acceptance-matrix = 10; build.yml:publish-derivatives = 20; nightly.yml:check-strict = 45). Known-flaky steps (`Cache grype DB` via `actions/cache@v4`; `Install supply-chain tools` via Docker Hub pulls) additionally carry step-level `timeout-minutes` + `continue-on-error: true` on the cache step — a stuck cache no longer blocks the job. Replaces GHA's silent 6-hour default. Trigger: 2026-11-09 observed hang on FG-011 matrix cell (Cache grype DB) blocking acceptance-aggregate gate for 20+ min.
+Every job in every GHA workflow (`ci.yml`, `build.yml`, `release.yml`, `nightly.yml`) carries an explicit `timeout-minutes` ceiling sized at ~2-3× typical runtime (ci.yml:acceptance-matrix = 10; build.yml:publish-derivatives = 20; nightly.yml:check-strict = 45). Known-flaky steps (`Cache grype DB` via `actions/cache@v4`; `Install supply-chain tools` via Docker Hub pulls) additionally carry step-level `timeout-minutes` + `continue-on-error: true` on the cache step — a stuck cache no longer blocks the job. Replaces GHA's silent 6-hour default. Trigger: 2026-11-09 observed hang on FG-011 matrix cell (Cache grype DB) blocking acceptance-aggregate gate for 20+ min. The nightly `check-strict` runs as two parallel shards (`SHARD=paperclip` and `SHARD=rest`) so the full cold sweep stays well below its 120-min cap; the shards together run every acceptance test and smoke script exactly once (#265).
 
 - **Delivered by**: FG-038
 - **Covered by**: `tests/acceptance/test_FG_038_ci-timeout-hardening.sh`
@@ -991,16 +991,16 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 **FG-098 / redefined FG-099**: `paperclip-slim-trixie` — forge-signed Paperclip control plane + PWA dashboard, the **lean core**: control plane + UI + native Runner, WITHOUT the bundled agent-CLI extras (codex/claude-agent-sdk/copilot/opencode/… — those live in `image.paperclip-full`). Built from `paperclipai/paperclip` source as a **dual-builder**: the native Rust Runner compiles on `builder/rust-trixie` (FG-099 — replaces FG-098's in-image rustup), the pnpm/Turbo build runs on `builder/node-trixie`, runtime is `base/node-slim-trixie`. Server runtime bundle `server/dist-runtime/index.mjs`; serves `:3100` against the reused `postgres-slim-trixie:18`. Shell + apt kept; nonroot 65532; `/hc` HEALTHCHECK. A build-time agent-CLI prune is the core↔full difference; the lean core fits the normal `publish-derivatives` cap (the extras drove FG-098's 40-min relaxation, reverted by FG-099).
 
 - **Delivered by**: FG-098
-- **Extended by**: FG-099 (redefined to the lean core + dual rust/node builder; agent-CLI extras split out to `image.paperclip-full`; reverts the 40-min publish-derivatives relaxation)
-- **Covered by**: `tests/acceptance/test_FG_099b_paperclip-slim-trixie.sh`, `images/paperclip-slim-trixie/PROMISES.yaml`
+- **Extended by**: FG-099 (redefined to the lean core + dual rust/node builder; agent-CLI extras split out to `image.paperclip-full`; reverts the 40-min publish-derivatives relaxation); FG-111 (production dependencies only, real release number)
+- **Covered by**: `tests/acceptance/test_FG_099b_paperclip-slim-trixie.sh`, `tests/acceptance/test_FG_111_paperclip-prune-and-version.sh`, `images/paperclip-slim-trixie/PROMISES.yaml`
 
 ### image.paperclip-full
 
 **FG-099**: `paperclip-full-trixie` — the Paperclip control plane + PWA dashboard WITH the bundled agent-CLI extras (codex / claude-agent-sdk / copilot / opencode / googleapis / …), for operators who use Paperclip's local-CLI adapters. Same dual-builder from-source build as `image.paperclip-slim` (native Runner on `builder/rust-trixie` + pnpm on `builder/node-trixie`), keeping the agent-CLI prod deps rather than pruning them. ~6.4 GB; carries the elevated `publish-derivatives` per-image timeout. The lean default without the extras is `paperclip-slim-trixie`.
 
 - **Delivered by**: FG-099
-- **Extended by**: FG-100 (runtime gains `git` + `openssh-client` + system-wide `safe.directory '*'` — see `image.paperclip-git-ops`); FG-101 (runtime gains `curl` + `gh` + `rsync` + `jq` — see `image.paperclip-agent-tools`); FG-102 (runtime gains `make` + `gitleaks` + `zig` — see `image.paperclip-dev-tools`)
-- **Covered by**: `tests/acceptance/test_FG_099c_paperclip-full-trixie.sh`, `tests/acceptance/test_FG_100_paperclip-full-git-ops.sh`, `tests/acceptance/test_FG_101_paperclip-full-agent-tools.sh`, `tests/acceptance/test_FG_102_paperclip-full-dev-tools.sh`, `images/paperclip-full-trixie/PROMISES.yaml`
+- **Extended by**: FG-100 (runtime gains `git` + `openssh-client` + system-wide `safe.directory '*'` — see `image.paperclip-git-ops`); FG-101 (runtime gains `curl` + `gh` + `rsync` + `jq` — see `image.paperclip-agent-tools`); FG-102 (runtime gains `make` + `gitleaks` + `zig` — see `image.paperclip-dev-tools`); FG-111 (production dependencies only, real release number)
+- **Covered by**: `tests/acceptance/test_FG_099c_paperclip-full-trixie.sh`, `tests/acceptance/test_FG_100_paperclip-full-git-ops.sh`, `tests/acceptance/test_FG_101_paperclip-full-agent-tools.sh`, `tests/acceptance/test_FG_111_paperclip-prune-and-version.sh`, `tests/acceptance/test_FG_102_paperclip-full-dev-tools.sh`, `images/paperclip-full-trixie/PROMISES.yaml`
 
 ### image.paperclip-git-ops
 

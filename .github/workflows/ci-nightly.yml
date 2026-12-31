@@ -17,12 +17,21 @@ permissions:
 
 jobs:
   check-strict:
+    name: check-strict (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    # #265: the two cold paperclip builds take 32-39 of ~100-114 min, which put
+    # the single job at its cap (cancelled 2026-12-14). They get their own
+    # runner; each shard is a full cold check-strict for its half.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [rest, paperclip]
     # FG-038: 120-min cap matches shepherd SH-014 nightly tier budget.
     # Typical 20-25 min (full cold rebuild of every image + full acceptance
     # sweep), median ~40 min per SH-026 baseline. Raised from 50 → 120 min
     # after the 2026-11-23 run was killed at 50 min — the tail hit a
-    # genuinely slow image. If this exceeds 120 min, something is hung.
+    # genuinely slow image. Expected per shard since #265: rest ~65-75 min,
+    # paperclip ~40 min. If one exceeds 120 min, something is hung.
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -74,8 +83,9 @@ jobs:
           # hadolint is NOT in Ubuntu apt (the 2026-11-09 nightly failure root
           # cause — ubuntu-latest runner drops the package). Use the same
           # Docker Hub extract path ci-branch.yml adopted on 2026-11-08 after the
-          # GitHub-releases CDN flapped 504s.
-          sudo bash scripts/install-tool-from-docker.sh hadolint/hadolint:latest-debian /bin/hadolint /usr/local/bin/hadolint
+          # GitHub-releases CDN flapped 504s. Pinned: a new release adds rules and
+          # turned this red overnight (2026-12-31). FG-104 checks the version.
+          sudo bash scripts/install-tool-from-docker.sh hadolint/hadolint:v2.20.0-debian /bin/hadolint /usr/local/bin/hadolint
           command -v grype >/dev/null || sudo bash scripts/install-tool-from-docker.sh anchore/grype:latest /grype /usr/local/bin/grype
           command -v syft  >/dev/null || sudo bash scripts/install-tool-from-docker.sh anchore/syft:latest  /syft  /usr/local/bin/syft
           # cosign (needed by check-strict's sign-local / verify targets).
@@ -107,6 +117,7 @@ jobs:
         env:
           FORGE_CACHE_FROM_PREFIX: ghcr.io/bboortz
           FORGE_CACHE_PUSH: '0'
+          SHARD: ${{ matrix.shard }}
           # FG-103: 9 images resolve their upstream release via
           # api.github.com at build time (FG-050 latest-release; paperclip-full
           # gh + gitleaks). ci-branch.yml + build.yml pass the token; nightly

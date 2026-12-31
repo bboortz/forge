@@ -22,6 +22,38 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.2.3] - 2026-12-31
+
+### Changed
+
+- **github-runner-noble: hadolint v2.19.0 → v2.20.0.** Routine weekly-audit bump, no security reason. CI jobs on this
+  runner may see new warnings: hadolint now fills in `ARG` and `ENV` values before it checks, so `ARG TAG=latest` with
+  `FROM debian:$TAG` gives DL3007. A broken hadolint config file is now an error, also with `--no-fail`.
+- **Forge's CI lints with hadolint 2.20.0, and DL3007 is switched off** (`.hadolint.yaml`). All 55 new findings were
+  Forge's own images, which follow `:latest` on purpose. `verify-dockerfile-conformance` still rejects an unlisted
+  third-party image.
+- **github-runner-noble: pip `fastapi` 0.168.5 → 0.170.8** (`requirements-dev.txt`). Routine, no security reason. `GET`
+  routes now also answer `HEAD`, so a test that expects `405` for `HEAD` needs a change. 0.169.0 adds MCP support
+  (`app.mcp()`); the rest are fixes. Dependency constraints are unchanged.
+
+### Fixed
+
+- **A build no longer fails because its cache cannot be saved.** On 2026-12-31 GHCR answered "blob unknown" while
+  the build cache was uploaded; six finished images were not published for that reason alone.
+- **FG-111 no longer fails at random in CI.** The test stopped the database to read the server
+  version. If the server was still starting, it crashed. The test now asks a running server in mode
+  `local_trusted`.
+- **CI lints with a pinned hadolint (now 2.20.0, see above).** It always installed the newest release, and 2.20.0 reports 55 new
+  DL3007 warnings, so the nightly stopped at lint before any test ran. FG-104 keeps CI and the runner image on
+  the same version.
+- `scripts/secret-scan.sh` no longer prints `tr: write error: Broken pipe` in CI and some hooks. The scan results were
+  right. Shepherd is repinned to `v0.13.6-rc18`.
+- **paperclip-slim/full-trixie: no build tools, and the real version (FG-111).** The prune step kept
+  storybook, turbo, playwright and an old vite on disk, and the image called itself 0.3.1, so
+  scanners reported CVEs that do not apply. 7 of 17 critical findings are gone from the full image,
+  which shrinks from 7.17 to 6.85 GB. The build now stops if build tools are left.
+- **Nightly `check-strict` no longer runs at the edge of its 120-minute cap.** It took 99 to 114 minutes on most nights and was cancelled on 2026-12-14. The paperclip images, a third of that time, now run in a parallel job (`make check-strict SHARD=paperclip`, the other half is `SHARD=rest`). Without `SHARD`, `make check-strict` still runs everything. (#265)
+
 ## [v0.2.2] - 2026-12-30
 
 ### Security

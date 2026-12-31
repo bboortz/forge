@@ -746,7 +746,9 @@ if [[ -z "${BUILDX_CACHE_FROM}" && -n "${FORGE_CACHE_FROM_PREFIX:-}" && "${REPO}
   BUILDX_CACHE_FROM="type=registry,ref=${FORGE_CACHE_FROM_PREFIX}/${REPO}:buildcache,ignore-error=true"
 fi
 if [[ -z "${BUILDX_CACHE_TO}" && -n "${FORGE_CACHE_FROM_PREFIX:-}" && "${FORGE_CACHE_PUSH:-0}" == "1" && "${REPO}" != mirror/* ]]; then
-  BUILDX_CACHE_TO="type=registry,ref=${FORGE_CACHE_FROM_PREFIX}/${REPO}:buildcache,mode=max"
+  # ignore-error: the image is built by then, so a registry that refuses the
+  # cache must not fail it (GHCR "blob unknown", publish run 52891749939).
+  BUILDX_CACHE_TO="type=registry,ref=${FORGE_CACHE_FROM_PREFIX}/${REPO}:buildcache,mode=max,ignore-error=true"
 fi
 
 # FG-021 / FG-025: buildx's docker-container driver can't resolve
