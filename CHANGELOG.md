@@ -22,11 +22,19 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Changed
+
+- **github-runner-noble: hadolint v2.19.0 → v2.20.0.** Routine weekly-audit bump, no security reason. CI jobs on this
+  runner may see new warnings: hadolint now fills in `ARG` and `ENV` values before it checks, so `ARG TAG=latest` with
+  `FROM debian:$TAG` gives DL3007. A broken hadolint config file is now an error, also with `--no-fail`.
+- **Forge's CI lints with hadolint 2.20.0, and DL3007 is switched off** (`.hadolint.yaml`). All 55 new findings were
+  Forge's own images, which follow `:latest` on purpose. `verify-dockerfile-conformance` still rejects an unlisted
+  third-party image.
+
 ### Fixed
 
 - **A build no longer fails because its cache cannot be saved.** On 2026-12-31 GHCR answered "blob unknown" while
   the build cache was uploaded; six finished images were not published for that reason alone.
-||||||| a446d47
 - **FG-111 no longer fails at random in CI.** The test stopped the database to read the server
   version. If the server was still starting, it crashed. The test now asks a running server in mode
   `local_trusted`.
