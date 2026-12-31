@@ -37,7 +37,8 @@ images/                  — one directory per image we publish
   nginx-stable/          — roadmap
   postgres-18/           — roadmap
 .github/workflows/
-  build.yml              — daily 03:00 UTC cron: build → scan → sign → push
+  publish-cron.yml       — daily 03:00 UTC cron: starts build.yml on main
+  build.yml              — build → scan → sign → push
   ci.yml                 — stratified: fast on feat branches, full on dev + PRs
   release.yml            — manual workflow_dispatch: fast-forward main from dev
 docs/                    — design notes, image rationale, consumer playbooks (FG-086 three-folder convention)
@@ -114,7 +115,7 @@ Design-Driven, Test-Guarded Development. Every published digest traces back to t
 6. `make check` passes (lint, pin-audit, traceability, acceptance tests). For image-touching changes: `make build && make scan && make verify` against a local digest.
 6a. **Pre-ship audit** — fill the Shipping evidence table in the plan doc. Three lenses: **Gherkin coverage** (every Scenario has a test pointer), **build/scan/verify symmetry** (every image built → scanned → signed → verified; every CAP has a test), **self-consistency** (the story applies its own new conventions). Any ⚠️/❌ blocks shipping.
 7. README updated only if the public contract changed (verify command, image set, roadmap).
-8. PR to `dev` → user reviews → user merges. Next 03:00 UTC cron publishes it.
+8. PR to `dev` → user reviews → user merges. After the next release, the 03:00 UTC cron publishes it.
 
 Exceptions (no story required): `fix/*` (with repro), `refactor/*` (acceptance tests prove invariance), `chore/*` (routine sid-pin add/remove, GHA tweak, dep bump), `docs/*`.
 
