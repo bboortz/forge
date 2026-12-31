@@ -24,6 +24,8 @@ one-line-per-story status board.
 
 ### Fixed
 
+- **A build no longer fails because its cache cannot be saved.** On 2026-12-31 GHCR answered "blob unknown" while
+  the build cache was uploaded; six finished images were not published for that reason alone.
 - **CI lints with a pinned hadolint (2.19.0).** It always installed the newest release, and 2.20.0 reports 55 new
   DL3007 warnings, so the nightly stopped at lint before any test ran. FG-104 keeps CI and the runner image on
   the same version.
