@@ -38,6 +38,11 @@ grep -q 'CACHE_ARGS+=.*--cache-to' scripts/build-image.sh || {
   echo "  ✗ scripts/build-image.sh missing --cache-to" >&2; exit 1;
 }
 pass "buildx + --cache-from/--cache-to wired"
+# A cache that cannot be saved must not fail a build whose image is done.
+grep -qE '^ *BUILDX_CACHE_TO="type=registry,.*,ignore-error=true"$' scripts/build-image.sh || {
+  echo "  ✗ --cache-to lacks ignore-error=true: a registry hiccup fails finished builds" >&2; exit 1;
+}
+pass "a failed cache export does not fail the build"
 
 # -----------------------------------------------------------------------------
 # Section 2b — derivatives with forge-local baseline fall back to docker build

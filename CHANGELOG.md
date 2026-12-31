@@ -24,6 +24,9 @@ one-line-per-story status board.
 
 ### Fixed
 
+- **A build no longer fails because its cache cannot be saved.** On 2026-12-31 GHCR answered "blob unknown" while
+  the build cache was uploaded; six finished images were not published for that reason alone.
+||||||| a446d47
 - **FG-111 no longer fails at random in CI.** The test stopped the database to read the server
   version. If the server was still starting, it crashed. The test now asks a running server in mode
   `local_trusted`.
