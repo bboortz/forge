@@ -26,6 +26,10 @@ one-line-per-story status board.
 
 - **A build no longer fails because its cache cannot be saved.** On 2026-12-31 GHCR answered "blob unknown" while
   the build cache was uploaded; six finished images were not published for that reason alone.
+||||||| a446d47
+- **FG-111 no longer fails at random in CI.** The test stopped the database to read the server
+  version. If the server was still starting, it crashed. The test now asks a running server in mode
+  `local_trusted`.
 - **CI lints with a pinned hadolint (2.19.0).** It always installed the newest release, and 2.20.0 reports 55 new
   DL3007 warnings, so the nightly stopped at lint before any test ran. FG-104 keeps CI and the runner image on
   the same version.

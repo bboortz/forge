@@ -66,27 +66,30 @@ for _ in $(seq 1 30); do
   docker exec "${PG}" pg_isready -q -h 127.0.0.1 -U paperclip 2>/dev/null && break
   sleep 1
 done
-docker run -d --name "${PC}" --network "${NET}" -p 127.0.0.1:0:3100 \
+# A healthy server hides its version from callers without a login. Mode local_trusted shows it, but
+# listens on loopback only, so the question comes from inside the container. Do not stop the
+# database to get the version: while the server is still starting, that makes it exit.
+docker run -d --name "${PC}" --network "${NET}" \
+  -e PAPERCLIP_DEPLOYMENT_MODE=local_trusted -e HOST=127.0.0.1 \
   -e "DATABASE_URL=postgres://paperclip:pw@${PG}:5432/paperclip" \
   -e BETTER_AUTH_SECRET=smokesmokesmokesmokesmokesmokesmoke \
   -e PAPERCLIP_AGENT_JWT_SECRET=smokesmokesmokesmokesmokesmoke \
   -e PAPERCLIP_PUBLIC_URL=http://localhost:3100 "${IMG}" >/dev/null
-url="http://$(docker port "${PC}" 3100/tcp | head -1)/api/health"
-up=0
-for _ in $(seq 1 90); do
-  curl -fs -o /dev/null "${url}" 2>/dev/null && { up=1; break; }
-  sleep 1
-done
-[[ "${up}" == 1 ]] || { docker logs "${PC}" 2>&1 | tail -30 >&2; fail "server did not start"; }
-# Without a login a healthy server hides its version; one without a database shows it.
-docker stop -t 2 "${PG}" >/dev/null
+ask='fetch("http://127.0.0.1:3100/api/health")
+  .then(r => r.json()).then(j => console.log(j.version ?? ""))'
 got=""
-for _ in $(seq 1 20); do
-  got="$(curl -s --max-time 10 "${url}" | jq -r '.version // empty' 2>/dev/null || true)"
+deadline=$((SECONDS + 180))
+while (( SECONDS < deadline )); do
+  got="$(timeout 30 docker exec "${PC}" node -e "${ask}" 2>/dev/null || true)"
   [[ -n "${got}" ]] && break
+  [[ "$(docker inspect -f '{{.State.Running}}' "${PC}")" == true ]] || break
   sleep 1
 done
-[[ "${got}" == "${want}" ]] || fail "server says '${got}', image was built from '${want}'"
+[[ "${got}" == "${want}" ]] || {
+  docker inspect -f 'container: {{.State.Status}}, exit code {{.State.ExitCode}}' "${PC}" >&2
+  docker logs "${PC}" 2>&1 | tail -n 30 | cut -c1-400 >&2
+  fail "server says '${got}', image was built from '${want}'"
+}
 pass "server reports ${got}"
 
 echo
