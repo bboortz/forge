@@ -1,20 +1,12 @@
 {
   "version": 1,
   "critical_cves": [
-    "GHSA-3xx2-mqjm-hg9x",
-    "GHSA-47wq-cj9q-wpmp",
-    "GHSA-68qg-g8mg-6pr7",
-    "GHSA-f2ph-cmg5-wxc8",
-    "GHSA-ghv9-86vm-4v8m",
-    "GHSA-jqcg-44mw-7w3h",
-    "GHSA-p4f5-76q4-ffq7",
-    "GHSA-vr7g-88fq-vhq3",
     "GO-2024-2887",
     "GO-2025-3563",
     "GO-2026-4337",
     "GO-2026-6604",
     "GO-2026-6612"
   ],
-  "generated_at": "2026-12-18T18:22:55Z",
+  "generated_at": "2026-12-30T22:00:42Z",
   "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
 }

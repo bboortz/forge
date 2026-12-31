@@ -42,6 +42,7 @@ for t in "${TESTS[@]}"; do
   to=15
   [[ "${fg_id}" == "FG-098b" ]] && to=30
   [[ "${fg_id}" == "FG-099b" ]] && to=30
+  [[ "${fg_id}" == "FG-111" ]] && to=30
   [[ "${fg_id}" == "FG-099c" ]] && to=30
   # FG-100: builds paperclip-full-trixie (same ~14-min cold build as FG-099c)
   # + the postgres-free git smokes + the foreign-ownership functional check.

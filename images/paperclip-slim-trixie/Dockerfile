@@ -89,17 +89,32 @@ RUN set -eux; \
 RUN set -eux; \
     pnpm --filter @paperclipai/server build:runtime
 
-# Prune to production dependencies.
-# pnpm must purge + relink node_modules for --prod; without a TTY it asks to
-# confirm, gets no answer and exits 0 WITHOUT pruning (published images up to
-# 2026-12-18 shipped every devDep — storybook, vite, esbuild, typescript;
-# issue #274). CI=true skips the prompt; the guard fails the build if
-# node_modules still includes devDependencies.
+# Prune to production dependencies (drops storybook, turbo, playwright and the
+# other devDeps; one vitest stays, better-auth names it as an optional peer).
+# - CI=true: pnpm asks before it purges node_modules; without a TTY it gets no
+#   answer and exits 0 WITHOUT pruning (issue #274).
+# - modules-cache-max-age=0: pnpm only unlinks dropped packages and keeps their
+#   files in node_modules/.pnpm for 7 days, so they were published (FG-111).
+# The guard looks at the files: pnpm's own state said "pruned" in both cases.
 RUN set -eux; \
-    CI=true pnpm install --prod --frozen-lockfile --ignore-scripts; \
-    if grep -A3 '^included:' node_modules/.modules.yaml | grep -q 'devDependencies: true'; then \
-      echo "prod prune did not run" >&2; exit 1; \
-    fi
+    CI=true pnpm install --prod --frozen-lockfile --ignore-scripts \
+      --config.modules-cache-max-age=0; \
+    left="$(find node_modules/.pnpm -maxdepth 1 \
+      \( -name 'storybook@*' -o -name 'turbo@*' -o -name '@playwright+test@*' \))"; \
+    if [ -n "${left}" ]; then echo "dev packages left: ${left}" >&2; exit 1; fi
+
+# FG-111: name the release. The source has a placeholder version (0.3.1) that
+# upstream replaces when it publishes; with it, scanners report advisories that
+# this release has long fixed. .paperclip-build-version is what the server
+# reads when there is no .git. After the last pnpm call, so the lockfile fits.
+RUN set -eux; \
+    version="$(sed 's/^v//' /tmp/target-ref)"; \
+    placeholder="$(jq -r .version server/package.json)"; \
+    git ls-files -z '*package.json' \
+      | xargs -0 grep -lF "\"version\": \"${placeholder}\"" \
+      | xargs sed -i "0,/\"version\": \"${placeholder}\"/s//\"version\": \"${version}\"/"; \
+    echo "${version}" > .paperclip-build-version; \
+    for p in server cli; do test "$(jq -r .version "${p}/package.json")" = "${version}"; done
 
 # Trim cruft before the runtime COPY.
 RUN set -eux; \

@@ -24,6 +24,10 @@ one-line-per-story status board.
 
 ### Fixed
 
+- **paperclip-slim/full-trixie: no build tools, and the real version (FG-111).** The prune step kept
+  storybook, turbo, playwright and an old vite on disk, and the image called itself 0.3.1, so
+  scanners reported CVEs that do not apply. 7 of 17 critical findings are gone from the full image,
+  which shrinks from 7.17 to 6.85 GB. The build now stops if build tools are left.
 - **Nightly `check-strict` no longer runs at the edge of its 120-minute cap.** It took 99 to 114 minutes on most nights and was cancelled on 2026-12-14. The paperclip images, a third of that time, now run in a parallel job (`make check-strict SHARD=paperclip`, the other half is `SHARD=rest`). Without `SHARD`, `make check-strict` still runs everything. (#265)
 
 ## [v0.2.2] - 2026-12-30
