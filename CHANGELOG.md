@@ -22,6 +22,13 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The daily publish builds `main` again, not `dev`.** GitHub runs a schedule only on the default branch, so since that
+  became `dev`, unreleased changes reached consumers the same night. `publish-cron.yml` now starts `build.yml` on `main`.
+  Security fixes need a release or a manual publish from now on. New signatures carry `@refs/heads/main`; the documented
+  verify command accepts both.
+
 ## [v0.2.3] - 2026-12-31
 
 ### Changed

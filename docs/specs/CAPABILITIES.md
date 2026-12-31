@@ -26,7 +26,7 @@ On push to `dev` or PR targeting `dev`, build the affected image(s) and run gryp
 
 ### build.daily-publish
 
-Daily 03:00 UTC cron (`workflow_dispatch` also available) builds every image with `--pull`, attaches attestations, signs, and pushes. FG-057 adds a `workflow_dispatch.inputs.images` filter so operators can scope a manual publish to one image / comma list / glob; scheduled cron ignores the input and always publishes everything.
+At 03:00 UTC `publish-cron.yml` starts `build.yml` on `main` (GitHub runs a schedule only on the default branch, `dev`). It builds every image with `--pull`, attaches attestations, signs, and pushes. FG-057 adds a `workflow_dispatch.inputs.images` filter so operators can scope a manual publish to one image / comma list / glob; the daily run always publishes everything.
 
 - **Delivered by**: FG-001
 - **Extended by**: FG-057 (workflow_dispatch image filter)
@@ -180,7 +180,7 @@ Single `scripts/test-images.sh [image-dir]` discovers every `smoke_*.sh` under `
 
 ### build.workflow-dispatch-image-filter
 
-Manual `workflow_dispatch` on `build.yml` accepts an `images` input (default `all`). Operator-facing: a dev who just updated beaconry's repo can run `gh workflow run build.yml -f images=beaconry-hub` and get a fresh signed `ghcr.io/bboortz/beaconry-hub:latest` digest within ~2 min, instead of waiting for the next 03:00 UTC cron or triggering all 22 images. Filter grammar: exact dir name, comma-separated list, or shell glob (`prometheus-*`, `*-scratch-trixie`). Zero-match filters fail fast with a clear error listing available image dirs. Scheduled cron carries no inputs so the default `all` applies — nightly behaviour unchanged.
+Manual `workflow_dispatch` on `build.yml` accepts an `images` input (default `all`). Operator-facing: a dev who just updated beaconry's repo can run `gh workflow run build.yml --ref main -f images=beaconry-hub` and get a fresh signed `ghcr.io/bboortz/beaconry-hub:latest` digest within ~2 min, instead of waiting for the next 03:00 UTC cron or triggering all 22 images. Filter grammar: exact dir name, comma-separated list, or shell glob (`prometheus-*`, `*-scratch-trixie`). Zero-match filters fail fast with a clear error listing available image dirs. The daily run passes no input, so the default `all` applies — nightly behaviour unchanged.
 
 - **Delivered by**: FG-057
 - **Covered by**: `tests/acceptance/test_FG_057_build-image-filter.sh`, `scripts/discover-images.sh`, `.github/workflows/build.yml`

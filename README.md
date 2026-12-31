@@ -127,17 +127,19 @@ A `workflow_dispatch` accepts an optional `images` filter, so you don't have to 
 
 ```bash
 # Rebuild + publish everything (same as the cron)
-gh workflow run build.yml
+gh workflow run build.yml --ref main
 
 # Rebuild just one image (e.g. after a beaconry commit lands)
-gh workflow run build.yml -f images=beaconry-hub
+gh workflow run build.yml --ref main -f images=beaconry-hub
 
 # Rebuild a slice via shell glob
-gh workflow run build.yml -f images='prometheus-*'
+gh workflow run build.yml --ref main -f images='prometheus-*'
 
 # Rebuild a comma-separated list
-gh workflow run build.yml -f images=beaconry-hub,beaconry-scout
+gh workflow run build.yml --ref main -f images=beaconry-hub,beaconry-scout
 ```
+
+`--ref main` publishes what is released. Without it the run uses the default branch, `dev`.
 
 A zero-match filter fails fast with the list of available image dirs.
 

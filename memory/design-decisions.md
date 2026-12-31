@@ -128,7 +128,7 @@ Policy:
 
 ## Daily rebuild cadence — 03:00 UTC
 
-GitHub Actions cron `0 3 * * *` rebuilds every image with `docker buildx build --pull`. Rationale: `--pull` guarantees the FROM reference is re-resolved against the registry, so freshly released base layers propagate within 24h without manual intervention.
+GitHub Actions cron `0 3 * * *` (`publish-cron.yml`, which starts `build.yml` on `main`) rebuilds every image with `docker buildx build --pull`. Rationale: `--pull` guarantees the FROM reference is re-resolved against the registry, so freshly released base layers propagate within 24h without manual intervention.
 
 Why 03:00 UTC: lowest contention window on GHA shared runners, well after Debian's typical daily FTP sync (~01:00 UTC).
 

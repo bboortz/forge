@@ -111,5 +111,24 @@ grep -qE "default:\s*['\"]?all['\"]?" .github/workflows/build.yml \
   || fail "build.yml inputs.images missing default: all"
 pass "build.yml exposes workflow_dispatch.inputs.images with default=all"
 
+say "11. the daily publish builds main, not the default branch"
+# GitHub runs a schedule only on the default branch (dev), so a cron inside
+# build.yml would publish unreleased recipes and sign them as refs/heads/dev.
+python3 - <<'PY' || fail "daily publish is not wired to main"
+import pathlib, re, yaml
+wf = pathlib.Path(".github/workflows")
+build = yaml.safe_load((wf / "build.yml").read_text())
+cron = yaml.safe_load((wf / "publish-cron.yml").read_text())
+# PyYAML reads the bare key `on` as True.
+on = lambda d: d.get("on", d.get(True))
+assert "schedule" not in on(build), "build.yml must not have its own schedule"
+assert on(cron)["schedule"] == [{"cron": "0 3 * * *"}], "publish-cron.yml must run at 03:00 UTC"
+job = cron["jobs"]["dispatch"]
+assert job["permissions"] == {"actions": "write"}, "dispatch needs actions: write and nothing else"
+runs = "\n".join(s.get("run", "") for s in job["steps"])
+assert re.search(r"gh workflow run build\.yml --ref main( |$)", runs, re.M), "must dispatch build.yml on main"
+PY
+pass "publish-cron.yml starts build.yml on main at 03:00 UTC"
+
 echo
 echo "FG-057 acceptance: all sections passed."
