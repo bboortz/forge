@@ -1,0 +1,6 @@
+# DL3007 (no `:latest` in FROM) is off: since 2.20.0 hadolint reads ARG defaults
+# and reports every `FROM ${..._REF}`. Forge's own images are rebuilt daily and
+# are meant to follow `:latest`. A third-party `:latest` still fails:
+# scripts/verify-dockerfile-conformance.py allows only listed upstream tags.
+ignored:
+  - DL3007
