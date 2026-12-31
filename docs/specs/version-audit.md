@@ -31,7 +31,7 @@ an environment problem to re-run, not a finding.
 version the repo pins **by hand**:
 
 - CI tooling: cosign.
-- Tools baked into images: hadolint, terraform, node_exporter, ergo, gosu,
+- Tools baked into images: hadolint (CI lints with the same version), terraform, node_exporter, ergo, gosu,
   Zig.
 - Parasitic upstream apps: hermes-agent.
 - Docker Hub release lines: golang, node, python, postgres, php, nextcloud,
