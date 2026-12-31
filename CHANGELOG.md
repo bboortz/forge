@@ -22,6 +22,8 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.2.3] - 2026-12-31
+
 ### Changed
 
 - **github-runner-noble: hadolint v2.19.0 → v2.20.0.** Routine weekly-audit bump, no security reason. CI jobs on this
@@ -41,7 +43,7 @@ one-line-per-story status board.
 - **FG-111 no longer fails at random in CI.** The test stopped the database to read the server
   version. If the server was still starting, it crashed. The test now asks a running server in mode
   `local_trusted`.
-- **CI lints with a pinned hadolint (2.19.0).** It always installed the newest release, and 2.20.0 reports 55 new
+- **CI lints with a pinned hadolint (now 2.20.0, see above).** It always installed the newest release, and 2.20.0 reports 55 new
   DL3007 warnings, so the nightly stopped at lint before any test ran. FG-104 keeps CI and the runner image on
   the same version.
 - `scripts/secret-scan.sh` no longer prints `tr: write error: Broken pipe` in CI and some hooks. The scan results were
