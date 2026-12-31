@@ -30,6 +30,9 @@ one-line-per-story status board.
 - **Forge's CI lints with hadolint 2.20.0, and DL3007 is switched off** (`.hadolint.yaml`). All 55 new findings were
   Forge's own images, which follow `:latest` on purpose. `verify-dockerfile-conformance` still rejects an unlisted
   third-party image.
+- **github-runner-noble: pip `fastapi` 0.168.5 → 0.170.8** (`requirements-dev.txt`). Routine, no security reason. `GET`
+  routes now also answer `HEAD`, so a test that expects `405` for `HEAD` needs a change. 0.169.0 adds MCP support
+  (`app.mcp()`); the rest are fixes. Dependency constraints are unchanged.
 
 ### Fixed
 

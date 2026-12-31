@@ -14,9 +14,12 @@
 # 2026-12-28 (chore/weekly-bumps-2026-53): fastapi 0.168.3 -> 0.168.5.
 # OSV clean at old and new pins; dependency constraints unchanged.
 #
-# Snapshot date: 2026-12-28.
+# 2026-12-31 (chore/upstream-pins-2026-12-31): fastapi 0.168.5 -> 0.170.8.
+# OSV clean at old and new pins; dependency constraints unchanged.
+#
+# Snapshot date: 2026-12-31.
 ansible-lint==26.11.1
-fastapi==0.168.5
+fastapi==0.170.8
 PyJWT==2.15.1
 pytest==9.2.0
 pytest-xdist==3.9.0
