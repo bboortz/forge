@@ -8,7 +8,7 @@
 # Usage:
 #   scripts/install-tool-from-docker.sh <image> <path-in-image> <dest>
 #
-#   image         : e.g. hadolint/hadolint:latest-debian
+#   image         : e.g. hadolint/hadolint:v2.19.0-debian
 #   path-in-image : e.g. /bin/hadolint, /syft, /grype
 #   dest          : e.g. /usr/local/bin/hadolint
 #
