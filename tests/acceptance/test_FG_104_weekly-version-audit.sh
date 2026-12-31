@@ -53,7 +53,11 @@ fg041=$(sed -nE 's/^EXPECTED_PIN="v?([^"]+)"/\1/p' tests/acceptance/test_FG_041_
 ne=$(awk '$1 == "node_exporter" {print $2}' "${TMP}/list.txt")
 grep -qE "^ARG NODE_EXPORTER_VERSION=v${ne//./\\.}\$" images/node-exporter-scratch-trixie/Dockerfile \
   || fail "node_exporter registry value ${ne} not the Dockerfile ARG"
-pass "cosign=${cos} (== FG-041), node_exporter=${ne} (== Dockerfile)"
+had=$(awk '$1 == "hadolint" {print $2}' "${TMP}/list.txt")
+ci_had=$(grep -hoE 'hadolint/hadolint:[^ ]+' .github/workflows/*.yml | sort -u)
+[[ "${ci_had}" == "hadolint/hadolint:v${had}-debian" ]] \
+  || fail "CI must lint with the registered hadolint ${had}, workflows use: ${ci_had//$'\n'/, }"
+pass "cosign=${cos} (== FG-041), node_exporter=${ne} (== Dockerfile), hadolint=${had} (== CI)"
 
 # Helper: build a fixture where every pin's upstream == current, no advisories.
 python3 - "${TMP}/list.txt" > "${TMP}/clean.json" <<'EOF'

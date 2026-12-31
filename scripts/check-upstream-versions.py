@@ -75,7 +75,8 @@ PINS: list[Pin] = [
         note="CI lint (#281); bump SHELLCHECK_SHA256 together with it"),
     # --- tools baked into images --------------------------------------------
     Pin("hadolint", "images/github-runner-noble/Dockerfile", r"^ARG HADOLINT_VERSION=v(\S+)",
-        "github:hadolint/hadolint"),
+        "github:hadolint/hadolint",
+        note="CI lints with the same version: bump the image tag in ci-branch.yml + ci-nightly.yml together with it"),
     Pin("terraform", "images/github-runner-noble/Dockerfile", r"^ARG TERRAFORM_VERSION=v?(\S+)",
         "github:hashicorp/terraform", osv=("Go", "github.com/hashicorp/terraform"),
         gh_advisories="hashicorp/terraform"),

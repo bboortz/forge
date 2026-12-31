@@ -24,6 +24,9 @@ one-line-per-story status board.
 
 ### Fixed
 
+- **CI lints with a pinned hadolint (2.19.0).** It always installed the newest release, and 2.20.0 reports 55 new
+  DL3007 warnings, so the nightly stopped at lint before any test ran. FG-104 keeps CI and the runner image on
+  the same version.
 - `scripts/secret-scan.sh` no longer prints `tr: write error: Broken pipe` in CI and some hooks. The scan results were
   right. Shepherd is repinned to `v0.13.6-rc18`.
 - **paperclip-slim/full-trixie: no build tools, and the real version (FG-111).** The prune step kept

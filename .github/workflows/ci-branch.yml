@@ -58,7 +58,7 @@ jobs:
           pip install --user yamllint
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           # hadolint via Docker Hub (different CDN than GitHub releases; GH flapped 504s on 2026-11-08).
-          sudo bash scripts/install-tool-from-docker.sh hadolint/hadolint:latest-debian /bin/hadolint /usr/local/bin/hadolint
+          sudo bash scripts/install-tool-from-docker.sh hadolint/hadolint:v2.19.0-debian /bin/hadolint /usr/local/bin/hadolint
           go install github.com/rhysd/actionlint/cmd/actionlint@latest
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
@@ -87,7 +87,7 @@ jobs:
           pip install --user yamllint
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           # hadolint via Docker Hub (different CDN than GitHub releases; GH flapped 504s on 2026-11-08).
-          sudo bash scripts/install-tool-from-docker.sh hadolint/hadolint:latest-debian /bin/hadolint /usr/local/bin/hadolint
+          sudo bash scripts/install-tool-from-docker.sh hadolint/hadolint:v2.19.0-debian /bin/hadolint /usr/local/bin/hadolint
           go install github.com/rhysd/actionlint/cmd/actionlint@latest
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
