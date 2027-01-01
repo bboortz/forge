@@ -144,7 +144,7 @@ else
   command -v cosign >/dev/null || fail "PUBLISHED=1 but cosign not installed"
   regex='^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$'
   issuer='https://token.actions.githubusercontent.com'
-  image="${FG094_PROBE_IMAGE:-ghcr.io/bboortz/python-slim-trixie:latest}"
+  image="${FG094_PROBE_IMAGE:-ghcr.io/bboortz/base/python-slim-trixie:latest}"
   cosign verify \
     --certificate-identity-regexp "${regex}" \
     --certificate-oidc-issuer "${issuer}" \

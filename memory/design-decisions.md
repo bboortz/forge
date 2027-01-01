@@ -180,8 +180,8 @@ Roadmap also tracks: automatic PRs against dependent repos, EU-hosted mirror (Fr
 
 Each image variant publishes to its **own GHCR repo**, named identically to the `images/<dir>/` directory. The variant lives in the repo name; the tag carries the version (and optionally the architecture).
 
-- `ghcr.io/bboortz/python-slim-trixie:3.13`
-- `ghcr.io/bboortz/python-scratch-trixie:3.13`
+- `ghcr.io/bboortz/base/python-slim-trixie:0.1`
+- `ghcr.io/bboortz/base/python-scratch-trixie:3.14`
 
 Per publish, each variant pushes a 4-tag family pointing at the same digest:
 

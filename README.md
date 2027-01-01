@@ -33,8 +33,12 @@ Each variant lives in its own GHCR package. Every daily publish pushes a 4-tag f
 
 | Repo | Shape | Size | Tags published every run |
 |---|---|---|---|
-| `ghcr.io/bboortz/python-slim-trixie`    | `python:3.14-slim-trixie` + `apt upgrade`                                         | ~121 MB | `:3.14` · `:3.14-amd64` · `:latest` · `:latest-amd64` |
-| `ghcr.io/bboortz/python-scratch-trixie` | Two-stage, `FROM scratch` runtime (interpreter + stdlib + libs + CA bundle + pip) | ~47 MB  | `:3.14` · `:3.14-amd64` · `:latest` · `:latest-amd64` |
+| `ghcr.io/bboortz/base/python-slim-trixie` | `python:3.14-slim-trixie` + `apt upgrade` + `/hc` healthcheck | ~121 MB | `:0.1` · `:0.1-amd64` · `:latest` · `:latest-amd64` |
+| `ghcr.io/bboortz/base/python-scratch-trixie` | Two-stage, `FROM scratch` runtime (interpreter + stdlib + libs + CA bundle + pip + `/hc`) | ~53 MB | `:3.14` · `:3.14-amd64` · `:latest` · `:latest-amd64` |
+
+Both run as uid 65532 and start `python3` themselves (`ENTRYPOINT`), so `CMD` holds only the script and its arguments.
+
+> **Moved in November 2026:** `python-slim-trixie` and `python-scratch-trixie` without `base/` were last built on 2026-11-20 and get **no more security fixes**. Switch to the names above. The slim image now has its own version (`:0.1`, Python 3.14), starts `python3` and no longer runs as root.
 
 Every published digest ships with:
 - A syft CycloneDX SBOM attached as a cosign attestation (predicate type `cyclonedx`)
@@ -43,7 +47,7 @@ Every published digest ships with:
 
 The scratch variant has **no shell**, **no apt**, **no dpkg database** — `grype` against the base layer reports zero Debian-source matches, so every CVE a consumer sees is a PyPI dep they installed themselves. The slim variant keeps shell + apt for builder stages and interactive debugging.
 
-When `arm64` lands (FG-005), `:3.14-arm64` and `:latest-arm64` join each package, and `:3.14` / `:latest` become manifest lists — existing consumers pulling `:3.14` get the right arch transparently. The previous `:3.13` tag remains fetchable on GHCR as the last published 3.13 digest (no further CVE patches — migrate to `:3.14` or `:latest` for continued updates).
+When `arm64` lands (FG-005), `-arm64` tags join each package, and the tags without an arch become manifest lists, so existing consumers get the right arch transparently.
 
 Rebuilt daily at 03:00 UTC.
 
@@ -56,24 +60,28 @@ Roadmap: multi-arch via arm64 (FG-005), first sid pin (FG-006), `nginx:stable`, 
 ### Slim variant — when you need pip + apt + shell
 
 ```dockerfile
-FROM ghcr.io/bboortz/python-slim-trixie:3.14
+FROM ghcr.io/bboortz/base/python-slim-trixie:0.1
+# apt and a system-wide pip install need root:
+USER 0
+RUN pip install --no-cache-dir requests
+USER 65532
 COPY app.py /app/app.py
-CMD ["python3", "/app/app.py"]
+CMD ["/app/app.py"]
 ```
 
 ### Scratch variant — minimal attack surface, pip still works for wheels
 
 ```dockerfile
-FROM ghcr.io/bboortz/python-scratch-trixie:3.14
+FROM ghcr.io/bboortz/base/python-scratch-trixie:3.14
 # pip install works at runtime for wheel-only packages:
-#   docker run --rm <image> pip install --target /opt/pkgs requests
+#   docker run --rm <image> -m pip install --target /nonroot/pkgs requests
 COPY app.py /app/app.py
-CMD ["python3", "/app/app.py"]
+CMD ["/app/app.py"]
 ```
 
-Daily rebuilds move each tag's digest, so pin by digest (`@sha256:...`) in production if you need reproducibility. Use `:3.14-amd64` if you want to pin a specific arch. The attached SBOM + scan + signature always describe the digest, never the tag.
+Daily rebuilds move each tag's digest, so pin by digest (`@sha256:...`) in production if you need reproducibility. Use an `-amd64` tag if you want to pin a specific arch. The attached SBOM + scan + signature always describe the digest, never the tag.
 
-> `:latest` silently rolls on every publish. Pin `:3.14` or a digest in production.
+> `:latest` silently rolls on every publish. Pin a version tag or a digest in production.
 
 ### Verify any image before pulling
 
@@ -81,7 +89,7 @@ Daily rebuilds move each tag's digest, so pin by digest (`@sha256:...`) in produ
 cosign verify \
   --certificate-identity-regexp '^https://github\.com/bboortz/forge/\.github/workflows/build\.yml@refs/heads/.*$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  ghcr.io/bboortz/python-scratch-trixie:3.14   # or python-slim-trixie:3.14
+  ghcr.io/bboortz/base/python-scratch-trixie:3.14   # or base/python-slim-trixie:0.1
 ```
 
 > Requires `cosign` **v2.x**. See `memory/supply-chain.md` for the cosign-version pin rationale.

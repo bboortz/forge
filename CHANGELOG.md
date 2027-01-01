@@ -24,6 +24,10 @@ one-line-per-story status board.
 
 ### Fixed
 
+- **README names the Python images that are still built.** `python-slim-trixie` and `python-scratch-trixie` moved under
+  `base/` and were last built on 2026-11-20, but the README still offered them as rebuilt daily. Its example Dockerfiles and
+  `pip` command also failed on the current images, which start `python3` themselves and run as uid 65532. FG-004 now fails
+  if the README names an image that is not published.
 - **The daily publish builds `main` again, not `dev`.** GitHub runs a schedule only on the default branch, so since that
   became `dev`, unreleased changes reached consumers the same night. `publish-cron.yml` now starts `build.yml` on `main`.
   Security fixes need a release or a manual publish from now on. New signatures carry `@refs/heads/main`; the documented
