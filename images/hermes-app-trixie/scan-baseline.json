@@ -11,6 +11,7 @@
     "CVE-2026-18924",
     "CVE-2026-19445",
     "CVE-2026-19931",
+    "CVE-2026-52490",
     "CVE-2026-60002",
     "CVE-2026-6653",
     "CVE-2026-86414",
@@ -22,5 +23,5 @@
     "GO-2026-6612"
   ],
   "generated_at": "2026-12-18T14:54:50Z",
-  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>"
+  "note": "regenerate with: make scan-baseline-update IMAGE_DIR=<dir>. CVE-2026-52490 (2027-01-02): libtiff6 comes with poppler since v1.1.3; the bug is in the tiffcrop tool (tools/tiffcrop.c), which the image does not ship. Debian 13 has no fix (grype: wont-fix)."
 }

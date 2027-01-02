@@ -27,7 +27,8 @@ one-line-per-story status board.
 - **hermes-app-trixie: `nousresearch/hermes-agent` v1.1.2 → v1.1.3** (tag `:1.1.2` → `:1.1.3`). Routine, no security
   reason; upstream rolls up 1,691 PRs, full notes come with v1.2.0. **Speech-to-text now runs locally by default** and
   downloads a model of about 35 MB, also where Hermes itself had chosen the Nous subscription; an engine you picked stays.
-  The image gains poppler, a CJK font and the speech engine. Back up `~/.hermes` before recreating the container, as usual.
+  The image gains poppler, a CJK font and the speech engine. Scanners now report CVE-2026-52490 (critical) for its
+  `libtiff6`; the bug is in the `tiffcrop` tool, which the image does not contain. Back up `~/.hermes` before recreating the container, as usual.
 - **github-runner-noble: pip `fastapi` 0.170.8 → 0.170.9** (`requirements-dev.txt`). Routine: dependency caches no longer
   keep overrides and apps alive.
 
