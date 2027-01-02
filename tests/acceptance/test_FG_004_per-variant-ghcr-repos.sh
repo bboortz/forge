@@ -88,6 +88,14 @@ if [[ -n "${stale}" ]]; then
 fi
 pass "no stale repo references in consumer-facing docs"
 
+# Every concrete image the README names must still be published under that name.
+published=$(bash scripts/discover-images.sh all | jq -r '.include[] | "\(.repo):\(.tag)", "\(.repo):latest", .repo')
+while read -r ref; do
+  grep -qxF "${ref}" <<<"${published}" \
+    || { echo "  ✗ README names ghcr.io/bboortz/${ref}, which Forge does not publish" >&2; exit 1; }
+done < <(grep -oE 'ghcr\.io/bboortz/[a-z0-9./-]+(:[a-z0-9.-]+)?' README.md | sed 's#^ghcr\.io/bboortz/##' | sort -u)
+pass "every image named in the README is published"
+
 # -----------------------------------------------------------------------------
 # Section 5 — Scenario: design-decisions locks the convention
 # -----------------------------------------------------------------------------

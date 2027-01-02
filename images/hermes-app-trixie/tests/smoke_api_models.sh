@@ -16,7 +16,7 @@ if [[ "${HERMES_SMOKE_SKIP:-0}" == "1" ]]; then
 fi
 
 IMAGE_NAME="${IMAGE_NAME:-hermes-app-trixie}"
-IMAGE_TAG="${IMAGE_TAG:-1.1.2}"
+IMAGE_TAG="${IMAGE_TAG:-1.1.3}"
 REGISTRY="${REGISTRY:-forge-local}"
 IMAGE="${REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}"
 TIMEOUT="${TIMEOUT:-60}"

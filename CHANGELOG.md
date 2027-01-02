@@ -22,6 +22,29 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.2.4] - 2027-01-02
+
+### Changed
+
+- **hermes-app-trixie: `nousresearch/hermes-agent` v1.1.2 → v1.1.3** (tag `:1.1.2` → `:1.1.3`). Routine, no security
+  reason; upstream rolls up 1,691 PRs, full notes come with v1.2.0. **Speech-to-text now runs locally by default** and
+  downloads a model of about 35 MB, also where Hermes itself had chosen the Nous subscription; an engine you picked stays.
+  The image gains poppler, a CJK font and the speech engine. Scanners now report CVE-2026-52490 (critical) for its
+  `libtiff6`; the bug is in the `tiffcrop` tool, which the image does not contain. Back up `~/.hermes` before recreating the container, as usual.
+- **github-runner-noble: pip `fastapi` 0.170.8 → 0.170.9** (`requirements-dev.txt`). Routine: dependency caches no longer
+  keep overrides and apps alive.
+
+### Fixed
+
+- **README names the Python images that are still built.** `python-slim-trixie` and `python-scratch-trixie` moved under
+  `base/` and were last built on 2026-11-20, but the README still offered them as rebuilt daily. Its example Dockerfiles and
+  `pip` command also failed on the current images, which start `python3` themselves and run as uid 65532. FG-004 now fails
+  if the README names an image that is not published.
+- **The daily publish builds `main` again, not `dev`.** GitHub runs a schedule only on the default branch, so since that
+  became `dev`, unreleased changes reached consumers the same night. `publish-cron.yml` now starts `build.yml` on `main`.
+  Security fixes need a release or a manual publish from now on. New signatures carry `@refs/heads/main`; the documented
+  verify command accepts both.
+
 ## [v0.2.3] - 2026-12-31
 
 ### Changed

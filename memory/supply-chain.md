@@ -107,7 +107,7 @@ cosign verify \
   ghcr.io/bboortz/<image>:<tag>
 ```
 
-The identity is a regex over `build.yml@refs/heads/<any-branch>` since FG-094 (previously pinned exact `@refs/heads/main`, which silently stopped matching when SH-029 flipped default to `dev` — scheduled workflows run against the default branch). The trust claim is "this workflow file in this repo under GHA OIDC"; the branch suffix was never an attestation.
+The identity is a regex over `build.yml@refs/heads/<any-branch>` since FG-094 (previously pinned exact `@refs/heads/main`, which silently stopped matching when SH-029 flipped default to `dev` — scheduled workflows run against the default branch). Since 2026-12-31 the daily run is dispatched on `main`, so new images carry `@refs/heads/main`; older ones keep `dev`. The trust claim is "this workflow file in this repo under GHA OIDC"; the branch suffix was never an attestation.
 
 Two levers that break this if you touch them:
 - **Workflow file path**: the `--certificate-identity-regexp` is anchored to `.github/workflows/build.yml`. Moving `build.yml` elsewhere breaks every consumer's verify command.

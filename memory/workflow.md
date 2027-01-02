@@ -125,7 +125,7 @@ Mocking rule: cosign / grype / syft run for real against local test images — n
 - Work branches off `dev`: `feat/FG-NNN-<slug>`, `fix/<slug>`, `docs/<slug>`, `refactor/<slug>`, `chore/<slug>`.
 - Claude auto-merges to `dev` on green CI per step 8. Human intervenes only when the PR needs discussion.
 - `main` is CI-promoted only. Release = `make release-prep BUMP=patch|minor|major` (FG-105: VERSION from latest tag + stamp CHANGELOG `[Unreleased]` → `[vX.Y.Z]`) as a `chore/release-prep-X.Y.Z` PR to dev, then manual `ci-release.yml` (asserts dev CI green + notes stamped, promotes dev → main via PR, tags `v<VERSION>`). PRs add `[Unreleased]` notes, never touch VERSION.
-- Daily publish (`build.yml`) runs off `main`. New recipes don't reach consumers until `main` moves.
+- Daily publish: `publish-cron.yml` starts `build.yml` on `main`. New recipes, security fixes too, don't reach consumers until a release, or a manual `gh workflow run build.yml --ref dev -f images=<dir>`; the next daily run builds `main` again.
 - CI tiers (`.github/workflows/ci-branch.yml`): feat/fix/docs/chore/refactor push → fast (lint + verify-*). `dev` push + PRs to `dev` → full (secret scan + `make check` = fast + acceptance). `main` push → release-check (minimal in V1).
 
 ## Dev-loop ergonomics

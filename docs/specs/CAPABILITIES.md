@@ -26,7 +26,7 @@ On push to `dev` or PR targeting `dev`, build the affected image(s) and run gryp
 
 ### build.daily-publish
 
-Daily 03:00 UTC cron (`workflow_dispatch` also available) builds every image with `--pull`, attaches attestations, signs, and pushes. FG-057 adds a `workflow_dispatch.inputs.images` filter so operators can scope a manual publish to one image / comma list / glob; scheduled cron ignores the input and always publishes everything.
+At 03:00 UTC `publish-cron.yml` starts `build.yml` on `main` (GitHub runs a schedule only on the default branch, `dev`). It builds every image with `--pull`, attaches attestations, signs, and pushes. FG-057 adds a `workflow_dispatch.inputs.images` filter so operators can scope a manual publish to one image / comma list / glob; the daily run always publishes everything.
 
 - **Delivered by**: FG-001
 - **Extended by**: FG-057 (workflow_dispatch image filter)
@@ -180,7 +180,7 @@ Single `scripts/test-images.sh [image-dir]` discovers every `smoke_*.sh` under `
 
 ### build.workflow-dispatch-image-filter
 
-Manual `workflow_dispatch` on `build.yml` accepts an `images` input (default `all`). Operator-facing: a dev who just updated beaconry's repo can run `gh workflow run build.yml -f images=beaconry-hub` and get a fresh signed `ghcr.io/bboortz/beaconry-hub:latest` digest within ~2 min, instead of waiting for the next 03:00 UTC cron or triggering all 22 images. Filter grammar: exact dir name, comma-separated list, or shell glob (`prometheus-*`, `*-scratch-trixie`). Zero-match filters fail fast with a clear error listing available image dirs. Scheduled cron carries no inputs so the default `all` applies — nightly behaviour unchanged.
+Manual `workflow_dispatch` on `build.yml` accepts an `images` input (default `all`). Operator-facing: a dev who just updated beaconry's repo can run `gh workflow run build.yml --ref main -f images=beaconry-hub` and get a fresh signed `ghcr.io/bboortz/beaconry-hub:latest` digest within ~2 min, instead of waiting for the next 03:00 UTC cron or triggering all 22 images. Filter grammar: exact dir name, comma-separated list, or shell glob (`prometheus-*`, `*-scratch-trixie`). Zero-match filters fail fast with a clear error listing available image dirs. The daily run passes no input, so the default `all` applies — nightly behaviour unchanged.
 
 - **Delivered by**: FG-057
 - **Covered by**: `tests/acceptance/test_FG_057_build-image-filter.sh`, `scripts/discover-images.sh`, `.github/workflows/build.yml`
@@ -1027,7 +1027,7 @@ Architectural invariant: every `builder/<lang>-trixie/` L2 image is a language-f
 
 ### image.hermes-app-trixie
 
-**FG-098**: `hermes-app-trixie` — forge-signed Nous Research Hermes agent engine. Direct-FROM-upstream (parasitic-upstream-runtime): `FROM nousresearch/hermes-agent:v1.1.2` (bumped from v2026.8.13 to v1.0.7 on 2026-12-18 for GHSA-8hwc-9vw4-p6q9 + GHSA-jhq9-2fj9-wjvq; routine v1.0.8 bump 2026-12-21; routine v1.1.2 bump 2026-12-28) + `apt-get update && apt-get -y --no-install-recommends upgrade` + forge labels. Inherits upstream's s6-overlay supervision + `docker/entrypoint-dispatch.sh` (UID/GID remap, volume-ownership fixes, per-profile gateway slots, config migrations) + `uv`-locked Python 3.14 runtime + prebuilt dashboard verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (third member after `postgres-slim-trixie`, `nextcloud-app-fpm-alpine`). Chain depth: 1 hop. Forge repo publishes `:2026.8.13`; the literal FROM pins the tested point `v2026.8.13` (handoff RK3 state-schema drift — operators build with the tag matching their local `~/.hermes`). The operator sets `command: gateway run` + `API_SERVER_*` in compose; this image doesn't override upstream's ENTRYPOINT/CMD.
+**FG-098**: `hermes-app-trixie` — forge-signed Nous Research Hermes agent engine. Direct-FROM-upstream (parasitic-upstream-runtime): `FROM nousresearch/hermes-agent:v1.1.3` (bumped from v2026.8.13 to v1.0.7 on 2026-12-18 for GHSA-8hwc-9vw4-p6q9 + GHSA-jhq9-2fj9-wjvq; routine v1.0.8 bump 2026-12-21; routine v1.1.2 bump 2026-12-28; routine v1.1.3 bump 2027-01-02) + `apt-get update && apt-get -y --no-install-recommends upgrade` + forge labels. Inherits upstream's s6-overlay supervision + `docker/entrypoint-dispatch.sh` (UID/GID remap, volume-ownership fixes, per-profile gateway slots, config migrations) + `uv`-locked Python 3.14 runtime + prebuilt dashboard verbatim. Allowlisted via `_UPSTREAM_FROM_RUNTIME_EXEMPTIONS` (third member after `postgres-slim-trixie`, `nextcloud-app-fpm-alpine`). Chain depth: 1 hop. Forge repo publishes `:2026.8.13`; the literal FROM pins the tested point `v2026.8.13` (handoff RK3 state-schema drift — operators build with the tag matching their local `~/.hermes`). The operator sets `command: gateway run` + `API_SERVER_*` in compose; this image doesn't override upstream's ENTRYPOINT/CMD.
 
 - **Delivered by**: FG-098
 - **Covered by**: `tests/acceptance/test_FG_098a_hermes-app-trixie.sh`, `images/hermes-app-trixie/PROMISES.yaml`
