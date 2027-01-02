@@ -22,6 +22,8 @@ one-line-per-story status board.
 
 ## [Unreleased]
 
+## [v0.2.4] - 2027-01-02
+
 ### Changed
 
 - **hermes-app-trixie: `nousresearch/hermes-agent` v1.1.2 → v1.1.3** (tag `:1.1.2` → `:1.1.3`). Routine, no security
